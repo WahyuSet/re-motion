@@ -1,4 +1,7 @@
 import {plafonTinggi} from './data/plafon-tinggi';
+import {pesawatTerbang} from './data/pesawat-terbang';
+import {aspalBerlubang} from './data/aspal-berlubang';
+import {jakartaTenggelam} from './data/jakarta-tenggelam';
 import {jendelaKebalik} from './data/jendela-kebalik';
 import {klipRoti} from './data/klip-roti';
 import {airEs} from './data/air-es';
@@ -51,4 +54,7 @@ export const daftarExplainer: {id: string; script: ExplainerScript}[] = [
   {id: 'KlipRoti', script: klipRoti},
   {id: 'JendelaKebalik', script: jendelaKebalik},
   {id: 'PlafonTinggi', script: plafonTinggi},
+  {id: 'JakartaTenggelam', script: jakartaTenggelam},
+  {id: 'AspalBerlubang', script: aspalBerlubang},
+  {id: 'PesawatTerbang', script: pesawatTerbang},
 ];

@@ -30,7 +30,8 @@
     "cek:3d": "node scripts/3d/cek.mjs",
     "3d:baru": "node scripts/3d/baru.mjs",
     "3d:uji": "node scripts/3d/render.mjs --uji",
-    "3d:render": "node scripts/3d/render.mjs"
+    "3d:render": "node scripts/3d/render.mjs",
+    "blender": "node scripts/blender.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.539",
