@@ -1,0 +1,78 @@
+# Narasi Seri 3D Padat (`video-seri-3d`)
+
+Narasi seri 3D ditulis seperti menjelaskan langsung ke teman sambil membangun sesuatu bersama (**sudut pandang "kamu"**), dipadatkan agar render cepat dan retensi penonton tinggi, lalu disaring dengan **aturan lisan `video-explainer` (`N1–N5`) + `/antislop-copywriting` + `humanizer-indonesia` (register santai)**.
+
+---
+
+## 1. Standar Durasi & Pacing (Default: Seri Padat 45–58 Detik)
+
+Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaksimalkan *completion rate* Shorts:
+
+| Mode | Durasi Total | Jumlah Shot | Putaran Masalah → Solusi | Total Kata |
+|---|---|---|---|---|
+| **Padat (Default)** | **45–58 detik** | **8–10 shot** (4–6 dtk/shot) | **3–4 putaran** paling kuat secara visual | **±110–145 kata** |
+| **Panjang (Opsional)** | 65–110 detik | 12–18 shot (4–6 dtk/shot) | 5–7 putaran (hanya bila diminta / topik kompleks) | ±160–240 kata |
+
+### Struktur Baku (Mode Padat 8–10 Shot)
+
+| Shot | Peran | Gaya Kalimat | Jatah Kata |
+|---|---|---|---|
+| **1 (hook)** | Versi paling primitif | `Kalau kamu [benda paling sederhana], kamu udah punya *[X]*.` | 10–15 kata |
+| **2, 4, 6...** | **Masalah** (`warna: 'merah'`) | Mulai dengan reaksi natural (`Tapi pas...`, `Eh,...`) + kegagalan fisik konkret | 11–18 kata |
+| **Opsional** | **Analogi Close-Up** (`warna: 'biru'`) | 1 perbandingan benda sehari-hari yang langsung "klik" (`Bayangin penggaris ini...`) | 12–18 kata |
+| **3, 5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik (`Jadi...`, `Makanya...`) + nama istilah teknik disebut **di akhir** | 12–18 kata |
+| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup terbuka: `Selamat, kamu udah bikin [X]. Kalau boleh tahu, habis ini mau bikin apa?` | 15–20 kata |
+
+---
+
+## 2. Aturan Sinkronisasi 3D & Anti-Spoiler
+
+1. **Posisi kata pemicu (`di`) di 40% awal kalimat:**
+   - Animasi 3D butuh `1,0–1,6 detik` untuk selesai sebelum shot berganti (dicek validator `W4`).
+   - Taruh kata pemicu `gerak[].di` dan `scene.sfx[].di` di awal atau tengah kalimat, **jangan** di 2 kata terakhir.
+2. **Anti-Spoiler:**
+   - Scene **Masalah** dilarang menyebut nama komponen solusi sebelum shot Solusi muncul.
+3. **Satu scene = 1 gagasan visual:**
+   - Maksimal **18 kata per kalimat** (validator `N1`). Jika ada dua aksi terpisah, pecah jadi dua shot pendek atau dua kalimat pendek.
+
+---
+
+## 3. Filter Wajib: `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`
+
+Setiap draf narasi wajib lolos tiga saringan berikut (tetap pakai **register lisan santai**, jangan dibuat kaku seperti teks jurnal):
+
+### A. Saringan `/antislop-copywriting` (Anti Gaya AI Generik)
+- **Nol kosakata AI hampa:** buang *revolusioner, mutakhir, game-changer, seamless, menakjubkan, luar biasa, era baru, solusi tepat guna*. Sebutkan kerja fisiknya secara konkret.
+- **Nol signposting & pembuka basi:** buang *"Mari kita bedah..."*, *"Yuk kita cari tahu..."*, *"Pernah gak sih kamu..."*, *"Tahukah kamu..."*, *"Jujur aja?"*, *"Di era modern ini..."*. Langsung masuk ke aksi.
+- **Nol paralelisme negatif & dramatisasi paksa:** buang *"Ini bukan sekadar X, tapi Y"*, *"Bukan cuma kuat, tapi juga..."*, *"Bayangkan itu."*, *"Intinya jelas:"*.
+- **Nol triplet paksa (*Rule of Three*):** jangan memaksa daftar 3 hal kalau faktanya cuma 2.
+- **Nol penutup chatbot:** buang *"Semoga bermanfaat"*, *"Jangan lupa like dan komen"*.
+- **Jangan mengarang fakta/angka:** setiap fakta teknis harus nyata dan bisa dipertanggungjawabkan; jangan memoles teks sampai hilang suara manusianya.
+
+### B. Saringan `humanizer-indonesia` (Alur Indonesia Natural)
+- **Buang kalke (pinjam terjemah Inggris):**
+  - *"membuat keputusan"* → *"memutuskan"*
+  - *"bermain peran penting"* → *"penting"* / *"menahan..."*
+  - *"pada akhirnya"* → *"ujungnya"*
+  - *"dirancang untuk"* → *"dibikin biar"*
+- **Kurangi nominalisasi berat:** ganti *penggunaan, pemasangan, penempatan, penerapan* dengan kata kerja aktif (*pakai, pasang, taruh, tancapkan*).
+- **Variasikan pembuka kalimat antar shot:** jangan memulai 3 scene berturut-turut dengan *"Jadi..."* atau *"Kemudian..."*. Variasikan dengan *Tapi pas..., Eh..., Bayangin..., Makanya..., Gimana kalau..., Sekarang...*.
+- **Nol em dash (`—`) dan en dash (`–`)** di narasi lisan: pakai titik atau koma agar jeda napas VO & TTS bersih.
+- **Hindari personifikasi benda mati yang aneh:** jangan tulis *"baja mengerti bebannya"* atau *"kabel menginginkan keseimbangan"* — tulis kerja fisiknya (*"baja menahan beban"*, *"kabel menarik menara"*).
+
+### C. Saringan Lisan `video-explainer` (`N1–N5`) & Teknis TTS
+- **Kamus buku pelajaran → lisan (`N2`):**
+  `sehingga` → `jadi` | `namun` → `tapi` | `apabila` → `kalau` | `dapat` → `bisa` | `memiliki` → `punya` | `sangat` → `banget` | `akan` → `bakal` (atau hapus) | `mengubah` → `bikin` | `merupakan / yaitu` → hapus.
+- **Subjek & objek jelas (`N4`):** hindari rujukan kabur (*di situ, tadi, hal ini, tersebut*).
+- **Hindari klaim mutlak tanpa bukti (`N5`):** cek ulang kata *semua, selalu, pasti, gak pernah*.
+- **Teknis TTS/Whisper:** semua angka ditulis dengan huruf (*dua*, bukan `2`), nol singkatan (*dll., yg, dsb.*), tanda `*bintang*` selalu berpasangan untuk kata yang disorot.
+- **Komedi & rasa manusia:** sisipkan jeda reaksi alami (*"Eh,..."*) atau perbandingan benda dekat (*penggaris, payung kebalik, jembatan Suramadu*).
+
+---
+
+## 4. Contoh Pemangkasan (80 dtk → 50 dtk Padat & Natural)
+
+| Versi Kaku / Kepanjangan | Masalah | Versi Padat (Lolos 3 Filter) |
+|---|---|---|
+| Apabila sepeda motor melintas, bambu tersebut akan melengkung sehingga patah di bagian tengah dan mengubah perjalanan menjadi berbahaya. | 21 kata, buku pelajaran (*apabila, tersebut, akan, sehingga, mengubah*), lambat | Tapi pas *motor* lewat, bambunya melengkung, *patah* di tengah, lalu *nyemplung* ke parit. |
+| Ini bukan sekadar potongan baja biasa, melainkan solusi mutakhir berbentuk huruf I yang memainkan peran penting dalam menahan beban. | Paralelisme negatif, kosakata AI (*mutakhir*), kalke (*memainkan peran penting*) | Makanya baja dibentuk *huruf* I biar makin kaku menahan beban. Namanya *gelagar*. |

@@ -1,18 +1,20 @@
 ---
 name: video-seri-3d
-description: Membuat video seri 3D progresif "Bikin X dari Nol" (9:16 Extended Short 60-115 detik, gaya @KalauBolehTau) menggunakan Blender EEVEE stylized (AgX, AO, 3-point lighting, aset .glb/.blend di assets/3d/) + overlay Remotion Fase 2 (HeaderFase, callout garis penunjuk, subtitle active-word, scene.sfx[] fisika, BGM ducking). Terpisah total dari skill video-explainer standar.
+description: Membuat video seri 3D progresif "Bikin X dari Nol" (9:16 Short padat 45-58 detik / 8-10 shot, atau panjang 65-110 detik, gaya @KalauBolehTau) menggunakan Blender EEVEE stylized cepat (AgX, AO, 3-point lighting, half-res RT 10 sampel, aset .glb/.blend di assets/3d/) + overlay Remotion Fase 2 (HeaderFase, callout garis penunjuk, subtitle active-word, scene.sfx[] fisika, BGM ducking). Terpisah total dari skill video-explainer standar.
 ---
 
 # Video Seri 3D Progresif ("Bikin X dari Nol")
 
-Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh 80+ detik sebelum **Visual Gate** (`3d:uji`) lolos pemeriksaan mata.
+Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh sebelum **Visual Gate** (`3d:uji`) lolos pemeriksaan mata.
 
-## Aturan Keras Sinematografi & Visual
+## Aturan Keras Sinematografi, Narasi & Visual
 
 1. **Jangan sentuh `.claude/skills/video-explainer/`** atau video `@okesini-id` standar. Semua naskah seri wajib memasang `mode: 'seri'` dan `gayaSubtitle: 'aktif'`.
-2. **1 Beat = 1 Scene Pendek (3–6 detik, total 14–20 scene untuk 75–110 detik):**
+2. **Default Padat 45–58 Detik (8–10 Shot Pendek, 3–4 Putaran):**
+   - Utamakan durasi **45–58 detik** (8–10 shot @ 4–6 detik) agar render 3D cepat (~10–15 menit) dan retensi tinggi; naikkan ke 65–110 detik (12–18 shot) hanya jika topik diminta lebih lengkap.
    - Pisahkan tegas scene **Masalah** (`warna: 'merah'`, visual gagal) vs **Analogi Close-Up** (`warna: 'biru'`) vs **Solusi** (`warna: 'biru'`, komponen baru muncul/dipasang) vs **Selesai** (`warna: 'hijau'`).
-   - **Anti-Spoiler:** Komponen solusi (menara, tiang pancang, rangka pengaku) **dilarang** sudah tampil di layar sebelum masalahnya selesai diceritakan.
+   - **Anti-Spoiler:** Komponen solusi (menara, tiang pancang, rangka pengaku) **dilarang** sudah tampil atau disebut di narasi sebelum masalahnya selesai diceritakan.
+   - **Narasi Wajib Lolos 3 Filter (`referensi/narasi-seri.md`):** gaya lisan santai (`N1–N5`), filter `/antislop-copywriting`, dan filter `humanizer-indonesia` versi lisan (nol kalke, nol nominalisasi berat, variasi pembuka, nol em-dash).
 3. **Kamera 3/4 Diagonal sebagai Default (Anti Side-View 2D):**
    - Dilarang menembak seluruh video dari sudut samping lurus (`-Y`) dengan blok abu-abu/tanah kosong menutupi >20% layar bawah.
    - Pakai variasi sudut antar shot: **3/4 perspektif diagonal** (jalan/objek memanjang menembus layar 9:16), **close-up makro** khusus untuk analogi (penggaris, penampang huruf `I`, sambungan siar muai), dan **cutaway bawah tanah/air hanya saat membahas pondasi/lapisan**.
@@ -28,8 +30,8 @@ Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh 80+ deti
 
 ## Alur Kerja (7 Langkah)
 
-1. **Peta Loop:** Susun pembuka primitif (`Kalau kamu...`) -> 5–7 putaran (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*).
-2. **Breakdown 14–20 Shot:** Tulis daftar shot berdurasi 3–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri.
+1. **Peta Loop & Narasi (`referensi/narasi-seri.md`):** Susun pembuka primitif (`Kalau kamu...`) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*), lalu saring dengan checklist `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
+2. **Breakdown 8–10 Shot (atau 12–18 untuk versi panjang):** Tulis daftar shot berdurasi 4–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri dan kata pemicu `di` berada di 40% awal kalimat.
 3. **Siapkan Aset & Set Blender:** Cek `assets/3d/` (`referensi/aset-dan-audio.md`). Jika butuh set/shot baru, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"` dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
 4. **Tulis Naskah & Rencana 3D:** Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `fase`, `callout`, `sfx[]`, `music`, `thumbnail.latar`) + `<slug>.3d.json` (termasuk 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), daftarkan di `src/explainer/daftar.ts`.
 5. **Voiceover & Sinkronisasi Kata:** Jalankan `npm run narasi -- <slug>`, buat VO ekspresif dari `narasi/<slug>/naskah-full.txt` (rekaman manusia / TTS ekspresif), lalu potong: `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
@@ -38,6 +40,7 @@ Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh 80+ deti
 
 ## Referensi
 
+- `referensi/narasi-seri.md`: panduan narasi seri 3D padat (45–58 dtk), saringan `/antislop-copywriting` + `humanizer-indonesia` (register lisan) + `N1–N5`, dan penempatan kata pemicu `di`.
 - `referensi/sinematografi.md`: resep kamera 3/4, close-up analogi, cutaway, dan checklist Visual Gate.
 - `referensi/aset-dan-audio.md`: katalog `assets/3d/*.glb`, cara swap aset Kenney/Quaternius/`.blend`, 6 SFX fisika, BGM, dan VO.
 - `referensi/thumbnail-3d.md`: standar thumbnail full-bleed 3D (`"penuh": true` -> `thumbnail.latar`), aturan judul, dan checklist uji 1 detik.
