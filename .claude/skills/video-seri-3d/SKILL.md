@@ -28,15 +28,23 @@ Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh sebelum 
 7. **Thumbnail Full-Bleed 3D (Anti Kotak Hitam):**
    - Wajib pakai still 3D full-bleed (`"penuh": true` di `gambar` pada `<slug>.3d.json` -> `public/latar/<nama>.png` -> `thumbnail.latar` tanpa `src` kotak), sudut 3/4 hero, ruang langit atas 0%–28% bebas untuk judul (`referensi/thumbnail-3d.md`).
 
-## Alur Kerja (7 Langkah)
+## Alur Kerja (7 Langkah + 2 Checkpoint Wajib)
 
-1. **Peta Loop & Narasi (`referensi/narasi-seri.md`):** Susun pembuka primitif (`Kalau kamu...`) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*), lalu saring dengan checklist `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
-2. **Breakdown 8–10 Shot (atau 12–18 untuk versi panjang):** Tulis daftar shot berdurasi 4–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri dan kata pemicu `di` berada di 40% awal kalimat.
+1. **Riset, Peta Loop & Narasi (`referensi/narasi-seri.md`):** Catat fakta teknis di `src/explainer/data/<slug>.sumber.md`. Susun pembuka primitif (`Kalau kamu...`) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*), lalu saring dengan `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
+2. **Breakdown 8–10 Shot (atau 12–18 untuk versi panjang):** Tulis daftar shot 4–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri dan kata pemicu `di` berada di 40% awal kalimat.
 3. **Siapkan Aset & Set Blender:** Cek `assets/3d/` (`referensi/aset-dan-audio.md`). Jika butuh set/shot baru, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"` dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
-4. **Tulis Naskah & Rencana 3D:** Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `fase`, `callout`, `sfx[]`, `music`, `thumbnail.latar`) + `<slug>.3d.json` (termasuk 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), daftarkan di `src/explainer/daftar.ts`.
-5. **Voiceover & Sinkronisasi Kata:** Jalankan `npm run narasi -- <slug>`, buat VO ekspresif dari `narasi/<slug>/naskah-full.txt` (rekaman manusia / TTS ekspresif), lalu potong: `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
-6. **Visual Gate (Wajib Cek Mata):** Jalankan `npm run cek:3d -- <slug>`, `npm run cek:explainer -- <slug>`, lalu `npm run 3d:uji -- <slug>`. Buka lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` — pastikan komposisi 3/4 mengisi frame, tidak ada objek terpotong tepi layar, tidak ada spoiler solusi, dan kontras `HeaderFase`/`callout` tajam.
-7. **Render Final & Cek Thumbnail:** Jalankan `npm run 3d:render -- <slug>`, ulangi `cek:3d` + `cek:explainer` hingga **0 error, 0 peringatan**, lalu render `npx remotion render <Id> out/<slug>.mp4` dan `npx remotion still <Id>Thumb out/<slug>-thumb.png` (buka PNG thumbnail dan cek checklist di `referensi/thumbnail-3d.md`).
+4. **Tulis Naskah, Rencana 3D & Ekspor Teks VO:** Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `fase`, `callout`, `sfx[]`, `music`, `thumbnail.latar`) + `<slug>.3d.json` (termasuk 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), daftarkan di `src/explainer/daftar.ts`, lalu jalankan `npm run narasi -- <slug>`.
+   - **CHECKPOINT 1 (WAJIB BERHENTI — Sebelum VO & Render 3D):** Tampilkan ringkasan 8–10 shot + isi `narasi/<slug>/naskah-full.txt` + estimasi durasi ke user. **Berhenti dan tunggu** konfirmasi naskah serta file audio VO dari user (rekaman manusia / TTS luar) — jangan langsung generate `edge-tts` atau render 3D sebelum user menyetujui, karena durasi klip 3D dikunci ke `kata.json`.
+5. **Sinkronisasi Kata VO:** Setelah file audio masuk (atau user menyetujui prototipe `edge-tts`), jalankan `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
+6. **Visual Gate (Wajib Cek Mata):** Jalankan `npm run cek:3d -- <slug>`, `npm run cek:explainer -- <slug>`, lalu `npm run 3d:uji -- <slug>`. Buka lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` — pastikan komposisi 3/4 mengisi frame, tidak ada objek terpotong tepi layar, tidak ada spoiler solusi, dan tidak ada kamera menabrak tebing/dinding.
+   - **CHECKPOINT 2 (Wajib untuk Set/Topik 3D Baru — Sebelum Render Penuh):** Jika memakai set Blender atau aset `.glb` baru, tampilkan hasil Visual Gate (atau 2–3 frame kunci 1080×1920) ke user dulu sebelum memulai render penuh 1080×1920.
+7. **Render Final & Cek Thumbnail:** Jalankan `npm run 3d:render -- <slug>`, ulangi `cek:3d` + `cek:explainer` hingga **0 error, 0 peringatan**, lalu render `npx remotion render <Id> out/<slug>.mp4` dan `npx remotion still <Id>Thumb out/<slug>-thumb.png` (buka PNG thumbnail & cek checklist `referensi/thumbnail-3d.md` + ekstrak strip audit visual MP4).
+
+## Aturan Berhenti Darurat
+
+- Error validator atau Blender yang sama gagal **3 kali berturut-turut**: berhenti dan laporkan pesan error beserta bagian JSON/Python terkait.
+- Blender gagal jalan atau tidak ditemukan: berhenti dan laporkan.
+- Membutuhkan aset `.glb`/`.blend` rumit yang belum ada di `assets/3d/`: berhenti dan tanyakan apakah pakai starter prosedural atau impor file dari user.
 
 ## Referensi
 

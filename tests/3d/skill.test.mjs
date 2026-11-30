@@ -33,7 +33,7 @@ test('skill video-explainer tidak berubah', () => {
 test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinematografi, audio, dan thumbnail 3D', () => {
   const seri = fs.readFileSync('.claude/skills/video-seri-3d/SKILL.md', 'utf8').replaceAll('\r\n', '\n');
   assert.match(seri, /^---\nname: video-seri-3d\n/);
-  for (const kata of ['3/4', 'analogi', 'antislop-copywriting', 'humanizer-indonesia', 'referensi/narasi-seri.md', 'referensi/sinematografi.md', 'referensi/aset-dan-audio.md', 'referensi/thumbnail-3d.md']) {
+  for (const kata of ['3/4', 'analogi', 'antislop-copywriting', 'humanizer-indonesia', 'CHECKPOINT 1', 'CHECKPOINT 2', 'referensi/narasi-seri.md', 'referensi/sinematografi.md', 'referensi/aset-dan-audio.md', 'referensi/thumbnail-3d.md']) {
     assert.ok(seri.includes(kata), kata);
   }
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/narasi-seri.md'));
