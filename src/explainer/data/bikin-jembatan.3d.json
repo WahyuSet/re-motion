@@ -1,0 +1,128 @@
+{
+  "slug": "bikin-jembatan",
+  "klip": [
+    {
+      "scene": 1,
+      "set": "jembatan-nol",
+      "kamera": "parit-bambu",
+      "isi": {"tahap": "bambu"},
+      "gerak": []
+    },
+    {
+      "scene": 2,
+      "set": "jembatan-nol",
+      "kamera": "parit-bambu",
+      "isi": {"tahap": "bambu"},
+      "gerak": [
+        {"jenis": "bambu-patah", "di": "motor"}
+      ]
+    },
+    {
+      "scene": 3,
+      "set": "jembatan-nol",
+      "kamera": "analogi-gelagar",
+      "isi": {"tahap": "analogi"},
+      "gerak": [
+        {"jenis": "penggaris-tekuk", "di": "tidur"}
+      ]
+    },
+    {
+      "scene": 4,
+      "set": "jembatan-nol",
+      "kamera": "analogi-balok-i",
+      "isi": {"tahap": "analogi"},
+      "gerak": []
+    },
+    {
+      "scene": 5,
+      "set": "jembatan-nol",
+      "kamera": "gelagar-depan",
+      "isi": {"tahap": "gelagar"},
+      "gerak": [
+        {"jenis": "gelagar-lentur", "di": "lebar"}
+      ]
+    },
+    {
+      "scene": 6,
+      "set": "jembatan-nol",
+      "kamera": "cutaway-lumpur",
+      "isi": {"tahap": "pilar"},
+      "gerak": [
+        {"jenis": "pilar-ambles", "di": "lumpur"}
+      ]
+    },
+    {
+      "scene": 7,
+      "set": "jembatan-nol",
+      "kamera": "cutaway-pancang",
+      "isi": {"tahap": "pilar"},
+      "gerak": [
+        {"jenis": "pasang-pancang", "di": "tancapkan"}
+      ]
+    },
+    {
+      "scene": 8,
+      "set": "jembatan-nol",
+      "kamera": "selat-kabel",
+      "isi": {"tahap": "kabel"},
+      "gerak": [
+        {"jenis": "kapal-lewat", "di": "kapal"}
+      ]
+    },
+    {
+      "scene": 9,
+      "set": "jembatan-nol",
+      "kamera": "menara-atas",
+      "isi": {"tahap": "kabel"},
+      "gerak": [
+        {"jenis": "menara-ketarik", "di": "mobil"}
+      ]
+    },
+    {
+      "scene": 10,
+      "set": "jembatan-nol",
+      "kamera": "menara-atas",
+      "isi": {"tahap": "kabel"},
+      "gerak": [
+        {"jenis": "kabel-seimbang", "di": "belakang"}
+      ]
+    },
+    {
+      "scene": 11,
+      "set": "jembatan-nol",
+      "kamera": "dek-close",
+      "isi": {"tahap": "pengaku"},
+      "gerak": [
+        {"jenis": "angin-puntir", "di": "angin"}
+      ]
+    },
+    {
+      "scene": 12,
+      "set": "jembatan-nol",
+      "kamera": "bawah-dek",
+      "isi": {"tahap": "pengaku"},
+      "gerak": [
+        {"jenis": "pasang-rangka", "di": "rangka"}
+      ]
+    },
+    {
+      "scene": 13,
+      "set": "jembatan-nol",
+      "kamera": "selat-kabel",
+      "isi": {"tahap": "selesai"},
+      "gerak": [
+        {"jenis": "kapal-lewat", "di": "kokoh"},
+        {"jenis": "malam-nyala", "di": "malam"}
+      ]
+    }
+  ],
+  "gambar": [
+    {
+      "nama": "bikin-jembatan-thumb",
+      "set": "jembatan-nol",
+      "kamera": "selat-kabel",
+      "isi": {"tahap": "selesai"},
+      "penuh": true
+    }
+  ]
+}

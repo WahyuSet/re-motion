@@ -1,0 +1,52 @@
+PANDUAN TTS: bikin-jembatan
+
+Cara pakai:
+- Paste isi naskah-full.txt ke aplikasi TTS dan generate SATU file audio utuh.
+- Setiap paragraf = satu scene bernarasi. Beri JEDA PANJANG (±1,5 detik) di antara paragraf:
+  pakai fitur pause/break di aplikasi TTS, atau baris kosong kalau aplikasinya otomatis memberi jeda.
+  Jeda antar paragraf harus lebih panjang dari jeda antar kalimat, karena di situ audio dipotong per scene.
+- Jangan tambahkan intro/outro atau kalimat lain di luar naskah.
+- Hasilnya kirim ke Claude, atau jalankan: node scripts/potong-narasi.mjs bikin-jembatan <file-audio>
+
+Daftar scene (untuk referensi, JANGAN ikut dibacakan):
+
+[01] (hook) ±5.4 detik
+Kalau kamu taruh dua batang bambu di atas parit, kamu udah punya jembatan.
+
+[02] (stage) ±5.8 detik
+Tapi pas motor lewat, bambunya langsung melengkung, patah di tengah, lalu nyemplung ke parit.
+
+[03] (stage) ±5.4 detik
+Bayangin penggaris ini. Kalau tidur gampang ditekuk, tapi pas berdiri susah banget dilipat.
+
+[04] (stage) ±5.4 detik
+Makanya balok baja dibentuk huruf I biar makin kaku menahan beban. Namanya gelagar.
+
+[05] (stage) ±5.0 detik
+Tapi buat sungai yang lebar, gelagar baja ikut melendut kena beratnya sendiri.
+
+[06] (stage) ±6.7 detik
+Jadi kamu tambah pilar beton di tengah. Eh, dasar sungainya lumpur lembek, pilarnya langsung ambles miring.
+
+[07] (stage) ±6.7 detik
+Maka di bawah pilar kamu tancapkan tiang panjang menembus lumpur sampai tanah keras. Ini tiang pancang.
+
+[08] (stage) ±7.5 detik
+Gimana kalau kapal besar lewat? Pilar tengah bakal ketabrak. Jadi bangun dua menara tinggi, jalannya digantung kabel miring.
+
+[09] (stage) ±5.0 detik
+Tapi pas penuh mobil, kabel menarik menara sampai ketarik miring ke tengah.
+
+[10] (stage) ±5.4 detik
+Jadi pasang juga kabel di belakang menara biar tarikannya seimbang, persis kayak Suramadu.
+
+[11] (stage) ±5.4 detik
+Terakhir, pas angin kencang menghantam dari samping, lantai jembatan bisa goyang dan terpuntir.
+
+[12] (stage) ±6.3 detik
+Maka di bawah jalan kamu pasang rangka segitiga biar kaku dan tenang. Namanya rangka pengaku.
+
+[13] (stage) ±7.9 detik
+Sekarang jembatannya kokoh siang sampai malam. Selamat, kamu udah bikin jembatan. Kalau boleh tahu, habis ini mau bikin apa?
+
+Perkiraan total narasi: ±78 detik (belum termasuk jeda)
