@@ -1,0 +1,34 @@
+PANDUAN TTS: aspal-berlubang
+
+Cara pakai:
+- Paste isi naskah-full.txt ke aplikasi TTS dan generate SATU file audio utuh.
+- Setiap paragraf = satu scene bernarasi. Beri JEDA PANJANG (±1,5 detik) di antara paragraf:
+  pakai fitur pause/break di aplikasi TTS, atau baris kosong kalau aplikasinya otomatis memberi jeda.
+  Jeda antar paragraf harus lebih panjang dari jeda antar kalimat, karena di situ audio dipotong per scene.
+- Jangan tambahkan intro/outro atau kalimat lain di luar naskah.
+- Hasilnya kirim ke Claude, atau jalankan: node scripts/potong-narasi.mjs aspal-berlubang <file-audio>
+
+Daftar scene (untuk referensi, JANGAN ikut dibacakan):
+
+[01] (hook) ±4.2 detik
+Jalan aspal sekeras batu, kok kena hujan doang langsung bolong?
+
+[02] (stage) ±8.3 detik
+Banyak yang ngira jalan bolong cuma gara-gara aspalnya jelek. Tiap ada lubang, protes warganya khas banget. Lubangnya ditanami pohon pisang.
+
+[03] (beat) ±3.3 detik
+Oke, sini gue jelasin kenapa aspal bisa bolong.
+
+[04] (stage) ±9.6 detik
+Aspal itu sebenarnya lem yang ngiket kerikil. Air hujan nyelip lewat retakan kecil. Lama-lama, lemnya lepas dari batu. Aspal sama kerikilnya resmi putus.
+
+[05] (stage) ±11.7 detik
+Air juga meresap ke tanah di bawah aspal. Tanahnya jadi lembek, aspal gak ada yang nopang. Dilindas ban terus, aspal retak kayak kulit buaya. Potongannya copot, jadilah lubang.
+
+[06] (stage) ±8.8 detik
+Apalagi kalau yang lewat truk kelebihan muatan. Beban tiap sumbu rodanya naik dua kali. Jalannya bisa rusak enam belas kali lipat.
+
+[07] (stage) ±10.0 detik
+Jadi, lubang jalan itu hasil duet air dan beban berat. Makanya selokan harus lancar, retak kecil cepat ditambal. Biar jalannya gak jadi kebun pisang.
+
+Perkiraan total narasi: ±56 detik (belum termasuk jeda)

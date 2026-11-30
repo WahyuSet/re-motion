@@ -1,0 +1,31 @@
+PANDUAN TTS: pesawat-terbang
+
+Cara pakai:
+- Paste isi naskah-full.txt ke aplikasi TTS dan generate SATU file audio utuh.
+- Setiap paragraf = satu scene bernarasi. Beri JEDA PANJANG (±1,5 detik) di antara paragraf:
+  pakai fitur pause/break di aplikasi TTS, atau baris kosong kalau aplikasinya otomatis memberi jeda.
+  Jeda antar paragraf harus lebih panjang dari jeda antar kalimat, karena di situ audio dipotong per scene.
+- Jangan tambahkan intro/outro atau kalimat lain di luar naskah.
+- Hasilnya kirim ke Claude, atau jalankan: node scripts/potong-narasi.mjs pesawat-terbang <file-audio>
+
+Daftar scene (untuk referensi, JANGAN ikut dibacakan):
+
+[01] (hook) ±4.2 detik
+Pesawat seberat tujuh puluh ton, kok bisa ngambang di udara?
+
+[02] (stage) ±12.9 detik
+Banyak yang diajarin, udara di atas sayap harus ngebut biar ketemu lagi di belakang. Udaranya kayak takut ketinggalan bus study tour. Kenyataannya, udara atas malah sampai duluan, gak nungguin yang bawah.
+
+[03] (beat) ±3.3 detik
+Oke, sini gue jelasin cara sayap ngangkat pesawat.
+
+[04] (stage) ±12.1 detik
+Sayap pesawat dipasang agak miring. Pas pesawat melaju, sayapnya nyendok udara lalu dorong ke bawah. Udara itu balas dorong sayap ke atas. Dorongan ke atas ini namanya gaya angkat.
+
+[05] (stage) ±12.5 detik
+Masalahnya, gaya angkat cuma kuat kalau pesawatnya ngebut. Makanya pesawat lari dulu di landasan sampai dua ratus tujuh puluh lima kilometer per jam. Pelan dikit, pesawatnya cuma jadi angkot bersayap.
+
+[06] (stage) ±9.2 detik
+Jadi pesawat itu bukan ngambang di udara. Makin ngebut, makin banyak udara yang didorong ke bawah. Sepanjang jalan, sayapnya sibuk nyendokin udara.
+
+Perkiraan total narasi: ±54 detik (belum termasuk jeda)

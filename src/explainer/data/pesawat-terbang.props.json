@@ -1,0 +1,11 @@
+[
+  {"name": "pesawat-terbang-pesawat", "untuk": "Pesawat seberat tujuh puluh ton", "prompt": "a white commercial passenger jet airliner flying, three-quarter side view, landing gear retracted, plain white livery with a blue belly stripe, no logos, no text, whole airplane in view"},
+  {"name": "pesawat-terbang-beban", "untuk": "seberat tujuh puluh ton", "prompt": "a heavy black cast iron weight block with a thick handle on top, classic cartoon ton weight shape, blank front face, no text"},
+  {"name": "pesawat-terbang-sayap", "untuk": "udara di atas sayap", "prompt": "cross section of an airplane wing airfoil seen from the side, rounded thick front edge and thin sharp trailing edge, curved top, brushed silver metal, horizontal"},
+  {"name": "pesawat-terbang-angin", "untuk": "nyendok udara", "prompt": "a stylized 3D swirling gust of wind made of soft white and light blue curved air streaks, horizontal"},
+  {"name": "pesawat-terbang-bus", "untuk": "ketinggalan bus study tour", "prompt": "a colorful Indonesian tour bus full of cheering school students in white and red uniforms waving out of the open windows, side view, whole bus in view, no readable text, no logos"},
+  {"name": "pesawat-terbang-lepas-landas", "untuk": "lari dulu di landasan", "prompt": "a white commercial passenger jet airliner speeding on a short strip of grey runway asphalt with its nose wheel just lifting off, side view, plain white livery, no logos, no text, whole airplane and the runway strip in view"},
+  {"name": "pesawat-terbang-spidometer", "untuk": "dua ratus tujuh puluh lima kilometer per jam", "prompt": "a round black aircraft airspeed gauge with a white needle pointing far right into a red zone, glass cover, chrome rim, no numbers, no text"},
+  {"name": "pesawat-terbang-angkot", "untuk": "cuma jadi angkot bersayap", "prompt": "a small Indonesian blue angkot minibus van with two small white airplane wings bolted to its sides and an airplane tail fin on its roof, side view, whole vehicle in view, no text, no logos"},
+  {"name": "pesawat-terbang-sendok", "untuk": "sibuk nyendokin udara", "prompt": "a giant shiny silver soup spoon scooping up a fluffy white cloud, the cloud piled in the spoon bowl, diagonal angle, whole spoon in view"}
+]
