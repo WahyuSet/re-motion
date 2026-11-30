@@ -52,8 +52,9 @@ const sisiUtama = (scene) => {
   return utama.x < 42 ? 'kiri' : utama.x > 58 ? 'kanan' : 'tengah';
 };
 
-export const cekMotionScene = (scene, where, lapor, profil = null) => {
+export const cekMotionScene = (scene, where, lapor, profil = null, {seri = false} = {}) => {
   if (scene.type !== 'hook' && scene.type !== 'stage') return;
+  if (seri && scene.latarVideo) return;
   const items = semuaItem(scene);
   if (!items.length) return;
   const aksi = items.flatMap((it) => it.aksi ?? []);
@@ -85,6 +86,7 @@ export const cekMotionScene = (scene, where, lapor, profil = null) => {
 };
 
 export const cekMotionVideo = (script, lapor, profil = null) => {
+  if (script?.mode === 'seri') return;
   const items = semuaItemVideo(script);
   const aksi = items.flatMap((it) => it.aksi ?? []);
 

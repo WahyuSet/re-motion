@@ -5,8 +5,13 @@
 export const MASUK = ['pop', 'drop', 'slide-left', 'slide-right', 'slide-up', 'grow-up', 'fade', 'none'];
 export const KELUAR = ['fade', 'pop-out', 'slide-left', 'slide-right', 'slide-down', 'none'];
 export const SIMBOL = ['larang', 'centang', 'silang', 'panah', 'tanya', 'retak', 'tetes-air', 'gelombang-air'];
-export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'womp', 'slap', 'ding', 'fahh', 'ack'];
+export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'womp', 'slap', 'ding', 'fahh', 'ack', 'crack', 'splash', 'wind', 'clank', 'rumble', 'switch'];
 export const GAYA_TEKS = ['kotak', 'stiker'];
+export const GAYA_SUBTITLE = ['kotak', 'aktif'];
+export const MODE = ['standar', 'seri'];
+export const KIND = ['prop', 'teks', 'simbol', 'callout'];
+export const GAYA_CALLOUT = ['label', 'peringatan', 'info'];
+export const WARNA_FASE = ['biru', 'merah', 'hijau', 'gelap'];
 export const FORMAT = ['short', 'landscape'];
 export const NEMPEL = ['bawah', 'kiri-bawah', 'kanan-bawah'];
 export const TIPE_AKSI =['move', 'peek', 'grow', 'dim', 'shake', 'pulse', 'jump', 'wiggle', 'squash'];
@@ -40,10 +45,14 @@ const cekSfx = (nilai, where, lapor) => {
 /** Field tingkat naskah (ExplainerScript) yang punya nilai enum. */
 export const cekSkemaNaskah = (script, lapor) => {
   cekEnum(script?.format, FORMAT, 'format', 'naskah', lapor);
+  cekEnum(script?.mode, MODE, 'mode', 'naskah', lapor);
   cekEnum(script?.gayaTeks, GAYA_TEKS, 'gayaTeks', 'naskah', lapor);
+  cekEnum(script?.gayaSubtitle, GAYA_SUBTITLE, 'gayaSubtitle', 'naskah', lapor);
 };
 
 export const cekSkemaItem = (item, where, lapor) => {
+  cekEnum(item.kind, KIND, 'kind', where, lapor);
+  cekEnum(item.gayaCallout, GAYA_CALLOUT, 'gayaCallout', where, lapor);
   cekEnum(item.masuk, MASUK, 'masuk', where, lapor);
   cekEnum(item.keluar, KELUAR, 'keluar', where, lapor);
   cekEnum(item.simbol, SIMBOL, 'simbol', where, lapor);

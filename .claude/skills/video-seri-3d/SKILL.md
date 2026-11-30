@@ -1,0 +1,43 @@
+---
+name: video-seri-3d
+description: Membuat video seri 3D progresif "Bikin X dari Nol" (9:16 Extended Short 60-115 detik, gaya @KalauBolehTau) menggunakan Blender EEVEE stylized (AgX, AO, 3-point lighting, aset .glb/.blend di assets/3d/) + overlay Remotion Fase 2 (HeaderFase, callout garis penunjuk, subtitle active-word, scene.sfx[] fisika, BGM ducking). Terpisah total dari skill video-explainer standar.
+---
+
+# Video Seri 3D Progresif ("Bikin X dari Nol")
+
+Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh 80+ detik sebelum **Visual Gate** (`3d:uji`) lolos pemeriksaan mata.
+
+## Aturan Keras Sinematografi & Visual
+
+1. **Jangan sentuh `.claude/skills/video-explainer/`** atau video `@okesini-id` standar. Semua naskah seri wajib memasang `mode: 'seri'` dan `gayaSubtitle: 'aktif'`.
+2. **1 Beat = 1 Scene Pendek (3–6 detik, total 14–20 scene untuk 75–110 detik):**
+   - Pisahkan tegas scene **Masalah** (`warna: 'merah'`, visual gagal) vs **Analogi Close-Up** (`warna: 'biru'`) vs **Solusi** (`warna: 'biru'`, komponen baru muncul/dipasang) vs **Selesai** (`warna: 'hijau'`).
+   - **Anti-Spoiler:** Komponen solusi (menara, tiang pancang, rangka pengaku) **dilarang** sudah tampil di layar sebelum masalahnya selesai diceritakan.
+3. **Kamera 3/4 Diagonal sebagai Default (Anti Side-View 2D):**
+   - Dilarang menembak seluruh video dari sudut samping lurus (`-Y`) dengan blok abu-abu/tanah kosong menutupi >20% layar bawah.
+   - Pakai variasi sudut antar shot: **3/4 perspektif diagonal** (jalan/objek memanjang menembus layar 9:16), **close-up makro** khusus untuk analogi (penggaris, penampang huruf `I`, sambungan siar muai), dan **cutaway bawah tanah/air hanya saat membahas pondasi/lapisan**.
+4. **Hybrid Asset & Look-Dev Stylized Wajib:**
+   - Pakai `"lookdev": "stylized"` di `katalog.json` (`AgX`, 3-point lighting, Shader AO, air reflektif beriak, jalan bermarka, kabut bukit).
+   - Impor objek hero/kendaraan/bangunan/pohon dari `assets/3d/*.glb` atau `.blend` via `impor_glb()`/`impor_blend()`; jangan bangun motor/mobil/kapal/rumah dari tumpukan `kotak()` polos.
+5. **Aksi Fisik Nyata & Micro-Life:**
+   - Saat benda patah, belah benar-benar menjadi 2 segmen (+ cipratan air jika jatuh ke air); kendaraan di jembatan harus melaju, bukan parkir diam.
+6. **Audio Fisika & Pacing:**
+   - Pasang `scene.sfx[]` (`crack`, `splash`, `wind`, `clank`, `rumble`, `switch`) tepat di kata pemicu aksi 3D, plus `music` BGM upbeat (`musicVolume: 0.14`, auto-ducking aktif otomatis).
+7. **Thumbnail Full-Bleed 3D (Anti Kotak Hitam):**
+   - Wajib pakai still 3D full-bleed (`"penuh": true` di `gambar` pada `<slug>.3d.json` -> `public/latar/<nama>.png` -> `thumbnail.latar` tanpa `src` kotak), sudut 3/4 hero, ruang langit atas 0%–28% bebas untuk judul (`referensi/thumbnail-3d.md`).
+
+## Alur Kerja (7 Langkah)
+
+1. **Peta Loop:** Susun pembuka primitif (`Kalau kamu...`) -> 5–7 putaran (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*).
+2. **Breakdown 14–20 Shot:** Tulis daftar shot berdurasi 3–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri.
+3. **Siapkan Aset & Set Blender:** Cek `assets/3d/` (`referensi/aset-dan-audio.md`). Jika butuh set/shot baru, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"` dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
+4. **Tulis Naskah & Rencana 3D:** Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `fase`, `callout`, `sfx[]`, `music`, `thumbnail.latar`) + `<slug>.3d.json` (termasuk 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), daftarkan di `src/explainer/daftar.ts`.
+5. **Voiceover & Sinkronisasi Kata:** Jalankan `npm run narasi -- <slug>`, buat VO ekspresif dari `narasi/<slug>/naskah-full.txt` (rekaman manusia / TTS ekspresif), lalu potong: `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
+6. **Visual Gate (Wajib Cek Mata):** Jalankan `npm run cek:3d -- <slug>`, `npm run cek:explainer -- <slug>`, lalu `npm run 3d:uji -- <slug>`. Buka lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` — pastikan komposisi 3/4 mengisi frame, tidak ada objek terpotong tepi layar, tidak ada spoiler solusi, dan kontras `HeaderFase`/`callout` tajam.
+7. **Render Final & Cek Thumbnail:** Jalankan `npm run 3d:render -- <slug>`, ulangi `cek:3d` + `cek:explainer` hingga **0 error, 0 peringatan**, lalu render `npx remotion render <Id> out/<slug>.mp4` dan `npx remotion still <Id>Thumb out/<slug>-thumb.png` (buka PNG thumbnail dan cek checklist di `referensi/thumbnail-3d.md`).
+
+## Referensi
+
+- `referensi/sinematografi.md`: resep kamera 3/4, close-up analogi, cutaway, dan checklist Visual Gate.
+- `referensi/aset-dan-audio.md`: katalog `assets/3d/*.glb`, cara swap aset Kenney/Quaternius/`.blend`, 6 SFX fisika, BGM, dan VO.
+- `referensi/thumbnail-3d.md`: standar thumbnail full-bleed 3D (`"penuh": true` -> `thumbnail.latar`), aturan judul, dan checklist uji 1 detik.

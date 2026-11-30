@@ -11,7 +11,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {importTs, loadScript} from './lib/load-script.mjs';
-import {cekSkemaItem, cekSkemaNaskah} from './lib/explainer-cek/skema.mjs';
+import {cekSkemaItem, cekSkemaNaskah, SFX, WARNA_FASE} from './lib/explainer-cek/skema.mjs';
 import {cekProps, cekUrutanAksi, cekVisualScene} from './lib/explainer-cek/visual.mjs';
 import {cekNominal} from './lib/explainer-cek/diagram.mjs';
 import {cekDurasi, cekNarasiScene, cekNarasiVideo, perkiraanDurasi} from './lib/explainer-cek/narasi.mjs';
@@ -70,6 +70,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   const {profilNaskah, jokeMinimal} = await importTs('src/explainer/format.ts');
   const profil = profilNaskah(script);
   const short = profil.format === 'short';
+  const seri = script?.mode === 'seri';
   cekSkemaNaskah(script, lapor);
 
   if (scenes.length < 3) {
@@ -99,15 +100,15 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   } else if (script?.thumbnail?.latar && !short && !legacy) {
     await cekLatarLong(script.thumbnail.latar, 'thumbnail', lapor);
   }
-  cekHook(script, kata, lapor, {legacy, profil});
+  cekHook(script, kata, lapor, {legacy, profil, seri});
   const rencana = legacy ? null : await muatRencana(slug, opts);
-  if (!legacy) cekRencana(rencana, lapor);
+  if (!legacy && !seri) cekRencana(rencana, lapor);
 
   const props = legacy ? [] : await muatProps(slug, opts, lapor);
   const ukuran = legacy ? new Map() : await muatUkuran(script);
   const alpha = legacy || short ? new Map() : await muatAlpha(script);
-  if (!legacy) cekThumbnail(script, rencana, props, lapor);
-  if (!legacy && !KOMEDI_LAMA.has(slug)) cekKomedi(script, rencana, kata, lapor, kataJson, jokeMinimal(profil, perkiraanDurasi(script, kataJson)));
+  if (!legacy && !seri) cekThumbnail(script, rencana, props, lapor);
+  if (!legacy && !seri && !KOMEDI_LAMA.has(slug)) cekKomedi(script, rencana, kata, lapor, kataJson, jokeMinimal(profil, perkiraanDurasi(script, kataJson)));
 
   const seenLatar = new Map();
 
@@ -126,7 +127,18 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
     }
 
     const words = parseWords(narasi.trim());
-    if (!legacy) cekVisualScene(scene, where, words, kata, lapor, ukuran, profil);
+    if (scene.fase) {
+      if (typeof scene.fase.label !== 'string' || !scene.fase.label.trim()) {
+        err(where, 'S1 fase.label tidak boleh kosong.', 'Isi label singkat, contoh "MASALAH" atau "SOLUSI".');
+      }
+      if (typeof scene.fase.judul !== 'string' || !scene.fase.judul.trim()) {
+        err(where, 'S1 fase.judul tidak boleh kosong.', 'Isi judul fase 2-4 kata.');
+      }
+      if (scene.fase.warna !== undefined && !WARNA_FASE.includes(scene.fase.warna)) {
+        err(where, `S1 fase.warna "${scene.fase.warna}" tidak dikenal engine.`, `Pilih salah satu: ${WARNA_FASE.join(', ')}`);
+      }
+    }
+    if (!legacy) cekVisualScene(scene, where, words, kata, lapor, ukuran, profil, {seri});
     if (!legacy) cekUrutanAksi(scene, where, words, kata, lapor);
     if (!legacy) cekNominal(scene, where, lapor);
     if (!legacy) cekNarasiScene(scene, where, lapor);
@@ -220,12 +232,22 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
       if (langkah.di) cekKata(`langkah[${li + 1}].di`, langkah.di);
     }
 
+    for (const [si, ev] of (scene.sfx ?? []).entries()) {
+      const sfxWhere = `${where} sfx[${si + 1}]`;
+      if (!SFX.includes(ev?.name)) {
+        err(sfxWhere, `S1 sfx "${ev?.name}" tidak dikenal engine.`, `Pilih salah satu: ${SFX.join(', ')}`);
+      } else if (!(await existsPublic(`sfx/${ev.name}.wav`))) {
+        err(sfxWhere, `File SFX public/sfx/${ev.name}.wav tidak ditemukan.`, 'Jalankan: node scripts/buat-sfx-explainer.mjs');
+      }
+      if (ev?.di) cekKata(`${sfxWhere}.di`, ev.di);
+    }
+
     const allItems = [
       ...(scene.utama ? [scene.utama] : []),
       ...(scene.items ?? []),
     ];
 
-    if (scene.type === 'stage' && allItems.length > 0) {
+    if (scene.type === 'stage' && allItems.length > 0 && !(seri && scene.latarVideo)) {
       const hasOpeningItem = allItems.some((it) => {
         if (!it.di) return (it.delay ?? 0) <= 15;
         const idx = indexOfWord(words, it.di);
@@ -240,7 +262,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
       }
     }
 
-    if (!legacy) cekMotionScene(scene, where, lapor, profil);
+    if (!legacy) cekMotionScene(scene, where, lapor, profil, {seri});
     if (!legacy) cekZona(scene, where, lapor, ukuran, script?.gayaTeks, profil);
     if (!legacy) cekPotongan(scene, where, lapor, alpha, profil);
     if (!legacy) cekBeat(scene, where, lapor);

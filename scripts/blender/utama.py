@@ -33,17 +33,20 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     inti.mulai(rencana)
     modul = muat_set(rencana["file"])
-    obj = modul.bangun(rencana["isi"])
     akhir = rencana["frame_akhir"]
+    interior = getattr(modul, "INTERIOR", False)
+    suasana = rencana.get("suasana", "siang")
+    inti.lampu(interior, suasana)
+    kekuatan = 0.6 if interior else (0.35 if suasana == "malam" else 1.0)
+    inti.dunia(rencana["langit"], kekuatan)
+    inti.kamera(rencana["kamera"], akhir)
+
+    obj = modul.bangun(rencana["isi"])
     for g in rencana["gerak"]:
         if g["jenis"] not in inti.GERAK:
             raise ValueError(f'gerak tidak dikenal di {rencana["file"]}: {g["jenis"]}')
         inti.GERAK[g["jenis"]](obj, g["mulai"], g["selesai"], akhir)
 
-    interior = getattr(modul, "INTERIOR", False)
-    inti.lampu(interior)
-    inti.dunia(rencana["langit"], 0.6 if interior else 1.0)
-    inti.kamera(rencana["kamera"], akhir)
     inti.atur_render(folder, uji)
     bpy.ops.render.render(animation=True)
 

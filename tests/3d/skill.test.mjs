@@ -29,3 +29,14 @@ test('SKILL.md memuat aturan berhenti', () => {
 test('skill video-explainer tidak berubah', () => {
   execFileSync('git', ['diff', '--quiet', '062115e', '--', '.claude/skills/video-explainer']);
 });
+
+test('skill video-seri-3d dan referensinya tersedia dengan aturan sinematografi, audio, dan thumbnail 3D', () => {
+  const seri = fs.readFileSync('.claude/skills/video-seri-3d/SKILL.md', 'utf8').replaceAll('\r\n', '\n');
+  assert.match(seri, /^---\nname: video-seri-3d\n/);
+  for (const kata of ['3/4', 'analogi', 'referensi/sinematografi.md', 'referensi/aset-dan-audio.md', 'referensi/thumbnail-3d.md']) {
+    assert.ok(seri.includes(kata), kata);
+  }
+  assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/sinematografi.md'));
+  assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md'));
+  assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/thumbnail-3d.md'));
+});

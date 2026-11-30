@@ -112,14 +112,20 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
   for (const entri of ktx.data.gambar ?? []) {
     const rencana = rencanaGambar(ktx, entri);
     const hash = alat.hash(rencana);
-    const tujuan = path.join(alat.root, 'public/props', `${entri.nama}.png`);
+    const folderTujuan = entri.penuh ? 'public/latar' : 'public/props';
+    const tujuan = path.join(alat.root, folderTujuan, `${entri.nama}.png`);
     if (lewati(hash, lock.gambar[entri.nama], tujuan)) {
       hasil.dilewati++;
       continue;
     }
     const {folder, frame} = await renderSatu(entri.nama, rencana);
     hasil.dirender++;
-    await alat.potongPng(path.join(folder, frame[frame.length - 1]), tujuan);
+    const sumber = path.join(folder, frame[frame.length - 1]);
+    if (entri.penuh) {
+      await alat.salin(sumber, tujuan);
+    } else {
+      await alat.potongPng(sumber, tujuan);
+    }
     lock.gambar[entri.nama] = hash;
     tulisLock(slug, lock, dirData);
   }

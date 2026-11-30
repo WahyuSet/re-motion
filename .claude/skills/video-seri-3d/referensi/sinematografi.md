@@ -1,0 +1,43 @@
+# Sinematografi 3D & Pacing Seri "Bikin X dari Nol"
+
+## 1. Pola 4 Jenis Shot (Wajib Bervariasi Antar Scene)
+
+| Jenis Shot | Fungsi | Sudut Kamera 9:16 | Contoh |
+|---|---|---|---|
+| **3/4 Diagonal Establishing** | Menampilkan skala, kedalaman jalan/sungai, dan kendaraan melaju | Miring 28–45° dari sumbu objek (`dari: [-11, -13, 6.5]`), jalan memanjang diagonal menembus layar vertikal | Parit bambu, jembatan kabel Suramadu, stadion penuh |
+| **Macro / Close-Up Analogi** | Menjelaskan prinsip fisika dalam 1 detik tanpa perlu tebak-tebakan | Dekat subjek (`lensa: 40–50mm`), subjek mengisi 50–70% tengah frame | Maskot tekuk penggaris tidur vs berdiri; penampang ujung balok huruf `I`; celah bergigi siar muai |
+| **3/4 Dive Cutaway** | Memperlihatkan lapisan bawah tanah/air **hanya** saat membahas pondasi/drainase | Mulai permukaan, `lihat_ke` menukik ke bawah air/tanah | Pilar ambles di lumpur -> tiang pancang menembus tanah keras; pipa drainase bawah rumput |
+| **Hero Finale / Malam** | Klimaks visual sebelum penutup CTA | Orbit lambat 3/4, transisi langit malam + `lampu_sorot()` menara/stadion | Jembatan kabel menyala di malam hari |
+
+## 2. Aturan Anti-Area Mati di Layar Vertikal 9:16
+
+- **Jangan** membuat blok tanah/batu polos menutup >20% bagian bawah layar pada shot permukaan biasa.
+- **Jangan** menaruh subjek penting di pinggir kanan (>86% lebar) karena tertutup tombol Like/Komen YouTube Shorts, atau di atas 26% (area `HeaderFase`), atau di bawah 74% (area subtitle *active-word*).
+- Setiap kali berpindah dari *Masalah* ke *Solusi*, **ganti scene & sudut kamera** (atau animasikan komponen solusi *pop-in* tepat di kata solusi — tidak boleh sudah muncul sejak frame 0).
+
+## 3. Contoh Peta 16 Shot Ideal (~90 Detik)
+
+1. `01` (4 dtk) — **Mulai** (`3/4 parit`): 2 bambu di parit sawah + rumah kampung + maskot.
+2. `02` (5 dtk) — **Masalah** (`3/4 dekat parit`): motor lewat, bambu patah 2, motor nyemplung + cipratan (`crack`, `splash`).
+3. `03` (5 dtk) — **Analogi** (`close-up penggaris`): maskot tekuk penggaris tidur (melengkung) vs berdiri (kaku).
+4. `04` (5 dtk) — **Solusi** (`close-up profil I`): balok baja menghadap kamera, atas-bawah melebar jadi huruf `I` (`clank`).
+5. `05` (5 dtk) — **Masalah** (`3/4 sungai lebar`): bentang melebar, gelagar melendut kena berat sendiri (`rumble`).
+6. `06` (5 dtk) — **Solusi** (`3/4 sungai`): pilar beton didirikan di tengah sungai (`clank`).
+7. `07` (6 dtk) — **Masalah** (`3/4 cutaway lumpur`): dasar sungai lumpur, pilar ambles miring, dek patah (`rumble`, `crack`).
+8. `08` (6 dtk) — **Solusi** (`3/4 cutaway lumpur`): tiang pancang menembus lumpur sampai tanah keras (`clank`, `ding`).
+9. `09` (5 dtk) — **Masalah** (`3/4 selat + pilar`): kapal kontainer besar melaju mendekati pilar tengah (`womp`).
+10. `10` (6 dtk) — **Solusi** (`3/4 selat lebar`): pilar hilang, 2 menara tinggi + kabel miring muncul, kapal lewat mulus (`clank`).
+11. `11` (6 dtk) — **Masalah** (`3/4 selat penuh mobil`): mobil melaju padat, kabel dalam menyala kuning, menara ketarik miring (`rumble`).
+12. `12` (5 dtk) — **Solusi** (`3/4 selat`): kabel belakang muncul menyeimbangkan tarikan ala Suramadu (`clank`, `ding`).
+13. `13` (5 dtk) — **Masalah** (`close-up siar muai`): siang terik, baja memuai, ujung retak (`crack`).
+14. `14` (5 dtk) — **Solusi** (`close-up siar muai`): celah bergigi merenggang-merapat + bantalan karet (`clank`).
+15. `15` (6 dtk) — **Masalah -> Solusi** (`3/4 angin`): angin kencang memuntir dek + maskot oleng (`wind`) -> rangka pengaku segitiga mengunci (`clank`).
+16. `16` (6 dtk) — **Selesai** (`hero malam`): transisi malam + lampu sorot menara menyala (`switch`) + CTA terbuka.
+
+## 4. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
+
+- [ ] Tidak ada adegan permukaan yang didominasi blok abu-abu polos di bawah layar.
+- [ ] Aset `.glb` (maskot, kendaraan, kapal, rumah, pohon) tampak utuh dan tidak terpotong tepi layar.
+- [ ] Analogi (penggaris, huruf `I`, siar muai) terbaca langsung tanpa mendengar suara.
+- [ ] Header `• MASALAH` hanya muncul di scene kegagalan, `• SOLUSI` di scene solusi, `• SELESAI` di penutup.
+- [ ] Semua `callout` kontras tinggi dan garis penunjuknya mengenai objek 3D yang tepat.

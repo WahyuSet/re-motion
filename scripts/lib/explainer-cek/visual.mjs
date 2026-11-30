@@ -72,8 +72,9 @@ export const kejadianScene = (scene, words, kata) => {
     }
   }
 
-  // Panel diagram (bar awal / dinding bata dan judulnya) sudah tampil sejak frame 0.
+  // Panel diagram (bar awal / dinding bata dan judulnya) atau header fase sudah tampil sejak frame 0.
   if (scene.type === 'diagram') tambah(0, scene.mode === 'potongan' ? 'diagram (bar awal)' : 'diagram');
+  if (scene.fase) tambah(0, `fase "${scene.fase.label}"`);
 
   const fieldScene = [
     ['di', scene.di],
@@ -124,44 +125,46 @@ const frasaKunci = (words) => {
 
 const SCENE_VISUAL = new Set(['hook', 'stage', 'diagram']);
 
-export const cekVisualScene = (scene, where, words, kata, lapor, ukuran = new Map(), profil = null) => {
+export const cekVisualScene = (scene, where, words, kata, lapor, ukuran = new Map(), profil = null, {seri = false} = {}) => {
   if (!SCENE_VISUAL.has(scene.type) || !words.length) return;
   const kejadian = kejadianScene(scene, words, kata);
   const ada = (mulai, akhir) => kejadian.some((k) => k.idx >= mulai && k.idx <= akhir);
 
-  // V1
-  for (const {mulai, akhir} of pecahKlausa(words)) {
-    if (!ada(mulai, akhir)) {
-      lapor.err(
-        where,
-        `V1 klausa "${potong(words, mulai, akhir)}" belum punya visual.`,
-        `Tambah item dengan di: '${words[mulai].word.replace(/[^\p{L}\p{N}]/gu, '')}' atau aksi yang di-nya jatuh di klausa ini.`,
-      );
+  if (!(seri && scene.latarVideo)) {
+    // V1
+    for (const {mulai, akhir} of pecahKlausa(words)) {
+      if (!ada(mulai, akhir)) {
+        lapor.err(
+          where,
+          `V1 klausa "${potong(words, mulai, akhir)}" belum punya visual.`,
+          `Tambah item dengan di: '${words[mulai].word.replace(/[^\p{L}\p{N}]/gu, '')}' atau aksi yang di-nya jatuh di klausa ini.`,
+        );
+      }
     }
-  }
 
-  // V2
-  const titik = [...new Set(kejadian.map((k) => k.idx))];
-  const batas = [-1, ...titik, words.length];
-  for (let i = 0; i < batas.length - 1; i++) {
-    const kosong = batas[i + 1] - batas[i] - 1;
-    if (kosong > MAX_KATA_KOSONG) {
-      lapor.warn(
-        where,
-        `V2 ${kosong} kata berturut-turut tanpa perubahan visual: "${potong(words, batas[i] + 1, batas[i + 1] - 1)}".`,
-        'Tambah aksi (jump, wiggle, move, pulse) atau item baru di tengah rentang ini.',
-      );
+    // V2
+    const titik = [...new Set(kejadian.map((k) => k.idx))];
+    const batas = [-1, ...titik, words.length];
+    for (let i = 0; i < batas.length - 1; i++) {
+      const kosong = batas[i + 1] - batas[i] - 1;
+      if (kosong > MAX_KATA_KOSONG) {
+        lapor.warn(
+          where,
+          `V2 ${kosong} kata berturut-turut tanpa perubahan visual: "${potong(words, batas[i] + 1, batas[i + 1] - 1)}".`,
+          'Tambah aksi (jump, wiggle, move, pulse) atau item baru di tengah rentang ini.',
+        );
+      }
     }
-  }
 
-  // V3
-  for (const {mulai, akhir} of frasaKunci(words)) {
-    if (!ada(mulai, akhir)) {
-      lapor.warn(
-        where,
-        `V3 kata kunci "${potong(words, mulai, akhir)}" belum punya visual.`,
-        'Pasang item atau aksi dengan di pada salah satu kata di frasa ini.',
-      );
+    // V3
+    for (const {mulai, akhir} of frasaKunci(words)) {
+      if (!ada(mulai, akhir)) {
+        lapor.warn(
+          where,
+          `V3 kata kunci "${potong(words, mulai, akhir)}" belum punya visual.`,
+          'Pasang item atau aksi dengan di pada salah satu kata di frasa ini.',
+        );
+      }
     }
   }
 

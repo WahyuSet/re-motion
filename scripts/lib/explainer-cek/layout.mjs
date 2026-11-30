@@ -14,6 +14,7 @@ const semuaItem = (scene) => [...(scene.utama ? [scene.utama] : []), ...(scene.i
 const f = (n) => n.toFixed(1).replace('.', ',');
 
 const zonaAtas = (scene, zona) => {
+  if (scene.fase) return 26;
   if (scene.type === 'hook') return zona.hook;
   if (scene.type === 'beat') return zona.beat;
   if (scene.type === 'stage' && scene.judul) return zona.stageBerjudul;

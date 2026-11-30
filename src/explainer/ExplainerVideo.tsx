@@ -7,7 +7,7 @@ import {wipe} from '@remotion/transitions/wipe';
 import {CHANNEL} from '../channel';
 import {Sfx, SfxContext} from '../components/Sfx';
 import {dorong, kartu, whip, zoom} from '../components/transitions';
-import {rentangSuara, sceneWords, TRANSITION_FRAMES, volumeMusik} from '../lib/kata';
+import {frameOfWord, rentangSuara, sceneWords, TRANSITION_FRAMES, volumeMusik} from '../lib/kata';
 import {NARASI_DELAY, narasiFile} from '../lib/narasi';
 import type {Scene as HistoryScene, TransitionType, VideoScript} from '../types';
 import {explainerTransitionFrames, getExplainerDuration, prepareExplainerScript} from './prep';
@@ -16,7 +16,8 @@ import {BeatSceneView} from './scenes/BeatScene';
 import {DiagramSceneView} from './scenes/DiagramScene';
 import {HookSceneView} from './scenes/HookScene';
 import {StageSceneView} from './scenes/StageScene';
-import {GayaTeksContext} from './Stage';
+import {ExplainerSfx, GayaTeksContext} from './Stage';
+import {HeaderFase} from './HeaderFase';
 import {ExplainerSubtitle} from './Subtitle';
 import {nomorBab, tampilBanner} from './bab';
 import {BabBanner} from './BabBanner';
@@ -56,16 +57,32 @@ const FullSceneBackdrop: React.FC<{scene: ExplainerScene; index: number; format:
   );
 };
 
-const renderExplainerScene = (scene: ExplainerScene, fps: number, index: number, format: FormatExplainer) => {
+const renderExplainerScene = (
+  scene: ExplainerScene,
+  fps: number,
+  index: number,
+  format: FormatExplainer,
+  gayaSubtitle: 'kotak' | 'aktif',
+) => {
   const words = sceneWords(scene, fps);
   return (
     <AbsoluteFill>
       <FullSceneBackdrop scene={scene} index={index} format={format} />
+      {scene.fase ? <HeaderFase fase={scene.fase} /> : null}
       {scene.type === 'hook' ? <HookSceneView scene={scene} words={words} /> : null}
       {scene.type === 'beat' ? <BeatSceneView scene={scene} words={words} /> : null}
       {scene.type === 'stage' ? <StageSceneView scene={scene} words={words} /> : null}
       {scene.type === 'diagram' ? <DiagramSceneView scene={scene} words={words} /> : null}
-      <ExplainerSubtitle words={words} accentColor={scene.accentColor} overPhoto={Boolean(scene.latar || scene.latarVideo)} />
+      {(scene.sfx ?? []).map((ev, k) => {
+        const at = (ev.di ? (frameOfWord(words, ev.di) ?? 0) : 0) + (ev.delay ?? 0);
+        return <ExplainerSfx key={`scene-sfx-${k}`} name={ev.name} at={at} volume={ev.volume} />;
+      })}
+      <ExplainerSubtitle
+        words={words}
+        accentColor={scene.accentColor}
+        overPhoto={Boolean(scene.latar || scene.latarVideo)}
+        gaya={gayaSubtitle}
+      />
     </AbsoluteFill>
   );
 };
@@ -141,13 +158,15 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
   const watermarkText =
     typeof script.watermark === 'string' && script.watermark.trim() ? script.watermark : null;
 
+  const gayaSubtitle = script.gayaSubtitle ?? (script.mode === 'seri' ? 'aktif' : 'kotak');
+
   const children = script.scenes.flatMap((scene, i) => {
     const narasi = narasiFile(script as unknown as VideoScript, i);
     const trans = scene.transition ?? 'none';
     return [
       i === 0 ? null : renderTransition(trans, `t-${i}`),
       <TransitionSeries.Sequence key={`s-${i}`} durationInFrames={scene.duration}>
-        {renderExplainerScene(scene, fps, i, profil.format)}
+        {renderExplainerScene(scene, fps, i, profil.format, gayaSubtitle)}
         {tampilBanner(i, scene, profil.format) ? <BabBanner nomor={nomorBab(script.scenes, i) ?? 0} judul={scene.bab ?? ''} /> : null}
         {i > 0 && trans !== 'none' ? <Sfx name="whoosh" at={0} /> : null}
         {narasi ? (

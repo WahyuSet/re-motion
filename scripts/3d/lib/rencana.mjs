@@ -62,15 +62,27 @@ export const muatKonteks = async (slug) => {
 
 const dasarRencana = (ktx, entri) => {
   const set = ktx.katalog.set[entri.set];
-  const {dari, ke, lihat, lensa} = set.kamera[entri.kamera];
+  const cam = set.kamera[entri.kamera];
+  const kamera = {
+    dari: cam.dari,
+    ke: cam.ke,
+    lihat: cam.lihat,
+    lensa: cam.lensa,
+    ...(cam.lihat_ke ? {lihat_ke: cam.lihat_ke} : {}),
+    ...(cam.jalur ? {jalur: cam.jalur} : {}),
+  };
+  const suasana = entri.suasana ?? cam.suasana ?? set.suasana;
   return {
     set: entri.set,
     file: set.file,
     fps: KANVAS.fps,
     lebar: KANVAS.lebar,
     tinggi: KANVAS.tinggi,
-    langit: set.langit,
-    kamera: {dari, ke, lihat, lensa},
+    langit: cam.langit ?? set.langit,
+    ...(suasana ? {suasana} : {}),
+    ...(set.lookdev ? {lookdev: set.lookdev} : {}),
+    ...(set.dependensi?.length ? {dependensi: set.dependensi} : {}),
+    kamera,
     isi: isiLengkap(set, entri.isi),
   };
 };
@@ -94,13 +106,24 @@ export const rencanaKlip = (ktx, entri) => {
   };
 };
 
-export const rencanaGambar = (ktx, entri) => ({...dasarRencana(ktx, entri), frame_akhir: 1, transparan: true, gerak: []});
+export const rencanaGambar = (ktx, entri) => ({
+  ...dasarRencana(ktx, entri),
+  frame_akhir: 1,
+  transparan: !entri.penuh,
+  gerak: [],
+});
 
 /** Sidik klip: rencana jadi ditambah Python yang merendernya. Akhir baris dinormalkan. */
 export const hashRencana = (rencana, baca = fs.readFileSync) => {
   const hash = createHash('sha256').update(JSON.stringify(rencana));
-  for (const file of ['utama.py', 'inti.py', path.join('set', rencana.file)]) {
-    hash.update(String(baca(path.join(DIR_BLENDER, file), 'utf8')).replaceAll('\r\n', '\n'));
+  const berkas = ['utama.py', 'inti.py', path.join('set', rencana.file), ...(rencana.dependensi ?? [])];
+  for (const file of berkas) {
+    const jalur = file.startsWith('assets/') || file.startsWith('assets\\') ? file : path.join(DIR_BLENDER, file);
+    if (file.endsWith('.glb') || file.endsWith('.blend')) {
+      hash.update(baca(jalur));
+    } else {
+      hash.update(String(baca(jalur, 'utf8')).replaceAll('\r\n', '\n'));
+    }
   }
   return hash.digest('hex');
 };

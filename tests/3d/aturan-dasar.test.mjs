@@ -39,6 +39,7 @@ const kasus = [
   ['C4 gerak dobel', (k) => { klip(k).gerak = [{jenis: 'g1', di: 'maling'}, {jenis: 'g1', di: 'lalu'}]; }, ['C4']],
   ['C5 butuh tidak ada', (k) => { klip(k).gerak = [{jenis: 'g2', di: 'maling'}]; }, ['C5', 'g1']],
   ['C6 syarat isi', (k) => { klip(k).gerak = [{jenis: 'g3', di: 'maling'}]; }, ['C6', 'mode']],
+  ['C7 suasana tidak terdaftar', (k) => { klip(k).suasana = 'hujan'; }, ['C7', 'siang']],
   ['H1 syarat hook', klipHook({isi: {mode: 'a'}}), ['H1', 'mode']],
   ['H2 kamera hook', klipHook({kamera: 'l'}), ['H2']],
 ];

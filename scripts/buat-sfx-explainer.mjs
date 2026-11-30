@@ -125,6 +125,96 @@ const buatDing = () => {
   });
 };
 
+// 6. crack: bunyi patah kayu/bambu/beton (transient tajam ber-crackle + resonansi kayu)
+const buatCrack = () => {
+  const rand = prng(606);
+  let lp = 0;
+  let phase = 0;
+  return buatSamples(0.36, (t) => {
+    const snap1 = rand() * Math.exp(-t * 58);
+    const snap2 = t > 0.045 ? rand() * Math.exp(-(t - 0.045) * 42) * 0.85 : 0;
+    const raw = snap1 + snap2;
+    lp += (raw - lp) * 0.35;
+    const freq = 160 + 240 * Math.exp(-t * 28);
+    phase += (TAU * freq) / SR;
+    const body = Math.sin(phase) * Math.exp(-t * 26) * 0.45;
+    return (raw - lp * 0.5 + body) * Math.min(1, t / 0.0015);
+  });
+};
+
+// 7. splash: bunyi nyemplung air (plop naik cepat + semburan noise gelembung)
+const buatSplash = () => {
+  const rand = prng(707);
+  let lp = 0;
+  let phase = 0;
+  return buatSamples(0.58, (t) => {
+    const plopF = 240 + 520 * Math.min(1, t / 0.065);
+    phase += (TAU * plopF) / SR;
+    const plop = Math.sin(phase) * Math.exp(-t * 22) * 0.55;
+    const n = rand();
+    lp += (n - lp) * (0.14 + 0.12 * Math.exp(-t * 5));
+    const spray = (lp * 1.4 + n * 0.25) * Math.min(1, t / 0.025) * Math.exp(-t * 5.2);
+    return plop + spray;
+  });
+};
+
+// 8. wind: hembusan angin kencang berayun
+const buatWind = () => {
+  const rand = prng(808);
+  let lp1 = 0;
+  let lp2 = 0;
+  return buatSamples(1.15, (t, p) => {
+    const n = rand();
+    const cut = 0.04 + 0.07 * Math.sin(Math.PI * p);
+    lp1 += (n - lp1) * cut;
+    lp2 += (lp1 - lp2) * cut;
+    const env = Math.sin(Math.PI * p) ** 1.3;
+    return (lp1 - lp2) * 5.5 * env;
+  });
+};
+
+// 9. clank: benturan baja / pemasangan rangka logam
+const buatClank = () => {
+  const rand = prng(909);
+  const freqs = [310, 682, 1140, 1895, 2740];
+  const ph = freqs.map(() => 0);
+  return buatSamples(0.48, (t) => {
+    let sig = rand() * Math.exp(-t * 110) * 0.55;
+    for (let i = 0; i < freqs.length; i++) {
+      ph[i] += (TAU * freqs[i]) / SR;
+      sig += Math.sin(ph[i]) * Math.exp(-t * (8 + i * 5.5)) * (0.45 / (i + 1));
+    }
+    return sig * Math.min(1, t / 0.0012);
+  });
+};
+
+// 10. rumble: gemuruh rendah tanah ambles / beban berat
+const buatRumble = () => {
+  const rand = prng(1010);
+  let lp = 0;
+  let phase = 0;
+  return buatSamples(0.75, (t, p) => {
+    const n = rand();
+    lp += (n - lp) * 0.035;
+    phase += (TAU * (52 - 14 * p)) / SR;
+    const env = Math.min(1, t / 0.04) * Math.exp(-t * 3.2);
+    return (lp * 3.8 + Math.sin(phase) * 0.55) * env;
+  });
+};
+
+// 11. switch: klik saklar mekanis untuk lampu sorot malam
+const buatSwitch = () => {
+  const rand = prng(1111);
+  let phase = 0;
+  return buatSamples(0.24, (t) => {
+    const click = rand() * Math.exp(-t * 140) * 0.9;
+    phase += (TAU * 920) / SR;
+    const relay = Math.sin(phase) * Math.exp(-t * 55) * 0.5;
+    const hum = Math.sin(TAU * 120 * t) * Math.min(1, t / 0.02) * Math.exp(-t * 14) * 0.18;
+    return (click + relay + hum) * Math.min(1, t / 0.001);
+  });
+};
+
 const outDir = path.resolve('public/sfx');
 await fs.mkdir(outDir, {recursive: true});
 
@@ -134,6 +224,12 @@ const daftar = [
   ['womp.wav', buatWomp()],
   ['slap.wav', buatSlap()],
   ['ding.wav', buatDing()],
+  ['crack.wav', buatCrack()],
+  ['splash.wav', buatSplash()],
+  ['wind.wav', buatWind()],
+  ['clank.wav', buatClank()],
+  ['rumble.wav', buatRumble()],
+  ['switch.wav', buatSwitch()],
 ];
 
 for (const [nama, samples] of daftar) {
@@ -142,4 +238,4 @@ for (const [nama, samples] of daftar) {
   const {size} = await fs.stat(file);
   console.log(`  public/sfx/${nama} (${(samples.length / SR).toFixed(2)} dtk, ${Math.round(size / 1024)} KB)`);
 }
-console.log('Selesai: 5 SFX komedi explainer tersimpan di public/sfx/.');
+console.log(`Selesai: ${daftar.length} SFX komedi & fisika tersimpan di public/sfx/.`);

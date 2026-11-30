@@ -4,12 +4,21 @@
 import math
 import os
 
+import bmesh
 import bpy
+from mathutils import Vector
 
 GERAK = {}
 _rencana = {}
 _bahan = {}
 _skala_asli = {}
+_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None}
+
+SUASANA = {
+    "siang": {"rotasi": (50, 0, -30), "energi": 3.0, "warna": (1.0, 0.95, 0.88), "sudut": 8, "langit": 1.0},
+    "sore": {"rotasi": (72, 0, -45), "energi": 2.6, "warna": (1.0, 0.78, 0.52), "sudut": 10, "langit": 0.9},
+    "malam": {"rotasi": (40, 0, 25), "energi": 0.45, "warna": (0.45, 0.62, 0.95), "sudut": 14, "langit": 0.35},
+}
 
 
 def gerak(nama):
@@ -28,10 +37,24 @@ def mulai(rencana_baru):
     _bahan.clear()
     _skala_asli.clear()
     GERAK.clear()
+    for k in _panggung:
+        _panggung[k] = None
 
 
 def rencana():
     return _rencana
+
+
+def matahari():
+    return _panggung["sun"]
+
+
+def kamera_aktif():
+    return _panggung["kamera"]
+
+
+def target_kamera():
+    return _panggung["target"]
 
 
 def pakai_lingkungan():
@@ -57,7 +80,7 @@ def _nama_emisi(bsdf):
 
 
 def bahan(hexs, emisi=0.0, unik=False):
-    kunci = (hexs, emisi)
+    kunci = ("matte", hexs, emisi)
     if not unik and kunci in _bahan:
         return _bahan[kunci]
     m = bpy.data.materials.new(f"w{hexs}{emisi}")
@@ -72,17 +95,45 @@ def bahan(hexs, emisi=0.0, unik=False):
     return m
 
 
+def bahan_tembus(hexs, alfa=0.45, emisi=0.0, unik=False):
+    kunci = ("tembus", hexs, alfa, emisi)
+    if not unik and kunci in _bahan:
+        return _bahan[kunci]
+    m = bahan(hexs, emisi, unik=True)
+    m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = alfa
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "BLENDED"
+    elif hasattr(m, "blend_method"):
+        m.blend_method = "BLEND"
+    if not unik:
+        _bahan[kunci] = m
+    return m
+
+
+def bahan_logam(hexs, kasar=0.35, logam=0.75, unik=False):
+    kunci = ("logam", hexs, kasar, logam)
+    if not unik and kunci in _bahan:
+        return _bahan[kunci]
+    m = bahan(hexs, 0.0, unik=True)
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = kasar
+    bsdf.inputs["Metallic"].default_value = logam
+    if not unik:
+        _bahan[kunci] = m
+    return m
+
+
 # ---------- bentuk ----------
 
 
-def _aktif(nama, hexs, emisi=0.0):
+def _aktif(nama, hexs, emisi=0.0, bahan_obj=None):
     o = bpy.context.active_object
     o.name = nama
-    o.data.materials.append(bahan(hexs, emisi))
+    o.data.materials.append(bahan_obj if bahan_obj is not None else bahan(hexs, emisi))
     return o
 
 
-def kotak(nama, posisi, ukuran, hexs, emisi=0.0, bevel=True):
+def kotak(nama, posisi, ukuran, hexs, emisi=0.0, bevel=True, bahan_obj=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=posisi)
     o = bpy.context.active_object
     o.name = nama
@@ -92,23 +143,79 @@ def kotak(nama, posisi, ukuran, hexs, emisi=0.0, bevel=True):
         mod = o.modifiers.new("bevel", "BEVEL")
         mod.width = min(0.03, min(ukuran) * 0.3)
         mod.segments = 2
-    o.data.materials.append(bahan(hexs, emisi))
+    o.data.materials.append(bahan_obj if bahan_obj is not None else bahan(hexs, emisi))
     return o
 
 
-def bola(nama, posisi, radius, hexs, emisi=0.0, subdivisi=2):
+def kotak_lentur(nama, posisi, ukuran, hexs, segmen=12, sumbu="X", bahan_obj=None):
+    """Balok dengan cincin subdivisi sepanjang `sumbu` agar deformasi BEND/TWIST melengkung halus."""
+    sx, sy, sz = ukuran
+    bm = bmesh.new()
+    idx = "XYZ".index(sumbu)
+    cincin = []
+    for i in range(segmen + 1):
+        t = -0.5 + i / segmen
+        if idx == 0:
+            titik = [(t * sx, -sy / 2, -sz / 2), (t * sx, sy / 2, -sz / 2), (t * sx, sy / 2, sz / 2), (t * sx, -sy / 2, sz / 2)]
+        elif idx == 1:
+            titik = [(-sx / 2, t * sy, -sz / 2), (sx / 2, t * sy, -sz / 2), (sx / 2, t * sy, sz / 2), (-sx / 2, t * sy, sz / 2)]
+        else:
+            titik = [(-sx / 2, -sy / 2, t * sz), (sx / 2, -sy / 2, t * sz), (sx / 2, sy / 2, t * sz), (-sx / 2, sy / 2, t * sz)]
+        cincin.append([bm.verts.new(p) for p in titik])
+    bm.faces.new(list(reversed(cincin[0])))
+    for a, b in zip(cincin, cincin[1:]):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            bm.faces.new([a[k], a[k2], b[k2], b[k]])
+    bm.faces.new(cincin[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(nama)
+    bm.to_mesh(mesh)
+    bm.free()
+    o = bpy.data.objects.new(nama, mesh)
+    o.location = posisi
+    o.data.materials.append(bahan_obj if bahan_obj is not None else bahan(hexs))
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def bidang(nama, posisi, ukuran, hexs, subdivisi=0, bahan_obj=None):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=posisi)
+    o = bpy.context.active_object
+    o.scale = (ukuran[0], ukuran[1], 1.0)
+    if subdivisi > 0:
+        mod = o.modifiers.new("sub", "SUBSURF")
+        mod.subdivision_type = "SIMPLE"
+        mod.levels = subdivisi
+        mod.render_levels = subdivisi
+    return _aktif(nama, hexs, bahan_obj=bahan_obj)
+
+
+def bola(nama, posisi, radius, hexs, emisi=0.0, subdivisi=2, bahan_obj=None):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisi, radius=radius, location=posisi)
-    return _aktif(nama, hexs, emisi)
+    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
 
 
-def silinder(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), sisi=12):
+def silinder(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), sisi=12, bahan_obj=None):
     bpy.ops.mesh.primitive_cylinder_add(vertices=sisi, radius=radius, depth=tinggi, location=posisi, rotation=rotasi)
-    return _aktif(nama, hexs, emisi)
+    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
 
 
-def kerucut(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0)):
+def silinder_antara(nama, a, b, radius, hexs, sisi=10, bahan_obj=None):
+    """Silinder lurus yang menghubungkan langsung titik 3D `a` ke `b` (kabel, rangka baja, pipa)."""
+    va, vb = Vector(a), Vector(b)
+    d = vb - va
+    panjang = d.length
+    if panjang < 1e-6:
+        return kosong(a)
+    tengah = (va + vb) * 0.5
+    rot = d.to_track_quat("Z", "Y").to_euler()
+    return silinder(nama, tuple(tengah), radius, panjang, hexs, rotasi=tuple(rot), sisi=sisi, bahan_obj=bahan_obj)
+
+
+def kerucut(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), bahan_obj=None):
     bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=radius, depth=tinggi, location=posisi, rotation=rotasi)
-    return _aktif(nama, hexs, emisi)
+    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
 
 
 def kosong(posisi):
@@ -143,6 +250,30 @@ def panah(nama, hexs, skala=1.0, emisi=0.3):
 # ---------- keyframe ----------
 
 
+def fcurves_objek(o):
+    """Ambil daftar fcurve objek untuk Blender 5.x (layered action) maupun Blender 4.x."""
+    anim = getattr(o, "animation_data", None)
+    action = getattr(anim, "action", None)
+    if action is None:
+        return []
+    if hasattr(action, "fcurves"):
+        return list(action.fcurves)
+    hasil = []
+    slot = getattr(anim, "action_slot", None)
+    for layer in getattr(action, "layers", []):
+        for strip in getattr(layer, "strips", []):
+            cb = strip.channelbag(slot) if slot is not None else None
+            if cb is not None:
+                hasil.extend(cb.fcurves)
+    return hasil
+
+
+def atur_interpolasi(o, gaya="BEZIER"):
+    for fc in fcurves_objek(o):
+        for kp in fc.keyframe_points:
+            kp.interpolation = gaya
+
+
 def ubah(o, jalur, nilai, mulai_f, selesai_f):
     """Dari nilai saat `mulai_f` ke `nilai` saat `selesai_f`, jadi gerak berurutan saling menyambung."""
     bpy.context.scene.frame_set(mulai_f)
@@ -164,15 +295,39 @@ def tampil(o, frame):
     o.keyframe_insert("scale", frame=frame)
 
 
+def tampil_pop(o, frame, durasi=8):
+    """Muncul dengan overshoot singkat (0.001 -> 1.12x -> asli), khas komponen baru yang dipasang."""
+    asli = _skala_asli.get(o.name, tuple(o.scale))
+    puncak = frame + max(2, round(durasi * 0.65))
+    o.scale = (0.001, 0.001, 0.001)
+    o.keyframe_insert("scale", frame=max(0, frame - 1))
+    o.scale = tuple(s * 1.12 for s in asli)
+    o.keyframe_insert("scale", frame=puncak)
+    o.scale = asli
+    o.keyframe_insert("scale", frame=frame + durasi)
+
+
+def sembunyi_di(o, frame):
+    """Sembunyikan objek mulai `frame` (mis. saat versi primitif diganti solusi baru)."""
+    bpy.context.scene.frame_set(max(0, frame - 1))
+    o.keyframe_insert("scale", frame=max(0, frame - 1))
+    o.scale = (0.001, 0.001, 0.001)
+    o.keyframe_insert("scale", frame=frame)
+
+
 # ---------- lampu, dunia, kamera, render ----------
 
 
-def lampu(interior):
-    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), 0, math.radians(-30)))
-    sun = bpy.context.active_object.data
-    sun.energy = 3.0
-    sun.color = (1.0, 0.95, 0.88)
-    sun.angle = math.radians(8)
+def lampu(interior, suasana="siang"):
+    spec = SUASANA.get(suasana, SUASANA["siang"])
+    rot = tuple(math.radians(r) for r in spec["rotasi"])
+    bpy.ops.object.light_add(type="SUN", rotation=rot)
+    sun_obj = bpy.context.active_object
+    sun = sun_obj.data
+    sun.energy = spec["energi"]
+    sun.color = spec["warna"]
+    sun.angle = math.radians(spec["sudut"])
+    _panggung["sun"] = sun_obj
     if not interior:
         return
     bpy.ops.object.light_add(type="AREA", location=(1.5, 3.6, 1.8), rotation=(math.radians(-90), 0, 0))
@@ -182,28 +337,122 @@ def lampu(interior):
     area.color = (0.85, 0.93, 1.0)
 
 
-def dunia(hexs, kekuatan):
+def lampu_sorot(nama, posisi, lihat, energi=400, hexs="#FFF8E7", sudut=55, lembut=0.45):
+    """Tambahkan lampu SPOT yang diarahkan ke `lihat` (mis. lampu stadion atau sorotan malam)."""
+    target = kosong(lihat)
+    target.name = f"{nama}-target"
+    bpy.ops.object.light_add(type="SPOT", location=posisi)
+    o = bpy.context.active_object
+    o.name = nama
+    o.data.energy = energi
+    o.data.color = warna(hexs)[:3]
+    o.data.spot_size = math.radians(sudut)
+    o.data.spot_blend = lembut
+    c = o.constraints.new("TRACK_TO")
+    c.target = target
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.up_axis = "UP_Y"
+    return o
+
+
+def dunia(langit, kekuatan):
     w = bpy.data.worlds.new("dunia")
     w.use_nodes = True
-    bg = w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = warna(hexs)
+    nt = w.node_tree
+    bg = nt.nodes["Background"]
     bg.inputs["Strength"].default_value = kekuatan
+    if isinstance(langit, (list, tuple)) and len(langit) == 2:
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.clamp = True
+        mr.inputs["From Min"].default_value = -0.05
+        mr.inputs["From Max"].default_value = 0.42
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        rgba_in = [i for i in mix.inputs if i.type == "RGBA"]
+        rgba_out = next(o for o in mix.outputs if o.type == "RGBA")
+        rgba_in[0].default_value = warna(langit[0])
+        rgba_in[1].default_value = warna(langit[1])
+        nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+        nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], mix.inputs[0])
+        nt.links.new(rgba_out, bg.inputs["Color"])
+        _panggung["dunia"] = {"bg": bg, "bawah": rgba_in[0], "atas": rgba_in[1]}
+    else:
+        bg.inputs["Color"].default_value = warna(langit)
+        _panggung["dunia"] = {"bg": bg}
     bpy.context.scene.world = w
 
 
+def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
+    """Animasikan transisi matahari dan langit dari kondisi saat ini ke `suasana_akhir`."""
+    spec = SUASANA[suasana_akhir]
+    sun_obj = _panggung["sun"]
+    if sun_obj is not None:
+        sun = sun_obj.data
+        sun.keyframe_insert("energy", frame=mulai_f)
+        sun.keyframe_insert("color", frame=mulai_f)
+        sun.energy = spec["energi"]
+        sun.color = spec["warna"]
+        sun.keyframe_insert("energy", frame=selesai_f)
+        sun.keyframe_insert("color", frame=selesai_f)
+    d = _panggung["dunia"]
+    if d is None:
+        return
+    kuat = d["bg"].inputs["Strength"]
+    kuat.keyframe_insert("default_value", frame=mulai_f)
+    kuat.default_value = spec["langit"]
+    kuat.keyframe_insert("default_value", frame=selesai_f)
+    if langit_akhir is None:
+        return
+    if "bawah" in d and isinstance(langit_akhir, (list, tuple)) and len(langit_akhir) == 2:
+        for kunci, hex_w in (("bawah", langit_akhir[0]), ("atas", langit_akhir[1])):
+            d[kunci].keyframe_insert("default_value", frame=mulai_f)
+            d[kunci].default_value = warna(hex_w)
+            d[kunci].keyframe_insert("default_value", frame=selesai_f)
+    elif isinstance(langit_akhir, str):
+        c = d["bg"].inputs["Color"]
+        c.keyframe_insert("default_value", frame=mulai_f)
+        c.default_value = warna(langit_akhir)
+        c.keyframe_insert("default_value", frame=selesai_f)
+
+
 def kamera(spec, frame_akhir):
-    target = kosong(spec["lihat"])
-    bpy.ops.object.camera_add(location=spec["dari"])
+    jalur = spec.get("jalur")
+    akhir = max(1, frame_akhir - 1)
+    lihat_awal = jalur[0].get("lihat", spec["lihat"]) if jalur else spec["lihat"]
+    dari_awal = jalur[0]["posisi"] if jalur else spec["dari"]
+    target = kosong(lihat_awal)
+    bpy.ops.object.camera_add(location=dari_awal)
     cam = bpy.context.active_object
-    cam.data.lens = spec["lensa"]
+    cam.data.lens = (jalur[0].get("lensa", spec["lensa"]) if jalur else spec["lensa"])
     c = cam.constraints.new("TRACK_TO")
     c.target = target
     c.track_axis = "TRACK_NEGATIVE_Z"
     c.up_axis = "UP_Y"
-    cam.keyframe_insert("location", frame=0)
-    cam.location = spec["ke"]
-    cam.keyframe_insert("location", frame=max(1, frame_akhir - 1))
+    if jalur:
+        for pt in jalur:
+            f = round(pt["fraksi"] * akhir)
+            cam.location = pt["posisi"]
+            cam.keyframe_insert("location", frame=f)
+            if "lihat" in pt:
+                target.location = pt["lihat"]
+                target.keyframe_insert("location", frame=f)
+            if "lensa" in pt:
+                cam.data.lens = pt["lensa"]
+                cam.data.keyframe_insert("lens", frame=f)
+    else:
+        cam.keyframe_insert("location", frame=0)
+        cam.location = spec["ke"]
+        cam.keyframe_insert("location", frame=akhir)
+        if "lihat_ke" in spec:
+            target.keyframe_insert("location", frame=0)
+            target.location = spec["lihat_ke"]
+            target.keyframe_insert("location", frame=akhir)
     bpy.context.scene.camera = cam
+    _panggung["kamera"] = cam
+    _panggung["target"] = target
 
 
 def atur_render(folder, uji):
@@ -215,12 +464,20 @@ def atur_render(folder, uji):
             break
         except TypeError:
             continue
+    stylized = r.get("lookdev") == "stylized"
+    if stylized:
+        if hasattr(s.eevee, "use_raytracing"):
+            s.eevee.use_raytracing = True
+        if hasattr(s.eevee, "use_fast_gi"):
+            s.eevee.use_fast_gi = True
     if hasattr(s.eevee, "taa_render_samples"):
         s.eevee.taa_render_samples = 8 if uji else 32
     if hasattr(s.eevee, "use_gtao"):
         s.eevee.use_gtao = True
     try:
-        s.view_settings.view_transform = "Standard"
+        s.view_settings.view_transform = "AgX" if stylized else "Standard"
+        if stylized:
+            s.view_settings.look = "AgX - Medium High Contrast"
     except TypeError:
         pass
     s.render.resolution_x = r["lebar"]

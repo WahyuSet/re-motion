@@ -2,6 +2,14 @@
 import {isiLengkap} from '../katalog.mjs';
 
 const pilihan = (obj) => Object.keys(obj).join(', ') || '(tidak ada)';
+const SUASANA_SAH = ['siang', 'sore', 'malam'];
+
+const cekSuasana = (entri, where, lapor) => {
+  if (entri.suasana === undefined) return true;
+  if (SUASANA_SAH.includes(entri.suasana)) return true;
+  lapor.err(where, `C7 suasana "${entri.suasana}" tidak terdaftar.`, `Pilih: ${SUASANA_SAH.join(', ')}.`);
+  return false;
+};
 
 const cekSet = (ktx, entri, where, lapor) => {
   const set = ktx.katalog.set[entri.set];
@@ -66,9 +74,10 @@ export const cekKatalog = (ktx, lapor) => {
       const boleh = Object.keys(set.kamera).filter((k) => !set.kamera[k].prop);
       lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk klip.`, `Pilih: ${boleh.join(', ')}.`);
     }
+    const suasanaSah = cekSuasana(entri, where, lapor);
     const isiSah = cekIsi(set, entri, where, lapor);
     const gerakSah = isiSah && cekGerak(set, entri, where, lapor);
-    return sah && isiSah && gerakSah;
+    return sah && suasanaSah && isiSah && gerakSah;
   });
 
   const gambar = (ktx.data.gambar ?? []).filter((entri) => {
@@ -76,12 +85,19 @@ export const cekKatalog = (ktx, lapor) => {
     const set = cekSet(ktx, entri, where, lapor);
     if (!set) return false;
     let sah = true;
-    if (!set.kamera[entri.kamera]?.prop) {
+    const cam = set.kamera[entri.kamera];
+    if (entri.penuh) {
+      if (!cam || cam.prop) {
+        sah = false;
+        const boleh = Object.keys(set.kamera).filter((k) => !set.kamera[k].prop);
+        lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk gambar penuh.`, `Pilih: ${boleh.join(', ')}.`);
+      }
+    } else if (!cam?.prop) {
       sah = false;
       const boleh = Object.keys(set.kamera).filter((k) => set.kamera[k].prop);
       lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk gambar.`, `Pilih: ${boleh.join(', ') || 'set lain yang punya kamera prop'}.`);
     }
-    return cekIsi(set, entri, where, lapor) && sah;
+    return cekSuasana(entri, where, lapor) && cekIsi(set, entri, where, lapor) && sah;
   });
 
   return {klip, gambar};

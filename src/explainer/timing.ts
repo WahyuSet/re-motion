@@ -324,8 +324,9 @@ export const hitungTransformItem = (
     }
   }
 
-  // Living cutout idle motion: aktif otomatis untuk prop & simbol (kecuali float: false)
-  const isTextItem = item.kind === 'teks' || (!item.kind && Boolean(item.teks));
+  // Living cutout idle motion: aktif otomatis untuk prop & simbol (kecuali float: false).
+  // Item teks & callout tetap diam agar label dan garis penunjuk tetap akurat pada objek 3D.
+  const isTextItem = item.kind === 'teks' || item.kind === 'callout' || (!item.kind && Boolean(item.teks));
   const shouldFloat = item.float ?? (!isTextItem && !item.nempel);
   if (shouldFloat) {
     const t = Math.max(0, frame - masukAt);

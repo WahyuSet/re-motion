@@ -32,7 +32,8 @@ export const cekPasang = (ktx, klip, gambar, lapor, alat = alatPasang) => {
   }
   for (const entri of gambar) {
     const where = `gambar "${entri.nama}"`;
-    if (!alat.ada(path.join('public', 'props', `${entri.nama}.png`))) lapor.err(where, `P4 file public/props/${entri.nama}.png tidak ada.`, render);
+    const folder = entri.penuh ? 'latar' : 'props';
+    if (!alat.ada(path.join('public', folder, `${entri.nama}.png`))) lapor.err(where, `P4 file public/${folder}/${entri.nama}.png tidak ada.`, render);
     if (ktx.lock.gambar?.[entri.nama] !== alat.hash(rencanaGambar(ktx, entri))) lapor.err(where, 'P3 gambar basi.', render);
   }
 };

@@ -24,18 +24,29 @@ const memenuhi = (def, isi) => Object.entries(def.syarat_isi ?? {}).every(([k, b
 const rantai = (set, jenis) => [...(set.gerak[jenis].butuh ?? []).flatMap((b) => rantai(set, b)), jenis];
 
 const buat = (namaSet, set, namaKamera, isi, jenis) => {
-  const {dari, ke, lihat, lensa} = set.kamera[namaKamera];
+  const cam = set.kamera[namaKamera];
+  const kamera = {
+    dari: cam.dari,
+    ke: cam.ke,
+    lihat: cam.lihat,
+    lensa: cam.lensa,
+    ...(cam.lihat_ke ? {lihat_ke: cam.lihat_ke} : {}),
+    ...(cam.jalur ? {jalur: cam.jalur} : {}),
+  };
+  const suasana = cam.suasana ?? set.suasana;
   return {
     label: `${namaSet}-${namaKamera}-${Object.values(isi).join('-') || 'polos'}-${jenis.length}`,
-    zona: set.kamera[namaKamera].zona_subjek,
+    zona: cam.zona_subjek,
     rencana: {
       set: namaSet,
       file: set.file,
       ...KANVAS,
       frame_akhir: Math.max(61, 20 + jenis.length * JEDA + LAMA),
       transparan: false,
-      langit: set.langit,
-      kamera: {dari, ke, lihat, lensa},
+      langit: cam.langit ?? set.langit,
+      ...(suasana ? {suasana} : {}),
+      ...(set.lookdev ? {lookdev: set.lookdev} : {}),
+      kamera,
       isi,
       gerak: jenis.map((j, i) => ({jenis: j, mulai: 5 + i * JEDA, selesai: 5 + i * JEDA + LAMA, terus: Boolean(set.gerak[j].terus)})),
     },

@@ -34,14 +34,14 @@ const cekBaris = (obj, where, lapor, {cekBaris2}) => {
   }
 };
 
-export const cekHook = (script, kata, lapor, {legacy, profil = null}) => {
+export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = false}) => {
   const scenes = script?.scenes ?? [];
-  if (script?.thumbnail) cekBaris(script.thumbnail, 'thumbnail', lapor, {cekBaris2: !legacy});
+  if (script?.thumbnail) cekBaris(script.thumbnail, 'thumbnail', lapor, {cekBaris2: !legacy && !seri});
 
   for (const [i, scene] of scenes.entries()) {
     if (scene.type !== 'hook') continue;
     const where = `scene ${i + 1} (hook)`;
-    cekBaris(scene, where, lapor, {cekBaris2: !legacy});
+    if (!scene.fase) cekBaris(scene, where, lapor, {cekBaris2: !legacy && !seri});
     if (legacy || !scene.narasi?.trim()) continue;
 
     const n = kata.parseWords(scene.narasi.trim()).length;
@@ -55,10 +55,10 @@ export const cekHook = (script, kata, lapor, {legacy, profil = null}) => {
     } else if (n < min) {
       lapor.warn(where, `H1 Hook narasi terlalu pendek (${n} kata, minimal ${min}).`, rumus);
     }
-    if (!punyaKontras(scene.narasi.replace(/\*/g, ''))) {
+    if (!seri && !punyaKontras(scene.narasi.replace(/\*/g, ''))) {
       lapor.warn(where, 'H2 hook belum punya kata kontras.', `Masukkan salah satu: ${KATA_KONTRAS.join(', ')}.`);
     }
-    cekFrameNol(scene.utama, where, lapor);
+    if (!(seri && scene.latarVideo)) cekFrameNol(scene.utama, where, lapor);
   }
 };
 

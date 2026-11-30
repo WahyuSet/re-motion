@@ -7,7 +7,13 @@ import {miringStiker, STIKER} from './stiker';
 import {explainerTheme} from './theme';
 import {hitungTransformItem, jangkarItem, waktuItem} from './timing';
 import {useProfil} from './useProfil';
-import type {ExplainerScript, ExplainerSfxName, StageItem, StageSymbolType} from './types';
+import type {CalloutStyle, ExplainerScript, ExplainerSfxName, StageItem, StageSymbolType} from './types';
+
+const GAYA_CALLOUT: Record<CalloutStyle, {bg: string; color: string; border: string; line: string}> = {
+  label: {bg: '#15181E', color: '#FFFFFF', border: 'rgba(255,255,255,0.22)', line: '#15181E'},
+  peringatan: {bg: '#FEF2F2', color: '#B91C1C', border: '#DC2626', line: '#DC2626'},
+  info: {bg: '#FFFFFF', color: '#15181E', border: 'rgba(21,24,30,0.22)', line: '#15181E'},
+};
 
 const {fontFamily: fontStiker} = loadFont('normal', {weights: ['800'], subsets: ['latin']});
 
@@ -53,6 +59,12 @@ const EXPLAINER_SFX_VOL: Record<ExplainerSfxName, number> = {
   ding: 0.28,
   fahh: 0.32,
   ack: 0.32,
+  crack: 0.36,
+  splash: 0.32,
+  wind: 0.26,
+  clank: 0.34,
+  rumble: 0.34,
+  switch: 0.30,
 };
 
 export const ExplainerSfx: React.FC<{name: ExplainerSfxName; at?: number; volume?: number}> = ({
@@ -178,7 +190,7 @@ const StageItemView: React.FC<{
   duration: number;
 }> = ({item, words, duration}) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width: canvasW, height: canvasH} = useVideoConfig();
   const gayaTeks = useContext(GayaTeksContext);
   const {gerak} = useProfil();
   const tf = hitungTransformItem(item, frame, fps, words, duration, gerak);
@@ -187,6 +199,90 @@ const StageItemView: React.FC<{
   const kind = item.kind ?? (item.simbol ? 'simbol' : item.teks ? 'teks' : 'prop');
   const width = item.width ?? (kind === 'simbol' ? 170 : 340);
   const {left, top, anchor: anchorTranslate, origin} = jangkarItem(item, tf);
+
+  if (kind === 'callout' && item.teks) {
+    const palet = GAYA_CALLOUT[item.gayaCallout ?? 'label'];
+    const bg = item.kotak ?? palet.bg;
+    const fg = item.warna ?? palet.color;
+    const {masukAt} = waktuItem(item, words, duration, gerak);
+    const drawP = Math.min(1, Math.max(0, (frame - masukAt) / 10));
+    const hasTarget = typeof item.targetX === 'number' && typeof item.targetY === 'number';
+    const x1 = hasTarget ? (item.targetX! / 100) * canvasW : 0;
+    const y1 = hasTarget ? (item.targetY! / 100) * canvasH : 0;
+    const x2 = (tf.x / 100) * canvasW;
+    const y2 = (tf.y / 100) * canvasH;
+    const len = hasTarget ? Math.max(1, Math.hypot(x2 - x1, y2 - y1)) : 0;
+
+    return (
+      <>
+        {hasTarget ? (
+          <svg
+            width={canvasW}
+            height={canvasH}
+            viewBox={`0 0 ${canvasW} ${canvasH}`}
+            style={{position: 'absolute', inset: 0, zIndex: (item.zIndex ?? 18) - 1, opacity: tf.opacity, pointerEvents: 'none'}}
+          >
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="#FFFFFF"
+              strokeWidth={7}
+              strokeLinecap="round"
+              strokeDasharray={len}
+              strokeDashoffset={len * (1 - drawP)}
+              opacity={0.9}
+            />
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={palet.line}
+              strokeWidth={3.5}
+              strokeLinecap="round"
+              strokeDasharray={len}
+              strokeDashoffset={len * (1 - drawP)}
+            />
+            <circle cx={x1} cy={y1} r={8 * drawP} fill="#FFFFFF" stroke={palet.line} strokeWidth={3.5} />
+          </svg>
+        ) : null}
+        <div
+          style={{
+            position: 'absolute',
+            left,
+            top,
+            zIndex: item.zIndex ?? 18,
+            opacity: tf.opacity,
+            transformOrigin: origin,
+            transform: `${anchorTranslate} translate(${tf.tx + tf.shakeX}px, ${tf.ty}px) scale(${tf.scaleX}, ${tf.scaleY}) rotate(${tf.rotate}deg)`,
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: explainerTheme.fontBody,
+              fontWeight: 800,
+              fontSize: item.ukuran ?? 28,
+              lineHeight: 1.15,
+              letterSpacing: (item.gayaCallout ?? 'label') === 'label' ? 0.8 : 0,
+              textTransform: (item.gayaCallout ?? 'label') === 'label' ? 'uppercase' : 'none',
+              color: fg,
+              backgroundColor: bg,
+              border: `2.5px solid ${palet.border}`,
+              padding: '8px 18px',
+              borderRadius: 999,
+              whiteSpace: 'nowrap',
+              boxShadow: '0 6px 14px rgba(0,0,0,0.22)',
+            }}
+          >
+            {item.teks}
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <div

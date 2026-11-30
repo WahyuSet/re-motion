@@ -93,6 +93,56 @@
         "bola-gelinding": {"detik": 1.5, "arti": "bola menggelinding di lantai"},
         "kardus-jatuh": {"detik": 0.8, "arti": "kardus jatuh dari meja"}
       }
+    },
+    "jembatan-nol": {
+      "file": "jembatan_nol.py",
+      "cocok_untuk": "seri progresif stylized bikin jembatan dari nol: 3/4 parit bambu, close-up analogi penggaris & balok I, cutaway 3/4 tiang pancang, jembatan kabel 3/4, rangka pengaku",
+      "langit": ["#F6E9D7", "#7FBCE6"],
+      "suasana": "siang",
+      "lookdev": "stylized",
+      "dependensi": [
+        "aset/impor.py",
+        "aset/lookdev.py",
+        "aset/properti.py",
+        "aset/efek.py",
+        "assets/3d/maskot.glb",
+        "assets/3d/motor.glb",
+        "assets/3d/mobil.glb",
+        "assets/3d/truk.glb",
+        "assets/3d/kapal.glb",
+        "assets/3d/rumah.glb",
+        "assets/3d/pohon.glb"
+      ],
+      "isi": {
+        "tahap": {"pilihan": ["bambu", "analogi", "gelagar", "pilar", "kabel", "pengaku", "selesai"], "bawaan": "bambu"}
+      },
+      "syarat_hook": {"tahap": "bambu"},
+      "kamera": {
+        "parit-bambu": {"dari": [-4.6, -11.4, 4.9], "ke": [-3.8, -10.4, 4.3], "lihat": [0.4, 0.2, 0.4], "lensa": 30, "zona_subjek": [10, 32, 86, 68], "hook": true},
+        "analogi-gelagar": {"dari": [0.0, -7.2, 2.05], "ke": [0.0, -6.7, 1.9], "lihat": [0.0, -0.1, 0.72], "lensa": 40, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "analogi-balok-i": {"dari": [1.15, -5.1, 1.35], "ke": [1.15, -4.4, 1.25], "lihat": [1.15, -0.3, 0.72], "lensa": 44, "zona_subjek": [14, 28, 84, 70], "hook": false},
+        "gelagar-depan": {"dari": [-6.8, -11.8, 4.6], "ke": [-5.6, -10.8, 4.1], "lihat": [0.0, 0.2, 0.45], "lensa": 30, "zona_subjek": [10, 28, 86, 68], "hook": false},
+        "cutaway-lumpur": {"dari": [4.8, -12.6, 2.6], "ke": [3.6, -12.0, -0.3], "lihat": [0.0, 0.0, 0.2], "lihat_ke": [0.0, -0.3, -1.6], "lensa": 30, "zona_subjek": [10, 24, 86, 72], "hook": false},
+        "cutaway-pancang": {"dari": [4.0, -11.6, -0.2], "ke": [3.1, -10.6, -0.8], "lihat": [0.0, -0.4, -1.6], "lensa": 32, "zona_subjek": [10, 24, 86, 72], "hook": false},
+        "selat-kabel": {"dari": [-11.5, -15.8, 7.0], "ke": [-9.5, -14.2, 6.2], "lihat": [0.4, 0.5, 2.5], "lensa": 30, "zona_subjek": [8, 26, 86, 70], "hook": false},
+        "menara-atas": {"dari": [-8.8, -12.8, 4.2], "ke": [-7.4, -11.2, 5.0], "lihat": [0.2, 0.0, 4.6], "lensa": 30, "zona_subjek": [10, 24, 86, 70], "hook": false},
+        "dek-close": {"dari": [-4.8, -6.6, 4.6], "ke": [-3.0, -5.0, 4.0], "lihat": [0.6, 0.0, 3.0], "lensa": 34, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "bawah-dek": {"dari": [-5.5, -10.8, 1.5], "ke": [-4.4, -9.4, 1.9], "lihat": [0.0, 0.0, 2.2], "lensa": 30, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "prop-jembatan": {"dari": [-10.5, -14.5, 6.6], "ke": [-10.5, -14.5, 6.6], "lihat": [0.2, 0.2, 2.4], "lensa": 30, "prop": true}
+      },
+      "gerak": {
+        "bambu-patah": {"detik": 1.6, "arti": "motor lewat, bambu terbelah dua patah dan motor nyemplung dengan cipratan air", "syarat_isi": {"tahap": ["bambu"]}},
+        "penggaris-tekuk": {"detik": 1.6, "arti": "penggaris kuning melengkung saat tidur lalu diputar berdiri tegak di dekat balok huruf I", "syarat_isi": {"tahap": ["analogi"]}},
+        "gelagar-lentur": {"detik": 1.4, "arti": "balok baja huruf I melendut di bentang lebar saat mobil melaju", "syarat_isi": {"tahap": ["gelagar"]}},
+        "pilar-ambles": {"detik": 1.2, "arti": "pilar beton ambles dan miring di lapisan lumpur", "syarat_isi": {"tahap": ["pilar"]}},
+        "pasang-pancang": {"detik": 1.4, "arti": "tiang pancang muncul menembus lumpur sampai tanah keras, pilar tegak lagi", "syarat_isi": {"tahap": ["pilar"]}},
+        "kapal-lewat": {"detik": 1.8, "arti": "kapal kontainer berhaluan lancip melintas di bawah bentang tinggi saat mobil melaju", "syarat_isi": {"tahap": ["kabel", "pengaku", "selesai"]}},
+        "menara-ketarik": {"detik": 1.4, "arti": "menara ketarik miring ke tengah dan kabel menyala kuning", "syarat_isi": {"tahap": ["kabel"]}},
+        "kabel-seimbang": {"detik": 1.4, "arti": "kabel belakang muncul menyeimbangkan tarikan sehingga menara tegak lagi", "syarat_isi": {"tahap": ["kabel"]}},
+        "angin-puntir": {"detik": 1.5, "arti": "angin samping memuntir lantai jembatan dan maskot oleng", "syarat_isi": {"tahap": ["pengaku"]}, "terus": true},
+        "pasang-rangka": {"detik": 1.0, "arti": "rangka pengaku segitiga muncul di bawah lantai jalan", "syarat_isi": {"tahap": ["pengaku"]}},
+        "malam-nyala": {"detik": 1.5, "arti": "suasana berubah menjadi malam dan lampu sorot menara menyala", "syarat_isi": {"tahap": ["pengaku", "selesai"]}}
+      }
     }
   }
 }

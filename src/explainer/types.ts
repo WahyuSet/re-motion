@@ -40,7 +40,21 @@ export type ExplainerSfxName =
   | 'slap'
   | 'ding'
   | 'fahh'
-  | 'ack';
+  | 'ack'
+  | 'crack'
+  | 'splash'
+  | 'wind'
+  | 'clank'
+  | 'rumble'
+  | 'switch';
+
+export type SceneSfxEvent = {
+  name: ExplainerSfxName;
+  /** Kata di narasi saat SFX berbunyi (opsional; tanpa `di`, berbunyi di `delay`). */
+  di?: string;
+  delay?: number;
+  volume?: number;
+};
 
 export type StageAction = {
   type: 'move' | 'peek' | 'grow' | 'dim' | 'shake' | 'pulse' | 'jump' | 'wiggle' | 'squash';
@@ -74,16 +88,32 @@ export type StageAction = {
 
 export type StageNempel = 'bawah' | 'kiri-bawah' | 'kanan-bawah';
 
+export type CalloutStyle = 'label' | 'peringatan' | 'info';
+
+export type PhaseHeaderColor = 'biru' | 'merah' | 'hijau' | 'gelap';
+
+export type PhaseHeader = {
+  /** Kicker kapital di baris 1, contoh 'MASALAH: BAMBUNYA PATAH' atau 'SOLUSI'. */
+  label: string;
+  /** Judul tebal 2-4 kata; frasa di dalam *...* dibungkus kotak seleksi gaya Figma. */
+  judul: string;
+  warna?: PhaseHeaderColor;
+};
+
 export type StageItem = {
-  kind?: 'prop' | 'teks' | 'simbol';
+  kind?: 'prop' | 'teks' | 'simbol' | 'callout';
   /** Untuk kind 'prop': path di public/, contoh 'props/token-meteran.svg' */
   src?: string;
   bingkai?: boolean;
-  /** Untuk kind 'teks' */
+  /** Untuk kind 'teks' atau 'callout' */
   teks?: string;
   ukuran?: number;
   warna?: string;
   kotak?: string;
+  /** Untuk kind 'callout': titik sasaran garis penunjuk pada objek 3D dalam persen layar (0..100). */
+  targetX?: number;
+  targetY?: number;
+  gayaCallout?: CalloutStyle;
   /** Untuk kind 'simbol' */
   simbol?: StageSymbolType;
   /** Posisi tengah dalam persen layar (0..100) */
@@ -130,6 +160,10 @@ type BaseExplainerScene = {
    * 'klip/keramik/01.mp4'). Kalau diisi, menggantikan `latar` di layar. Klip harus minimal sepanjang scene.
    */
   latarVideo?: string;
+  /** Opsional: header fase kiri atas + gradasi pengaman atas untuk seri "Bikin X dari Nol". */
+  fase?: PhaseHeader;
+  /** Opsional: pemicu SFX fisika/aksi 3D sinkron kata tanpa harus memasang prop 2D. */
+  sfx?: SceneSfxEvent[];
 };
 
 export type HookScene = BaseExplainerScene & {
@@ -208,10 +242,14 @@ export type ExplainerThumbData = {
 
 export type ExplainerScript = {
   format?: 'short' | 'landscape';
+  /** Mode produksi: 'standar' (default @okesini-id) atau 'seri' (Extended Short 90-115 dtk bergaya builder 3D). */
+  mode?: 'standar' | 'seri';
   bg?: string;
   watermark?: string | false;
   /** Gaya item teks panggung: 'kotak' (default) atau 'stiker' (die-cut, pinggiran putih, miring). */
   gayaTeks?: 'kotak' | 'stiker';
+  /** Gaya subtitle: 'kotak' (default) atau 'aktif' (teks putih outline gelap, sorot otomatis kata yang sedang diucapkan). */
+  gayaSubtitle?: 'kotak' | 'aktif';
   scenes: ExplainerScene[];
   music?: string;
   musicVolume?: number;

@@ -66,6 +66,12 @@ test('S2 simbol tanpa width memakai ukuran bawaan', async () => {
   assert.equal(jumlah(await cek([{kind: 'simbol', simbol: 'panah', x: 50, y: 20}]), 'S2'), 0);
 });
 
+test('Z1 dan S1 mengecualikan item callout yang menunjuk ke subjek 3D', async () => {
+  const hasil = await cek([{kind: 'callout', teks: 'TIANG PANCANG', x: 50, y: 45, targetX: 50, targetY: 55, ukuran: 28, di: 'maling'}]);
+  assert.equal(jumlah(hasil, 'Z1'), 0);
+  assert.equal(jumlah(hasil, 'S1'), 0);
+});
+
 test('peringatan memberi langkah perbaikan', async () => {
   const {warnings} = await cek([teks({y: 45, di: 'maling', ukuran: 34})]);
   assert.ok(warnings.length >= 2);

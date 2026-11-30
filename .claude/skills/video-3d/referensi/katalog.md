@@ -141,3 +141,49 @@ Tidak ada pilihan isi. Tulis `"isi": {}`.
 |---|---|---|---|---|---|
 | `bola-gelinding` | 1.5 | bola menggelinding di lantai | - | - | tidak |
 | `kardus-jatuh` | 0.8 | kardus jatuh dari meja | - | - | tidak |
+
+## jembatan-nol
+
+Cocok untuk: seri progresif stylized bikin jembatan dari nol: 3/4 parit bambu, close-up analogi penggaris & balok I, cutaway 3/4 tiang pancang, jembatan kabel 3/4, rangka pengaku.
+
+Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`).
+
+Syarat kalau dipakai di scene 1: `tahap`: `bambu`
+
+### Isi
+
+| Kunci | Pilihan | Bawaan |
+|---|---|---|
+| `tahap` | `bambu`, `analogi`, `gelagar`, `pilar`, `kabel`, `pengaku`, `selesai` | `bambu` |
+
+### Kamera
+
+| Nama | Boleh di scene 1 | Area subjek (kiri, atas, kanan, bawah, persen layar) |
+|---|---|---|
+| `parit-bambu` | ya | 10, 32, 86, 68 |
+| `analogi-gelagar` | tidak | 10, 26, 86, 70 |
+| `analogi-balok-i` | tidak | 14, 28, 84, 70 |
+| `gelagar-depan` | tidak | 10, 28, 86, 68 |
+| `cutaway-lumpur` | tidak | 10, 24, 86, 72 |
+| `cutaway-pancang` | tidak | 10, 24, 86, 72 |
+| `selat-kabel` | tidak | 8, 26, 86, 70 |
+| `menara-atas` | tidak | 10, 24, 86, 70 |
+| `dek-close` | tidak | 10, 26, 86, 70 |
+| `bawah-dek` | tidak | 10, 26, 86, 70 |
+| `prop-jembatan` | tidak | hanya untuk `gambar` |
+
+### Gerak
+
+| Nama | Detik | Arti | Butuh | Syarat isi | Terus sampai akhir |
+|---|---|---|---|---|---|
+| `bambu-patah` | 1.6 | motor lewat, bambu terbelah dua patah dan motor nyemplung dengan cipratan air | - | `tahap`: `bambu` | tidak |
+| `penggaris-tekuk` | 1.6 | penggaris kuning melengkung saat tidur lalu diputar berdiri tegak di dekat balok huruf I | - | `tahap`: `analogi` | tidak |
+| `gelagar-lentur` | 1.4 | balok baja huruf I melendut di bentang lebar saat mobil melaju | - | `tahap`: `gelagar` | tidak |
+| `pilar-ambles` | 1.2 | pilar beton ambles dan miring di lapisan lumpur | - | `tahap`: `pilar` | tidak |
+| `pasang-pancang` | 1.4 | tiang pancang muncul menembus lumpur sampai tanah keras, pilar tegak lagi | - | `tahap`: `pilar` | tidak |
+| `kapal-lewat` | 1.8 | kapal kontainer berhaluan lancip melintas di bawah bentang tinggi saat mobil melaju | - | `tahap`: `kabel` / `pengaku` / `selesai` | tidak |
+| `menara-ketarik` | 1.4 | menara ketarik miring ke tengah dan kabel menyala kuning | - | `tahap`: `kabel` | tidak |
+| `kabel-seimbang` | 1.4 | kabel belakang muncul menyeimbangkan tarikan sehingga menara tegak lagi | - | `tahap`: `kabel` | tidak |
+| `angin-puntir` | 1.5 | angin samping memuntir lantai jembatan dan maskot oleng | - | `tahap`: `pengaku` | ya |
+| `pasang-rangka` | 1 | rangka pengaku segitiga muncul di bawah lantai jalan | - | `tahap`: `pengaku` | tidak |
+| `malam-nyala` | 1.5 | suasana berubah menjadi malam dan lampu sorot menara menyala | - | `tahap`: `pengaku` / `selesai` | tidak |

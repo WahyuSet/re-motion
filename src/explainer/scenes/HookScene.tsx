@@ -50,6 +50,7 @@ export const HookSceneView: React.FC<{
 
   return (
     <AbsoluteFill>
+      {scene.fase ? null : (
       <div
         style={{
           position: 'absolute',
@@ -117,6 +118,7 @@ export const HookSceneView: React.FC<{
           </div>
         ) : null}
       </div>
+      )}
       <Stage items={allItems} words={words} duration={scene.duration} />
     </AbsoluteFill>
   );

@@ -117,6 +117,8 @@ const KATA_PER_DETIK = 2.4;
 const JEDA_SCENE = 0.5;
 /** Batas kalau profil tidak diberikan (= short). */
 const DURASI_SHORT = {min: 0, max: 60};
+/** Batas Extended Short untuk seri progresif "Bikin X dari Nol" (6-7 loop masalah -> solusi). */
+const DURASI_SERI = {min: 45, max: 120};
 
 /** Perkiraan durasi tiap scene (detik), memakai kata.json kalau ada. */
 export const detikScene = (script, kataJson) =>
@@ -129,12 +131,17 @@ export const detikScene = (script, kataJson) =>
 export const perkiraanDurasi = (script, kataJson) => detikScene(script, kataJson).reduce((a, b) => a + b, 0);
 
 export const cekDurasi = (script, kataJson, lapor, profil = null) => {
-  const {min, max} = profil?.durasi ?? DURASI_SHORT;
+  const seri = script?.mode === 'seri' && (profil?.format ?? 'short') === 'short';
+  const {min, max} = seri ? DURASI_SERI : (profil?.durasi ?? DURASI_SHORT);
   const detik = perkiraanDurasi(script, kataJson);
   const jenis = kataJson ? 'durasi' : 'perkiraan durasi';
   if (detik > max) {
     lapor.warn('video', `D3 ${jenis} ${Math.ceil(detik)} detik (batas ${max}).`, 'Pangkas narasi: buang kalimat yang tidak membawa fakta baru, atau gabungkan dua scene fakta.');
   } else if (detik < min) {
-    lapor.warn('video', `D4 ${jenis} ${Math.floor(detik)} detik terlalu pendek untuk video long (minimal ${min}).`, 'Tambah bab, atau pakai format short.');
+    lapor.warn(
+      'video',
+      `D4 ${jenis} ${Math.floor(detik)} detik terlalu pendek untuk ${seri ? 'mode seri' : 'video long'} (minimal ${min}).`,
+      seri ? 'Tambah loop masalah -> solusi, atau pakai mode standar.' : 'Tambah bab, atau pakai format short.',
+    );
   }
 };

@@ -1,0 +1,138 @@
+# Loader aset 3D hybrid (.glb / .gltf / .blend) dari folder assets/3d/.
+# Memungkinkan set Python menata objek hero & props bermodel rapi (bukan membangun dari kubus),
+# dan file di assets/3d/ bisa ditimpa kapan saja dengan aset Kenney/Quaternius/custom tanpa ubah kode.
+
+import math
+import os
+
+import bpy
+from mathutils import Vector
+
+ROOT_ASET = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "assets", "3d"))
+
+
+def _jalur(berkas):
+    jalur = berkas if os.path.isabs(berkas) else os.path.join(ROOT_ASET, berkas)
+    if not os.path.exists(jalur):
+        raise FileNotFoundError(f"Aset 3D tidak ditemukan: {jalur}")
+    return jalur
+
+
+def _bungkus_dan_normalkan(nama, objek_baru, posisi, skala, rotasi_derajat, alas_nol=True):
+    bpy.ops.object.empty_add(location=(0, 0, 0))
+    induk = bpy.context.active_object
+    induk.name = nama
+
+    # Pilih hanya objek akar agar hirarki internal (mis. armature/rig) tetap utuh.
+    set_baru = set(objek_baru)
+    akar = [o for o in objek_baru if o.parent is None or o.parent not in set_baru]
+    for o in akar:
+        o.parent = induk
+        o.matrix_parent_inverse = induk.matrix_world.inverted()
+
+    if alas_nol:
+        bpy.context.view_layer.update()
+        mesh_obj = [o for o in objek_baru if o.type == "MESH"]
+        if mesh_obj:
+            sudut = [o.matrix_world @ Vector(b) for o in mesh_obj for b in o.bound_box]
+            min_z = min(v.z for v in sudut)
+            cx = (min(v.x for v in sudut) + max(v.x for v in sudut)) * 0.5
+            cy = (min(v.y for v in sudut) + max(v.y for v in sudut)) * 0.5
+            for o in akar:
+                o.location.x -= cx
+                o.location.y -= cy
+                o.location.z -= min_z
+
+    induk.location = posisi
+    induk.scale = (skala, skala, skala) if isinstance(skala, (int, float)) else skala
+    induk.rotation_euler = tuple(math.radians(r) for r in rotasi_derajat)
+    return induk
+
+
+def _pasang_ao_ke_objek(objek_baru, ao=0.35):
+    """Suntikkan ShaderNodeAmbientOcclusion ke material Principled BSDF aset impor agar menyatu dengan look-dev."""
+    if ao <= 0:
+        return
+    diproses = set()
+    for o in objek_baru:
+        if o.type != "MESH" or not o.data:
+            continue
+        for mat in o.data.materials:
+            if mat is None or mat.name in diproses or not mat.use_nodes:
+                continue
+            diproses.add(mat.name)
+            nt = mat.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            if bsdf is None:
+                continue
+            base_in = bsdf.inputs["Base Color"]
+            ao_node = nt.nodes.new("ShaderNodeAmbientOcclusion")
+            ao_node.samples = 8
+            ao_node.inputs["Distance"].default_value = 0.65
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs[0].default_value = ao
+            rgba_in = [i for i in mix.inputs if i.type == "RGBA"]
+            rgba_out = next(out for out in mix.outputs if out.type == "RGBA")
+            if base_in.is_linked:
+                asal = base_in.links[0].from_socket
+                nt.links.remove(base_in.links[0])
+                nt.links.new(asal, rgba_in[0])
+            else:
+                rgba_in[0].default_value = tuple(base_in.default_value)
+            nt.links.new(ao_node.outputs["Color"], rgba_in[1])
+            nt.links.new(rgba_out, base_in)
+
+
+def _warnai_ulang(objek_baru, nama_mat_kunci, hexs):
+    """Ganti Base Color material tertentu pada aset impor (mis. warna bodi mobil agar variatif)."""
+    from inti import warna
+
+    target = nama_mat_kunci.lower()
+    w = warna(hexs)
+    for o in objek_baru:
+        if o.type != "MESH" or not o.data:
+            continue
+        for i, mat in enumerate(o.data.materials):
+            if mat is None or target not in mat.name.lower():
+                continue
+            salin = mat.copy()
+            o.data.materials[i] = salin
+            if not salin.use_nodes:
+                continue
+            nt = salin.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            if bsdf is None:
+                continue
+            base_in = bsdf.inputs["Base Color"]
+            if base_in.is_linked and base_in.links[0].from_node.bl_idname == "ShaderNodeMix":
+                rgba_in = [inp for inp in base_in.links[0].from_node.inputs if inp.type == "RGBA"]
+                if rgba_in:
+                    rgba_in[0].default_value = w
+            else:
+                base_in.default_value = w
+
+
+def impor_glb(nama, berkas, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.32, warna_bodi=None):
+    sebelum = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=_jalur(berkas))
+    baru = [o for o in bpy.data.objects if o not in sebelum]
+    if warna_bodi:
+        _warnai_ulang(baru, "bodi", warna_bodi)
+    _pasang_ao_ke_objek(baru, ao=ao)
+    return _bungkus_dan_normalkan(nama, baru, posisi, skala, rotasi, alas_nol=alas_nol)
+
+
+def impor_blend(nama, berkas, koleksi, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.0):
+    sebelum = set(bpy.data.objects)
+    with bpy.data.libraries.load(_jalur(berkas), link=False) as (src, dst):
+        if koleksi not in src.collections:
+            raise ValueError(f'Koleksi "{koleksi}" tidak ada di {berkas}')
+        dst.collections = [koleksi]
+    for col in dst.collections:
+        bpy.context.scene.collection.children.link(col)
+    baru = [o for o in bpy.data.objects if o not in sebelum]
+    if ao > 0:
+        _pasang_ao_ke_objek(baru, ao=ao)
+    return _bungkus_dan_normalkan(nama, baru, posisi, skala, rotasi, alas_nol=alas_nol)

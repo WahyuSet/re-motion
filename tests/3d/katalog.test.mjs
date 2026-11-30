@@ -8,8 +8,17 @@ const katalog = muatKatalog();
 const daftarSet = Object.entries(katalog.set);
 
 test('katalog memuat semua set resmi', () => {
-  assert.deepEqual(Object.keys(katalog.set).sort(), ['potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
+  assert.deepEqual(Object.keys(katalog.set).sort(), ['jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
   assert.equal(katalog.versi, 1);
+});
+
+test('file dependensi setiap set ada', () => {
+  for (const [nama, set] of daftarSet) {
+    for (const dep of set.dependensi ?? []) {
+      const jalur = dep.startsWith('assets/') ? dep : `scripts/blender/${dep}`;
+      assert.ok(fs.existsSync(jalur), `${nama}: dependensi ${dep} tidak ada`);
+    }
+  }
 });
 
 test('zona subjek setiap kamera berada di area aman Shorts', () => {

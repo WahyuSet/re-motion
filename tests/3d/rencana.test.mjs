@@ -28,11 +28,33 @@ test('kamera rencana hanya membawa data untuk Blender', () => {
   assert.deepEqual(Object.keys(rencanaKlip(ktx, entri).kamera).sort(), ['dari', 'ke', 'lensa', 'lihat']);
 });
 
-test('rencana gambar satu frame dan transparan', () => {
+test('kamera dinamis, suasana, lookdev, dan dependensi (termasuk .glb) diteruskan bila ada', async () => {
+  const ktxDinamis = await ktxUji((k) => {
+    k.katalog.set.uji.suasana = 'malam';
+    k.katalog.set.uji.lookdev = 'stylized';
+    k.katalog.set.uji.dependensi = ['aset/maskot.py', 'assets/3d/mobil.glb'];
+    k.katalog.set.uji.kamera.l.lihat_ke = [0, 0, -2];
+    return k;
+  });
+  const r = rencanaKlip(ktxDinamis, entri);
+  assert.deepEqual(r.kamera.lihat_ke, [0, 0, -2]);
+  assert.equal(r.suasana, 'malam');
+  assert.equal(r.lookdev, 'stylized');
+  assert.deepEqual(r.dependensi, ['aset/maskot.py', 'assets/3d/mobil.glb']);
+  const dasar = hashRencana(r, sumber());
+  assert.notEqual(hashRencana(r, sumber({'maskot.py': 'berubah\n'})), dasar);
+  assert.notEqual(hashRencana(r, sumber({'mobil.glb': 'biner-baru'})), dasar);
+});
+
+test('rencana gambar satu frame dan transparan (atau penuh untuk thumbnail 3D)', () => {
   const g = rencanaGambar(ktx, {nama: 'x', set: 'uji', kamera: 'p'});
   assert.equal(g.transparan, true);
   assert.equal(g.frame_akhir, 1);
   assert.deepEqual(g.gerak, []);
+
+  const penuh = rencanaGambar(ktx, {nama: 'thumb', set: 'uji', kamera: 'l', penuh: true});
+  assert.equal(penuh.transparan, false);
+  assert.equal(penuh.frame_akhir, 1);
 });
 
 const sumber = (ubah = {}) => (file) => ubah[path.basename(String(file))] ?? `isi ${path.basename(String(file))}\n`;

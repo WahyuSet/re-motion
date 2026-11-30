@@ -38,6 +38,8 @@ const cekZona = (ktx, entri, scene, where, lapor) => {
   const rentangGerak = rencana.gerak.map((g) => [g.mulai, g.terus ? durasi : g.selesai]);
 
   for (const item of semuaItem(scene)) {
+    // Callout garis penunjuk memang sengaja menunjuk ke bagian subjek 3D.
+    if (item.kind === 'callout') continue;
     const {masuk, keluar} = rentangItem(item, kata, ktx.modul.kata);
     const awal = item.di ? (kata[masuk]?.start ?? 0) : (item.delay ?? 0);
     const akhir = Number.isFinite(keluar) ? kata[keluar].start : durasi;
