@@ -1,6 +1,6 @@
 ---
 name: video-seri-3d
-description: Membuat video seri 3D progresif "Bikin X dari Nol" (9:16 Short padat 45-58 detik / 8-10 shot, atau panjang 65-110 detik, gaya @KalauBolehTau) menggunakan Blender EEVEE stylized cepat (AgX, AO, 3-point lighting, half-res RT 10 sampel, aset .glb/.blend di assets/3d/) + overlay Remotion Fase 2 (HeaderFase, callout garis penunjuk, subtitle active-word, scene.sfx[] fisika, BGM ducking). Terpisah total dari skill video-explainer standar.
+description: "Skill utama untuk SEMUA permintaan video 3D atau Blender (\"buat video 3D\", \"seri 3D\", \"bikin X dari nol\"). Format 9:16 Short padat 45-58 detik / 8-10 shot (atau panjang 65-110 detik) memakai Blender EEVEE stylized cepat (AgX, AO, 3-point lighting, half-res RT 10 sampel, aset .glb/.blend di assets/3d/) + overlay Remotion Fase 2 (HeaderFase, callout, subtitle active-word, scene.sfx[] fisika, BGM ducking, thumbnail full-bleed 3D). Terpisah total dari skill video-explainer 2D standar."
 ---
 
 # Video Seri 3D Progresif ("Bikin X dari Nol")
@@ -30,7 +30,7 @@ Kerjakan 7 langkah secara berurutan. Jangan pernah merender video penuh sebelum 
 
 ## Alur Kerja (7 Langkah + 2 Checkpoint Wajib)
 
-1. **Riset, Peta Loop & Narasi (`referensi/narasi-seri.md`):** Catat fakta teknis di `src/explainer/data/<slug>.sumber.md`. Susun pembuka primitif (`Kalau kamu...`) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Habis ini mau bikin apa?"*), lalu saring dengan `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
+1. **Riset, Peta Loop & Narasi (`referensi/narasi-seri.md`):** Catat fakta teknis di `src/explainer/data/<slug>.sumber.md`. Susun pembuka primitif (`Kalau kamu...`) -> Masalah 1 -> transisi ciri khas `Oke, *sini gue jelasin*.` di awal Shot 3 (close-up maskot 3D, tanpa scene `beat` kucing 2D) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Selamat, kamu udah tahu bikin [X]. Besok mau bikin apa?"*), lalu saring dengan `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
 2. **Breakdown 8–10 Shot (atau 12–18 untuk versi panjang):** Tulis daftar shot 4–6 detik/shot mengikuti `referensi/sinematografi.md`. Pastikan tiap analogi punya shot close-up sendiri dan kata pemicu `di` berada di 40% awal kalimat.
 3. **Siapkan Aset & Set Blender:** Cek `assets/3d/` (`referensi/aset-dan-audio.md`). Jika butuh set/shot baru, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"` dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
 4. **Tulis Naskah, Rencana 3D & Ekspor Teks VO:** Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `fase`, `callout`, `sfx[]`, `music`, `thumbnail.latar`) + `<slug>.3d.json` (termasuk 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), daftarkan di `src/explainer/daftar.ts`, lalu jalankan `npm run narasi -- <slug>`.

@@ -18,10 +18,11 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
 | Shot | Peran | Gaya Kalimat | Jatah Kata |
 |---|---|---|---|
 | **1 (hook)** | Versi paling primitif | `Kalau kamu [benda paling sederhana], kamu udah punya *[X]*.` | 10–15 kata |
-| **2, 4, 6...** | **Masalah** (`warna: 'merah'`) | Mulai dengan reaksi natural (`Tapi pas...`, `Eh,...`) + kegagalan fisik konkret | 11–18 kata |
-| **Opsional** | **Analogi Close-Up** (`warna: 'biru'`) | 1 perbandingan benda sehari-hari yang langsung "klik" (`Bayangin penggaris ini...`) | 12–18 kata |
-| **3, 5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik (`Jadi...`, `Makanya...`) + nama istilah teknik disebut **di akhir** | 12–18 kata |
-| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup terbuka: `Selamat, kamu udah bikin [X]. Kalau boleh tahu, habis ini mau bikin apa?` | 15–20 kata |
+| **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Tapi pas...`, `Eh,...`) + kegagalan fisik pertama | 11–18 kata |
+| **3 (transisi + analogi/solusi 1)** | **Ciri Khas `@okesini-id`** (`warna: 'biru'`) | Mulai dengan `Oke, *sini gue jelasin*.` tepat saat cut ke close-up maskot 3D / analogi pertama (tanpa layar kosong / meme kucing 2D), lalu langsung ke analogi atau solusi | 13–20 kata |
+| **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar (`Tapi buat...`, `Eh,...`) | 11–18 kata |
+| **5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik (`Jadi...`, `Makanya...`) + nama istilah teknik disebut **di akhir** | 12–18 kata |
+| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup terbuka: `Selamat, kamu udah tahu bikin [X]. Besok mau bikin apa?` | 14–18 kata |
 
 ---
 

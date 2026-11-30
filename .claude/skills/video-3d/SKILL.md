@@ -1,6 +1,6 @@
 ---
 name: video-3d
-description: Menambahkan klip 3D Blender sebagai latar scene video explainer short, hanya dengan memilih set, kamera, dan gerak dari katalog. Pakai skill ini hanya kalau user meminta klip 3D atau Blender. Tanpa permintaan itu, video explainer tetap memakai alur biasa.
+description: "[NONAKTIF] Skill lama add-on klip 3D katalog untuk explainer 2D. JANGAN dipakai otomatis — untuk semua permintaan video 3D atau Blender, gunakan skill video-seri-3d."
 ---
 
 # Klip 3D Blender
