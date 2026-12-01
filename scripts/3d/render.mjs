@@ -1,20 +1,41 @@
-// Render klip 3D. Pakai: npm run 3d:uji -- <slug>     lembar kontak resolusi kecil
+// Render klip 3D. Pakai: npm run 3d:uji -- <slug>     lembar kontak + pratinjau thumbnail resolusi kecil
 //                        npm run 3d:render -- <slug>  klip penuh, klip yang tidak berubah dilewati
 //                        npm run 3d:render -- <slug> --paksa
-import {execFileSync} from 'node:child_process';
+import {execFile} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
 import sharp from 'sharp';
 import {cek3d} from './cek.mjs';
-import {cariBlender, jalankanBlender} from './lib/blender.mjs';
+import {bukaSesiBlender, cariBlender} from './lib/blender.mjs';
 import {bacaLock, hashRencana, KANVAS, muatKonteks, namaKlip, rencanaGambar, rencanaKlip, tulisLock} from './lib/rencana.mjs';
 
+const execFileAsync = promisify(execFile);
 const LEBAR_SEL = 216;
 const KOLOM = 6;
 
 const encodeAsli = (folder, mp4, fps) =>
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-start_number', '0', '-i', path.join(folder, '%05d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', mp4]);
+  execFileAsync('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-framerate',
+    String(fps),
+    '-start_number',
+    '0',
+    '-i',
+    path.join(folder, '%05d.png'),
+    '-c:v',
+    'libx264',
+    '-preset',
+    'fast',
+    '-pix_fmt',
+    'yuv420p',
+    '-crf',
+    '18',
+    mp4,
+  ]);
 
 const potongPngAsli = async (src, dst) => {
   fs.mkdirSync(path.dirname(dst), {recursive: true});
@@ -22,6 +43,11 @@ const potongPngAsli = async (src, dst) => {
 };
 
 const salinAsli = (src, dst) => {
+  fs.mkdirSync(path.dirname(dst), {recursive: true});
+  fs.copyFileSync(src, dst);
+};
+
+export const gambarUjiAsli = (src, dst) => {
   fs.mkdirSync(path.dirname(dst), {recursive: true});
   fs.copyFileSync(src, dst);
 };
@@ -43,17 +69,30 @@ export const lembarUjiAsli = async (folder, jpg, [kiri, atas, kanan, bawah]) => 
     .toFile(jpg);
 };
 
-export const buatAlat = (blender) => ({
-  root: '.',
-  konteks: muatKonteks,
-  cek: cek3d,
-  hash: hashRencana,
-  render: (rencanaFile, folderFrame, uji) => jalankanBlender({blender, rencanaFile, folderFrame, uji}),
-  encode: encodeAsli,
-  potongPng: potongPngAsli,
-  lembarUji: lembarUjiAsli,
-  salin: salinAsli,
-});
+export const buatAlat = (blender) => {
+  let sesi = null;
+  return {
+    root: '.',
+    konteks: muatKonteks,
+    cek: cek3d,
+    hash: hashRencana,
+    render: (rencanaFile, folderFrame, uji) => {
+      sesi ??= bukaSesiBlender({blender});
+      return sesi.render(rencanaFile, folderFrame, uji);
+    },
+    tutup: async () => {
+      if (!sesi) return;
+      const s = sesi;
+      sesi = null;
+      await s.tutup();
+    },
+    encode: encodeAsli,
+    potongPng: potongPngAsli,
+    lembarUji: lembarUjiAsli,
+    gambarUji: gambarUjiAsli,
+    salin: salinAsli,
+  };
+};
 
 const fileFrame = (folder) => fs.readdirSync(folder).filter((f) => f.endsWith('.png')).sort();
 
@@ -84,52 +123,74 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
   };
 
   const lewati = (hash, tersimpan, tujuan) => !paksa && tersimpan === hash && fs.existsSync(tujuan);
+  let tugasEncode = null;
+  const selesaikanEncode = async () => {
+    if (!tugasEncode) return;
+    const t = tugasEncode;
+    tugasEncode = null;
+    await t;
+  };
 
-  for (const entri of ktx.data.klip) {
-    const nama = namaKlip(entri.scene);
-    const rencana = rencanaKlip(ktx, entri);
-    const hash = alat.hash(rencana);
-    const tujuan = path.join(alat.root, 'public/klip', slug, `${nama}.mp4`);
-    if (!uji && lewati(hash, lock.klip[entri.scene], tujuan)) {
-      hasil.dilewati++;
-      continue;
+  try {
+    for (const entri of ktx.data.klip) {
+      const nama = namaKlip(entri.scene);
+      const rencana = rencanaKlip(ktx, entri);
+      const hash = alat.hash(rencana);
+      const tujuan = path.join(alat.root, 'public/klip', slug, `${nama}.mp4`);
+      if (!uji && lewati(hash, lock.klip[entri.scene], tujuan)) {
+        hasil.dilewati++;
+        continue;
+      }
+      const {folder} = await renderSatu(nama, rencana);
+      hasil.dirender++;
+      if (uji) {
+        await alat.lembarUji(folder, path.join(dirOut, `${nama}-uji.jpg`), ktx.katalog.set[entri.set].kamera[entri.kamera].zona_subjek);
+        continue;
+      }
+      await selesaikanEncode();
+      const mp4 = path.join(dirOut, `${nama}.mp4`);
+      // Jalankan encode & simpan lock sambil klip berikutnya dirender oleh Blender.
+      tugasEncode = (async () => {
+        await alat.encode(folder, mp4, rencana.fps);
+        await alat.salin(mp4, tujuan);
+        lock.klip[entri.scene] = hash;
+        tulisLock(slug, lock, dirData);
+      })();
     }
-    const {folder} = await renderSatu(nama, rencana);
-    hasil.dirender++;
-    if (uji) {
-      await alat.lembarUji(folder, path.join(dirOut, `${nama}-uji.jpg`), ktx.katalog.set[entri.set].kamera[entri.kamera].zona_subjek);
-      continue;
+
+    await selesaikanEncode();
+
+    for (const entri of ktx.data.gambar ?? []) {
+      const rencana = rencanaGambar(ktx, entri);
+      const hash = alat.hash(rencana);
+      const folderTujuan = entri.penuh ? 'public/latar' : 'public/props';
+      const tujuan = path.join(alat.root, folderTujuan, `${entri.nama}.png`);
+      if (!uji && lewati(hash, lock.gambar[entri.nama], tujuan)) {
+        hasil.dilewati++;
+        continue;
+      }
+      const {folder, frame} = await renderSatu(entri.nama, rencana);
+      hasil.dirender++;
+      const sumber = path.join(folder, frame[frame.length - 1]);
+      if (uji) {
+        await (alat.gambarUji ?? gambarUjiAsli)(sumber, path.join(dirOut, `${entri.nama}-uji.png`));
+        continue;
+      }
+      if (entri.penuh) {
+        await alat.salin(sumber, tujuan);
+      } else {
+        await alat.potongPng(sumber, tujuan);
+      }
+      lock.gambar[entri.nama] = hash;
+      tulisLock(slug, lock, dirData);
     }
-    const mp4 = path.join(dirOut, `${nama}.mp4`);
-    await alat.encode(folder, mp4, rencana.fps);
-    await alat.salin(mp4, tujuan);
-    lock.klip[entri.scene] = hash;
-    tulisLock(slug, lock, dirData);
+    return hasil;
+  } catch (err) {
+    await selesaikanEncode().catch(() => {});
+    throw err;
+  } finally {
+    await alat.tutup?.();
   }
-
-  if (uji) return hasil;
-
-  for (const entri of ktx.data.gambar ?? []) {
-    const rencana = rencanaGambar(ktx, entri);
-    const hash = alat.hash(rencana);
-    const folderTujuan = entri.penuh ? 'public/latar' : 'public/props';
-    const tujuan = path.join(alat.root, folderTujuan, `${entri.nama}.png`);
-    if (lewati(hash, lock.gambar[entri.nama], tujuan)) {
-      hasil.dilewati++;
-      continue;
-    }
-    const {folder, frame} = await renderSatu(entri.nama, rencana);
-    hasil.dirender++;
-    const sumber = path.join(folder, frame[frame.length - 1]);
-    if (entri.penuh) {
-      await alat.salin(sumber, tujuan);
-    } else {
-      await alat.potongPng(sumber, tujuan);
-    }
-    lock.gambar[entri.nama] = hash;
-    tulisLock(slug, lock, dirData);
-  }
-  return hasil;
 };
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -151,7 +212,7 @@ if (isMain) {
     const hasil = await jalankanRender(slug, {uji, paksa: args.includes('--paksa')}, buatAlat(blender));
     console.log(`✓ ${hasil.dirender} dirender, ${hasil.dilewati} dilewati.`);
     if (uji) {
-      console.log(`Lihat lembar kontak: out/3d/${slug}/scene-NN-uji.jpg. Subjek harus berada di dalam persegi.`);
+      console.log(`Lihat lembar kontak: out/3d/${slug}/scene-NN-uji.jpg dan pratinjau gambar: out/3d/${slug}/<nama>-uji.png.`);
     } else {
       const {data} = await muatKonteks(slug);
       for (const {scene} of data.klip) console.log(`scene ${scene}: latarVideo: 'klip/${slug}/${namaKlip(scene)}.mp4'`);

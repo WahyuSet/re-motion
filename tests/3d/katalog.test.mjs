@@ -79,7 +79,6 @@ test('nama @gerak di file set sama persis dengan katalog', () => {
 });
 
 test('referensi/katalog.md sama dengan hasil generator', () => {
-  const hasil = buatMarkdown(katalog);
-  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), hasil);
-  assert.equal(fs.readFileSync(FILE_MD_SERI, 'utf8').replaceAll('\r\n', '\n'), hasil);
+  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), buatMarkdown(katalog, {mode: 'video-3d'}));
+  assert.equal(fs.readFileSync(FILE_MD_SERI, 'utf8').replaceAll('\r\n', '\n'), buatMarkdown(katalog, {mode: 'video-seri-3d'}));
 });

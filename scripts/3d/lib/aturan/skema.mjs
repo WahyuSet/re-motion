@@ -33,7 +33,7 @@ export const cekSkema = (ktx, lapor) => {
   }
   if (data.slug !== slug) err(file, `J2 slug "${data.slug}" tidak sama dengan "${slug}".`, `Isi "slug": "${slug}".`);
   if (!script) {
-    err(file, `J2 naskah src/explainer/data/${slug}.ts tidak ditemukan.`, 'Buat dan loloskan naskahnya dulu dengan skill video-explainer.');
+    err(file, `J2 naskah src/explainer/data/${slug}.ts tidak ditemukan.`, `Buat src/explainer/data/${slug}.ts dan daftarkan di src/explainer/daftar.ts terlebih dulu.`);
     return false;
   }
   if (script.format === 'landscape') {

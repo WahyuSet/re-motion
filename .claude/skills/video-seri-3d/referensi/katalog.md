@@ -2,7 +2,7 @@
 
 # Katalog klip 3D
 
-Pilih hanya dari daftar ini. Kalau tidak ada set yang cocok, berhenti dan laporkan "butuh set baru".
+Pilih dari daftar ini, atau daftarkan set baru di `scripts/blender/katalog.json` lalu jalankan `npm run 3d:katalog`.
 
 ## rumah-luar
 

@@ -71,6 +71,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   const profil = profilNaskah(script);
   const short = profil.format === 'short';
   const seri = script?.mode === 'seri';
+  const praRender = Boolean(opts.praRender && seri);
   cekSkemaNaskah(script, lapor);
 
   if (scenes.length < 3) {
@@ -95,9 +96,9 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   if (script?.thumbnail?.src && !(await existsPublic(script.thumbnail.src))) {
     err('thumbnail', `File public/${script.thumbnail.src} tidak ditemukan.`);
   }
-  if (script?.thumbnail?.latar && !(await existsPublic(script.thumbnail.latar))) {
+  if (script?.thumbnail?.latar && !praRender && !(await existsPublic(script.thumbnail.latar))) {
     err('thumbnail', `File latar public/${script.thumbnail.latar} tidak ditemukan.`);
-  } else if (script?.thumbnail?.latar && !short && !legacy) {
+  } else if (script?.thumbnail?.latar && !short && !legacy && !praRender) {
     await cekLatarLong(script.thumbnail.latar, 'thumbnail', lapor);
   }
   cekHook(script, kata, lapor, {legacy, profil, seri});
@@ -186,7 +187,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
     if (scene.latarVideo) {
       if (!/\.(mp4|webm|mov)$/i.test(scene.latarVideo)) {
         err(where, `latarVideo harus file video (.mp4/.webm/.mov): ${scene.latarVideo}`);
-      } else if (!(await existsPublic(scene.latarVideo))) {
+      } else if (!praRender && !(await existsPublic(scene.latarVideo))) {
         err(where, `File latarVideo public/${scene.latarVideo} tidak ditemukan.`);
       } else if (seenLatar.has(scene.latarVideo)) {
         warn(
@@ -385,7 +386,7 @@ const isMain =
 if (isMain) {
   const slug = process.argv[2];
   if (!slug) {
-    console.error('Pakai: node scripts/cek-explainer.mjs <slug> [--peta]');
+    console.error('Pakai: node scripts/cek-explainer.mjs <slug> [--peta] [--pra-render]');
     process.exit(1);
   }
 
@@ -394,7 +395,9 @@ if (isMain) {
     if (process.argv.includes('--peta')) {
       console.log(formatPeta(script, await importTs('src/lib/kata.ts')));
     }
-    const {errors, warnings} = await validasiExplainer(script, slug);
+    const {errors, warnings} = await validasiExplainer(script, slug, {
+      praRender: process.argv.includes('--pra-render'),
+    });
 
     try {
       const daftar = await fs.readFile('src/explainer/daftar.ts', 'utf8');

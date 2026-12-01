@@ -163,3 +163,19 @@ test('scene.sfx menerima SFX fisika valid dan menolak nama/kata pemicu tidak val
   assert.ok(resSalah.errors.some((e) => e.includes('ledakan-nuklir')), resSalah.errors.join('\n'));
   assert.ok(resSalah.errors.some((e) => e.includes('kata-ga-ada')), resSalah.errors.join('\n'));
 });
+
+test('opsi praRender melewati cek eksistensi file latarVideo & thumbnail.latar yang belum dirender', async () => {
+  const naskah = buatNaskahSeri(4);
+  naskah.thumbnail = {baris1: 'BIKIN JEMBATAN', baris2: 'DARI NOL!', latar: 'latar/belum-ada-thumb.png'};
+  naskah.scenes.forEach((s, i) => {
+    s.latarVideo = `klip/belum-ada/scene-0${i + 1}.mp4`;
+  });
+
+  const ketat = await validasiExplainer(naskah, 'pilot-belum-ada');
+  assert.ok(ketat.errors.some((e) => e.includes('thumbnail') && e.includes('tidak ditemukan')));
+  assert.ok(ketat.errors.some((e) => e.includes('latarVideo') && e.includes('tidak ditemukan')));
+
+  const pra = await validasiExplainer(naskah, 'pilot-belum-ada', {praRender: true});
+  assert.deepEqual(pra.errors, []);
+  assert.deepEqual(pra.warnings, []);
+});

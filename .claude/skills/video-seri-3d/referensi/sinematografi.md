@@ -15,7 +15,21 @@
 - **Jangan** menaruh subjek penting di pinggir kanan (>86% lebar) karena tertutup tombol Like/Komen YouTube Shorts, atau di atas 26% (area `HeaderFase`), atau di bawah 74% (area subtitle *active-word*).
 - Setiap kali berpindah dari *Masalah* ke *Solusi*, **ganti scene & sudut kamera** (atau animasikan komponen solusi *pop-in* tepat di kata solusi — tidak boleh sudah muncul sejak frame 0).
 
-## 3. Contoh Peta 16 Shot Ideal (~90 Detik)
+## 3. Contoh Peta Shot
+
+### A. Mode Padat Default: 9 Shot (~50 Detik, 3 Putaran Inti)
+
+1. `01` (5 dtk) — **Hook** (`3/4 parit`): *"Kalau kamu taruh dua batang bambu di atas parit..."* — maskot menaruh bambu + rumah kampung.
+2. `02` (5 dtk) — **Masalah 1** (`3/4 dekat parit`, `warna: 'merah'`): motor lewat, bambu patah dua, motor nyemplung + cipratan (`crack`, `splash`).
+3. `03` (6 dtk) — **Transisi + Analogi 1** (`close-up penggaris`, `warna: 'biru'`): dibuka tepat dengan `Oke, *sini gue jelasin*.` saat cut ke close-up maskot menekuk penggaris tidur vs berdiri (`switch`).
+4. `04` (5 dtk) — **Solusi 1** (`close-up profil I`, `warna: 'biru'`): balok baja melebar atas-bawah jadi huruf `I` (*gelagar*, `clank`).
+5. `05` (6 dtk) — **Masalah 2** (`3/4 cutaway lumpur`, `warna: 'merah'`): bentang sungai lebar + pilar beton ambles miring di dasar lumpur (`rumble`, `crack`).
+6. `06` (6 dtk) — **Solusi 2** (`3/4 cutaway lumpur`, `warna: 'biru'`): tiang pancang menembus lumpur sampai tanah keras, pilar tegak lagi (`clank`).
+7. `07` (6 dtk) — **Masalah 3** (`3/4 selat + kapal`, `warna: 'merah'`): kapal kontainer besar terhalang pilar tengah (`rumble`).
+8. `08` (6 dtk) — **Solusi 3** (`3/4 selat kabel`, `warna: 'biru'`): pilar hilang, dua menara tinggi + kabel miring seimbang menahan dek, kapal melaju mulus (`clank`).
+9. `09` (5 dtk) — **Selesai & CTA** (`hero malam`, `warna: 'hijau'`): transisi malam + lampu sorot menara menyala (`switch`) + *"Selamat, kamu udah tahu bikin jembatan. Besok mau bikin apa?"*.
+
+### B. Mode Panjang Opsional: 16 Shot (~90 Detik)
 
 1. `01` (4 dtk) — **Mulai** (`3/4 parit`): 2 bambu di parit sawah + rumah kampung + maskot.
 2. `02` (5 dtk) — **Masalah** (`3/4 dekat parit`): motor lewat, bambu patah 2, motor nyemplung + cipratan (`crack`, `splash`).
@@ -44,4 +58,5 @@
 - [ ] **Kesesuaian Aktor–Verba:** Baca narasi tiap shot sambil memeriksa sel `scene-NN-uji.jpg`; aktor (`maskot`, kendaraan, angin, air) benar-benar melakukan kata kerja di narasi, bukan berdiri pasif di pinggir jalan.
 - [ ] **Orientasi & Kontak Fisik:** Aktor menghadap ke target (bukan membelakangi) dan tangan/kaki/roda menyentuh objek target tanpa celah jauh atau tembus badan.
 - [ ] **Perubahan Pose Antar-Frame:** Sel sebelum vs sesudah kata pemicu `di` memperlihatkan perubahan pose/posisi yang jelas (inspeksi frame PNG di `out/3d/<slug>/scene-NN/` bila sel `216px` kurang detail).
+- [ ] **Pratinjau Thumbnail (`<nama>-uji.png`):** Cek ruang langit atas 0%–28% bebas dari puncak subjek utama dan komposisi 3/4 terbaca dalam 1 detik.
 - [ ] **Bebas Koplanar / *Z-Fighting*:** Periksa batas tepi tanah–rumput (`blok_tebing()`), jalan–dek, dan pertemuan dua blok air (`BLENDED`) pada beberapa frame berurutan agar tidak muncul kedipan acak yang sering terlewat di sampling `frame_step=15`.

@@ -162,3 +162,27 @@ test('A2 mendukung rentang shot di tabel Peta Aksi dan batas kata TODO', async (
   });
   assert.deepEqual(rentang, {errors: [], warnings: []});
 });
+
+test('A4 tidak false-positive pada gerak non-maskot di scene multi-gerak yang sudah punya aksi sendi maskot', async () => {
+  const multi = await buatSeri((k) => {
+    k.data.klip[0].gerak = [
+      {jenis: 'dorong-mobil', di: 'mendorong'},
+      {jenis: 'lampu-nyala', di: 'jalan'},
+    ];
+    k.rencanaMd = `${RENCANA_OK}\n| 3 | di jalan menanjak | lampu | lampu nyala | lampu-nyala | jalan |`;
+    k.pythonSet = {
+      'uji.py': `${PY_DORONG}\n@gerak("lampu-nyala")\ndef lampu_nyala(obj, mulai, selesai, frame_akhir):\n    ubah(obj["lampu"], "location", (0, 0, 1), mulai, selesai)\n`,
+    };
+  });
+  assert.deepEqual(multi, {errors: [], warnings: []});
+});
+
+test('A3 tidak false-positive pada kalimat deskriptif non-fisik seperti melengkung atau berdiri', async () => {
+  const deskriptif = await buatSeri((k) => {
+    k.script.scenes[2].narasi = 'Kalau kamu lihat baloknya melengkung, lampu jalan langsung menyala terang sekali.';
+    k.kataJson['2'] = Array.from({length: 11}, (_, i) => [i * 0.4, (i + 1) * 0.4]);
+    k.data.klip[0].gerak = [{jenis: 'lampu-nyala', di: 'lampu'}];
+    k.rencanaMd = RENCANA_OK.replace('dorong-mobil', 'lampu-nyala');
+  });
+  assert.deepEqual(deskriptif, {errors: [], warnings: []});
+});

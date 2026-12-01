@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {cariBlender, jalankanBlender} from '../../scripts/3d/lib/blender.mjs';
+import {bukaSesiBlender, cariBlender, jalankanBlender} from '../../scripts/3d/lib/blender.mjs';
 import {jalankanRender} from '../../scripts/3d/render.mjs';
 import {ktxUji} from './bantu.mjs';
 
@@ -18,7 +18,7 @@ const siapkan = async (t = {}) => {
     k.data.gambar = [{nama: 'gbr', set: 'uji', kamera: 'p'}];
     return k;
   });
-  const catatan = {render: [], salin: [], encode: [], potong: [], lembar: []};
+  const catatan = {render: [], salin: [], encode: [], potong: [], lembar: [], gambarUji: [], tutup: 0};
   const alat = {
     root,
     konteks: async () => ktx,
@@ -32,6 +32,9 @@ const siapkan = async (t = {}) => {
       for (let f = 0; f < r.frame_akhir; f += langkah) fs.writeFileSync(path.join(folder, `${String(f).padStart(5, '0')}.png`), 'x');
       return {status: 0, ekor: ''};
     },
+    tutup: () => {
+      catatan.tutup++;
+    },
     encode: (folder, mp4) => {
       catatan.encode.push(path.basename(mp4));
       fs.writeFileSync(mp4, 'baru');
@@ -42,6 +45,11 @@ const siapkan = async (t = {}) => {
       fs.writeFileSync(dst, 'png');
     },
     lembarUji: (folder, jpg, zona) => catatan.lembar.push([path.basename(jpg), zona]),
+    gambarUji: (src, dst) => {
+      catatan.gambarUji.push(path.basename(dst));
+      fs.mkdirSync(path.dirname(dst), {recursive: true});
+      fs.copyFileSync(src, dst);
+    },
     salin: (src, dst) => {
       catatan.salin.push(path.basename(dst));
       fs.mkdirSync(path.dirname(dst), {recursive: true});
@@ -100,12 +108,15 @@ test('klip dirender ulang kalau filenya hilang walau lock cocok', async () => {
   assert.deepEqual(await jalankanRender('uji', {}, alat), {dirender: 1, dilewati: 2});
 });
 
-test('uji hanya membuat lembar kontak', async () => {
+test('uji membuat lembar kontak klip dan pratinjau gambar tanpa menyentuh public/lock', async () => {
   const {root, alat, catatan} = await siapkan();
   await jalankanRender('uji', {uji: true}, alat);
   assert.deepEqual(catatan.salin, []);
   assert.deepEqual(catatan.potong, []);
   assert.deepEqual(catatan.lembar, [['scene-01-uji.jpg', [20, 30, 80, 60]], ['scene-03-uji.jpg', [20, 30, 80, 60]]]);
+  assert.deepEqual(catatan.gambarUji, ['gbr-uji.png']);
+  assert.ok(fs.existsSync(path.join(root, 'out/3d/uji/gbr-uji.png')));
+  assert.equal(catatan.tutup, 1);
   assert.ok(!fs.existsSync(path.join(root, 'src/explainer/data/uji.3d.lock.json')));
 });
 
@@ -176,4 +187,25 @@ blenderNyata(
 blenderNyata('error Python membuat Blender keluar dengan kode bukan 0', [{jenis: 'tidak-ada', mulai: 0, selesai: 5, terus: false}], (hasil) => {
   assert.notEqual(hasil.status, 0);
   assert.match(hasil.ekor, /tidak-ada/);
+});
+
+test('bukaSesiBlender merender 2 pekerjaan berurutan dalam satu proses Blender', {timeout: 180000}, async (t) => {
+  const blender = cariBlender();
+  if (!blender) return t.skip('Blender tidak ditemukan');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sesi-3d-'));
+  const r1 = path.join(dir, 'r1.json');
+  const r2 = path.join(dir, 'r2.json');
+  fs.writeFileSync(r1, JSON.stringify(rencanaRuang([{jenis: 'bola-gelinding', mulai: 0, selesai: 15, terus: false}])));
+  fs.writeFileSync(r2, JSON.stringify(rencanaRuang([{jenis: 'kardus-jatuh', mulai: 0, selesai: 15, terus: false}])));
+  const sesi = bukaSesiBlender({blender});
+  try {
+    const h1 = await sesi.render(r1, path.join(dir, 'f1'), true);
+    const h2 = await sesi.render(r2, path.join(dir, 'f2'), true);
+    assert.equal(h1.status, 0, h1.ekor);
+    assert.equal(h2.status, 0, h2.ekor);
+    assert.ok(fs.existsSync(path.join(dir, 'f1', '00000.png')));
+    assert.ok(fs.existsSync(path.join(dir, 'f2', '00000.png')));
+  } finally {
+    await sesi.tutup();
+  }
 });

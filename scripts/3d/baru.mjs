@@ -41,7 +41,7 @@ if (isMain) {
     script.scenes.forEach((scene, i) => {
       if (scene.type !== 'beat') console.log(`\nscene ${i + 1}: ${scene.narasi ?? '(tanpa narasi)'}`);
     });
-    console.log('\nLangkah berikutnya: baca .claude/skills/video-3d/referensi/katalog.md lalu isi file itu.');
+    console.log('\nLangkah berikutnya: baca .claude/skills/video-seri-3d/referensi/katalog.md lalu isi file itu.');
   } catch (e) {
     console.error(`✗ ${e.message}`);
     process.exit(1);
