@@ -41,3 +41,7 @@
 - [ ] Analogi (penggaris, huruf `I`, siar muai) terbaca langsung tanpa mendengar suara.
 - [ ] Header `• MASALAH` hanya muncul di scene kegagalan, `• SOLUSI` di scene solusi, `• SELESAI` di penutup.
 - [ ] Semua `callout` kontras tinggi dan garis penunjuknya mengenai objek 3D yang tepat.
+- [ ] **Kesesuaian Aktor–Verba:** Baca narasi tiap shot sambil memeriksa sel `scene-NN-uji.jpg`; aktor (`maskot`, kendaraan, angin, air) benar-benar melakukan kata kerja di narasi, bukan berdiri pasif di pinggir jalan.
+- [ ] **Orientasi & Kontak Fisik:** Aktor menghadap ke target (bukan membelakangi) dan tangan/kaki/roda menyentuh objek target tanpa celah jauh atau tembus badan.
+- [ ] **Perubahan Pose Antar-Frame:** Sel sebelum vs sesudah kata pemicu `di` memperlihatkan perubahan pose/posisi yang jelas (inspeksi frame PNG di `out/3d/<slug>/scene-NN/` bila sel `216px` kurang detail).
+- [ ] **Bebas Koplanar / *Z-Fighting*:** Periksa batas tepi tanah–rumput (`blok_tebing()`), jalan–dek, dan pertemuan dua blok air (`BLENDED`) pada beberapa frame berurutan agar tidak muncul kedipan acak yang sering terlewat di sampling `frame_step=15`.

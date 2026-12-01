@@ -7,7 +7,7 @@ import bpy
 
 from aset.efek import angin, jatuh_roboh, lentur, puntir, sorot_bahan
 from aset.impor import impor_glb
-from aset.lookdev import aktifkan_panggung_stylized, bahan_air, bahan_stylized, bukit_organik, permukaan_jalan
+from aset.lookdev import aktifkan_panggung_stylized, bahan_air, bahan_stylized, blok_tebing, bukit_organik, permukaan_jalan
 from aset.properti import balok_i, rangka_segitiga
 from inti import (
     bahan_logam,
@@ -56,15 +56,12 @@ def _dunia_permukaan(tahap):
     kotak("dasar-air", (0, 6.0, -2.2), (gap * 2 + 12.0, 66.0, 1.2), "#2D5670", bevel=False, bahan_obj=mat_dasar)
     kotak("air-permukaan", (0, 6.0, -0.38), (gap * 2 + 4.0, 66.0, 0.36), "#1D84C4", bevel=False, bahan_obj=mat_air)
 
-    # Daratan kiri & kanan memanjang luas sehingga tidak ada tepi melayang / blok abu-abu kosong di layar 9:16
-    tinggi_tepi = z_dek + 1.8
-    z_tepi = z_dek - tinggi_tepi * 0.5
+    # Daratan kiri & kanan pakai blok_tebing; jalan pendekatan berhenti di luar bentang jembatan agar tidak tumpang-tindih.
+    tepi_jalan = gap + (0.94 if tahap in ("kabel", "pengaku", "selesai") else (0.48 if tahap == "gelagar" else 0.52))
     for sisi in (-1, 1):
         x_tepi = sisi * (gap + 11.0)
-        kotak(f"daratan-tanah-{sisi}", (x_tepi, 6.0, z_tepi - 0.12), (22.0, 66.0, tinggi_tepi), "#8C6D53", bevel=False, bahan_obj=mat_tebing)
-        kotak(f"daratan-rumput-{sisi}", (x_tepi, 6.0, z_dek - 0.14), (22.0, 66.0, 0.28), "#73A942", bevel=False, bahan_obj=mat_rumput)
-        # Jalan pendekatan bermarka di kedua tepi daratan
-        permukaan_jalan(f"jalan-tepi-{sisi}", 14.0, 2.2, (sisi * (gap + 7.1), 0.0, z_dek + 0.02), segmen=4, pagar=False)
+        blok_tebing(f"daratan-{sisi}", x_tepi, 6.0, 22.0, 66.0, z_dek, z_bawah=-2.08, tebal_rumput=0.28, mat_tanah=mat_tebing, mat_rumput=mat_rumput)
+        permukaan_jalan(f"jalan-tepi-{sisi}", 13.0, 2.2, (sisi * (tepi_jalan + 6.5), 0.0, z_dek + 0.02), segmen=4, pagar=False)
 
     if pakai_lingkungan():
         # Bukit organik bertingkat dengan kabut jarak jauh
@@ -101,12 +98,9 @@ def _dunia_cutaway_pilar(gap, z_dek):
     kotak("lapisan-lumpur", (0, 12.0, -1.55), (gap * 2 + 1.4, 26.7, 1.75), "#5B3F31", bevel=False, bahan_obj=mat_lumpur)
     kotak("air-cutaway", (0, 12.0, -0.38), (gap * 2 + 0.6, 26.6, 0.60), "#1D84C4", bevel=False, bahan_obj=mat_air)
 
-    tinggi_tepi = z_dek + 2.45
-    z_tepi = z_dek - tinggi_tepi * 0.5
     for sisi in (-1, 1):
         x_tepi = sisi * (gap + 6.0)
-        kotak(f"tepi-tanah-{sisi}", (x_tepi, 12.0, z_tepi), (12.0, 26.7, tinggi_tepi), "#8C6D53", bevel=False, bahan_obj=mat_tanah)
-        kotak(f"tepi-rumput-{sisi}", (x_tepi, 12.0, z_dek - 0.12), (12.0, 26.7, 0.24), "#73A942", bevel=False, bahan_obj=mat_rumput)
+        blok_tebing(f"tepi-{sisi}", x_tepi, 12.0, 12.0, 26.7, z_dek, z_bawah=-2.69, tebal_rumput=0.24, mat_tanah=mat_tanah, mat_rumput=mat_rumput)
 
     if pakai_lingkungan():
         bukit_organik("bukit-c1", (-11.0, 22.0, z_dek - 0.5), radius_x=11.0, radius_y=8.0, tinggi=4.5, hexs="#7CB342", kabut=KABUT, seed=2)

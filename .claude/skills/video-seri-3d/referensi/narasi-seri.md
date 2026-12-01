@@ -35,6 +35,10 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
    - Scene **Masalah** dilarang menyebut nama komponen solusi sebelum shot Solusi muncul.
 3. **Satu scene = 1 gagasan visual:**
    - Maksimal **18 kata per kalimat** (validator `N1`). Jika ada dua aksi terpisah, pecah jadi dua shot pendek atau dua kalimat pendek.
+4. **Sinkronisasi Verba `"Kamu"` dengan Aktor 3D (Wajib Lulus `cek:3d` `A1–A4`):**
+   - Pakai subjek aktif `"kamu <verba fisik>"` (mis. *"Saat kamu mendorong mobil"*, *"kamu menumpuk kayu"*) **hanya** jika di set Blender terdapat `@gerak` yang benar-benar menganimasikan `maskot` melakukan aksi + kontak fisik tersebut (`maskot_dorong`, `maskot_tarik`, `maskot_pegang_benda`, dll.).
+   - Jika visual hanya menyorot benda tanpa aksi fisik maskot (mis. mobil mogok diam atau benda diuji mesin/alam), ubah narasinya ke fokus benda (*"Pas mobilnya mogok di tanjakan..."*, *"Begitu balok baja diberi beban..."*) agar tidak terjadi narasi dan visual yang bertolak belakang.
+   - Setiap scene `stage` mode `seri` wajib punya minimal 1 `gerak` aktif di `<slug>.3d.json` dan dipetakan di `<slug>.rencana.md` bagian `## Peta Aksi`.
 
 ---
 

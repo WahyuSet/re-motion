@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {isiLengkap, muatKatalog} from '../../scripts/3d/lib/katalog.mjs';
-import {buatMarkdown, FILE_MD} from '../../scripts/3d/katalog-md.mjs';
+import {buatMarkdown, FILE_MD, FILE_MD_SERI} from '../../scripts/3d/katalog-md.mjs';
 
 const katalog = muatKatalog();
 const daftarSet = Object.entries(katalog.set);
 
 test('katalog memuat semua set resmi', () => {
-  assert.deepEqual(Object.keys(katalog.set).sort(), ['jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
+  assert.deepEqual(Object.keys(katalog.set).sort(), ['bendungan-nol', 'jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
   assert.equal(katalog.versi, 1);
 });
 
@@ -71,5 +71,7 @@ test('nama @gerak di file set sama persis dengan katalog', () => {
 });
 
 test('referensi/katalog.md sama dengan hasil generator', () => {
-  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), buatMarkdown(katalog));
+  const hasil = buatMarkdown(katalog);
+  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), hasil);
+  assert.equal(fs.readFileSync(FILE_MD_SERI, 'utf8').replaceAll('\r\n', '\n'), hasil);
 });

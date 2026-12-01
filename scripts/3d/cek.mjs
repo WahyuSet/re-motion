@@ -2,6 +2,7 @@
 // Selesai = 0 error dan 0 peringatan. Setiap pesan berbentuk `lokasi: KODE masalah → PERBAIKI: langkah`.
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {cekAksi} from './lib/aturan/aksi.mjs';
 import {cekHook} from './lib/aturan/hook.mjs';
 import {cekKatalog} from './lib/aturan/katalog.mjs';
 import {cekPasang} from './lib/aturan/pasang.mjs';
@@ -22,6 +23,7 @@ export const cek3dKonteks = async (ktx, {pasang = Boolean(ktx.lock)} = {}) => {
   const {klip, gambar} = cekKatalog(ktx, lapor);
   cekHook(ktx, klip, lapor);
   const klipWaktu = cekWaktu(ktx, klip, lapor);
+  cekAksi(ktx, klipWaktu, lapor);
   cekTata(ktx, klipWaktu, lapor);
   if (pasang && ktx.lock) cekPasang(ktx, klipWaktu, gambar, lapor);
   return {errors, warnings};

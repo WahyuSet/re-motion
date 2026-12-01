@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cek3dKonteks} from '../../scripts/3d/cek.mjs';
+import {ktxUji} from './bantu.mjs';
+
+const RENCANA_OK = [
+  '# Rencana',
+  '',
+  '## Peta Aksi',
+  '| Shot | Klausa Narasi | Aktor | Aksi & Kontak Fisik di 3D | Gerak | Kata Pemicu |',
+  '|---|---|---|---|---|---|',
+  '| 3 | Saat kamu mendorong mobil | maskot | tangan dorong bumper | dorong-mobil | mendorong |',
+].join('\n');
+
+const PY_DORONG = `
+@gerak("dorong-mobil")
+def dorong_mobil(obj, mulai, selesai, frame_akhir):
+    maskot_dorong(obj["maskot"], (0, 0, 0), (2, 0, 0), mulai, selesai, target=obj["mobil"])
+`;
+
+const PY_STATIS = `
+@gerak("dorong-mobil")
+def dorong_mobil(obj, mulai, selesai, frame_akhir):
+    ubah(obj["mobil"], "location", (2, 0, 0), mulai, selesai)
+`;
+
+const PY_GESER_KAKU = `
+@gerak("dorong-mobil")
+def dorong_mobil(obj, mulai, selesai, frame_akhir):
+    ubah(obj["maskot"], "location", (1, 0, 0), mulai, selesai)
+`;
+
+const buatSeri = async (ubah) =>
+  cek3dKonteks(
+    await ktxUji((k) => {
+      k.script.mode = 'seri';
+      k.script.scenes[2].narasi = 'Saat kamu mendorong mobil di jalan menanjak, roda masih berat.';
+      k.kataJson['2'] = Array.from({length: 10}, (_, i) => [i * 0.4, (i + 1) * 0.4]);
+      k.katalog.set.uji.gerak['dorong-mobil'] = {detik: 1.2, arti: 'maskot mendorong mobil ke depan'};
+      k.katalog.set.uji.gerak['lampu-nyala'] = {detik: 1.0, arti: 'lampu jalan menyala terang'};
+      k.data.klip = [{scene: 3, set: 'uji', kamera: 'l', isi: {}, gerak: [{jenis: 'dorong-mobil', di: 'mendorong'}]}];
+      k.rencanaMd = RENCANA_OK;
+      k.pythonSet = {'uji.py': PY_DORONG};
+      return ubah?.(k) ?? k;
+    }),
+  );
+
+test('mode seri yang selaras antara narasi, Peta Aksi, katalog, dan sendi maskot lolos bersih', async () => {
+  assert.deepEqual(await buatSeri(), {errors: [], warnings: []});
+});
+
+test('A1 menolak stage mode seri tanpa gerak; hook statis tetap lolos dan non-seri tidak terpengaruh', async () => {
+  const gagal = await buatSeri((k) => {
+    k.data.klip[0].gerak = [];
+  });
+  assert.ok(gagal.errors.some((e) => e.includes('A1')), gagal.errors.join('\n'));
+
+  const hookStatis = await buatSeri((k) => {
+    k.data.klip = [{scene: 1, set: 'uji', kamera: 'k', isi: {mode: 'b'}, gerak: []}];
+    k.rencanaMd = `${RENCANA_OK}\n| 1 | Kenapa bisa begitu | - | establishing | - | - |`;
+  });
+  assert.deepEqual(hookStatis, {errors: [], warnings: []});
+
+  const nonSeri = await cek3dKonteks(
+    await ktxUji((k) => {
+      k.data.klip[0].gerak = [];
+    }),
+  );
+  assert.deepEqual(nonSeri, {errors: [], warnings: []});
+});
+
+test('A2 memperingatkan rencana.md hilang, TODO, atau belum memetakan scene/gerak di Peta Aksi', async () => {
+  const hilang = await buatSeri((k) => {
+    k.rencanaMd = null;
+  });
+  assert.ok(hilang.warnings.some((w) => w.includes('A2')), hilang.warnings.join('\n'));
+
+  const todo = await buatSeri((k) => {
+    k.rencanaMd = `${RENCANA_OK}\nTODO lengkapi`;
+  });
+  assert.ok(todo.warnings.some((w) => w.includes('A2') && w.includes('TODO')), todo.warnings.join('\n'));
+
+  const belumPeta = await buatSeri((k) => {
+    k.rencanaMd = '# Rencana\n\n## Peta Aksi\n| Shot | Klausa | Gerak |\n|---|---|---|\n| 1 | Hook | - |';
+  });
+  assert.ok(belumPeta.warnings.some((w) => w.includes('A2') && w.includes('scene 3')), belumPeta.warnings.join('\n'));
+});
+
+test('A3 menolak narasi "kamu mendorong" bila gerak katalog tidak mencerminkan aksi tersebut', async () => {
+  const salah = await buatSeri((k) => {
+    k.data.klip[0].gerak = [{jenis: 'lampu-nyala', di: 'mendorong'}];
+    k.rencanaMd = RENCANA_OK.replace('dorong-mobil', 'lampu-nyala');
+  });
+  assert.ok(salah.errors.some((e) => e.includes('A3') && e.includes('mendorong')), salah.errors.join('\n'));
+});
+
+test('A4 memperingatkan bila fungsi @gerak Python tidak memakai atau hanya menggeser maskot tanpa sendi', async () => {
+  const tanpaMaskot = await buatSeri((k) => {
+    k.pythonSet = {'uji.py': PY_STATIS};
+  });
+  assert.ok(tanpaMaskot.warnings.some((w) => w.includes('A4') && w.includes('tidak menggerakkan maskot')), tanpaMaskot.warnings.join('\n'));
+
+  const kaku = await buatSeri((k) => {
+    k.pythonSet = {'uji.py': PY_GESER_KAKU};
+  });
+  assert.ok(kaku.warnings.some((w) => w.includes('A4') && w.includes('tanpa helper sendi')), kaku.warnings.join('\n'));
+});
