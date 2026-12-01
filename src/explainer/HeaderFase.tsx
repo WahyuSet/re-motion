@@ -7,13 +7,12 @@ import type {PhaseHeader, PhaseHeaderColor} from './types';
 // Palet terbatas berdasar status fase nyata (bukan dekorasi acak):
 // biru = solusi/konstruksi, merah = masalah/kegagalan, hijau = selesai/berhasil, gelap = pembuka netral.
 const WARNA_FASE: Record<PhaseHeaderColor, string> = {
-  biru: '#2563EB',
-  merah: '#D93829',
-  hijau: '#16A34A',
+  biru: '#1D5CE0',
+  merah: '#C8281E',
+  hijau: '#15803D',
   gelap: '#15181E',
 };
 
-const KOTAK_SELEKSI = '#2563EB';
 const TINTA = '#15181E';
 
 type SegmenJudul = {teks: string; seleksi: boolean};
@@ -32,14 +31,14 @@ const kelompokkanJudul = (judul: string): SegmenJudul[] => {
   return hasil;
 };
 
-const SudutSeleksi: React.FC<{posisi: React.CSSProperties}> = ({posisi}) => (
+const SudutSeleksi: React.FC<{posisi: React.CSSProperties; warna: string}> = ({posisi, warna}) => (
   <span
     style={{
       position: 'absolute',
-      width: 10,
-      height: 10,
+      width: 11,
+      height: 11,
       background: '#FFFFFF',
-      border: `2.5px solid ${KOTAK_SELEKSI}`,
+      border: `2.5px solid ${warna}`,
       boxSizing: 'border-box',
       ...posisi,
     }}
@@ -66,9 +65,9 @@ export const HeaderFase: React.FC<{fase: PhaseHeader}> = ({fase}) => {
           top: 0,
           left: 0,
           right: 0,
-          height: '29%',
+          height: '30%',
           background:
-            'linear-gradient(180deg, rgba(250, 248, 243, 0.92) 0%, rgba(250, 248, 243, 0.72) 52%, rgba(250, 248, 243, 0) 100%)',
+            'linear-gradient(180deg, rgba(250, 248, 243, 0.96) 0%, rgba(250, 248, 243, 0.80) 54%, rgba(250, 248, 243, 0) 100%)',
         }}
       />
       <div
@@ -128,17 +127,19 @@ export const HeaderFase: React.FC<{fase: PhaseHeader}> = ({fase}) => {
                 style={{
                   position: 'relative',
                   display: 'inline-block',
-                  padding: '2px 14px 4px',
-                  border: `3px solid ${KOTAK_SELEKSI}`,
-                  backgroundColor: 'rgba(37, 99, 235, 0.10)',
-                  color: TINTA,
+                  padding: '3px 16px 5px',
+                  border: `3px solid ${aksen}`,
+                  borderRadius: 6,
+                  backgroundColor: aksen,
+                  color: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)',
                 }}
               >
                 {s.teks}
-                <SudutSeleksi posisi={{top: -6, left: -6}} />
-                <SudutSeleksi posisi={{top: -6, right: -6}} />
-                <SudutSeleksi posisi={{bottom: -6, left: -6}} />
-                <SudutSeleksi posisi={{bottom: -6, right: -6}} />
+                <SudutSeleksi posisi={{top: -6, left: -6}} warna={aksen} />
+                <SudutSeleksi posisi={{top: -6, right: -6}} warna={aksen} />
+                <SudutSeleksi posisi={{bottom: -6, left: -6}} warna={aksen} />
+                <SudutSeleksi posisi={{bottom: -6, right: -6}} warna={aksen} />
               </span>
             ) : (
               <span key={idx}>{s.teks}</span>

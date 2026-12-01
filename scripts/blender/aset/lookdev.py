@@ -73,35 +73,42 @@ def aktifkan_panggung_stylized(suasana="siang"):
     sun_obj = matahari()
     if sun_obj is not None and suasana == "siang":
         sun_obj.rotation_euler = (math.radians(46), math.radians(12), math.radians(-38))
-        sun_obj.data.energy = 3.4
-        sun_obj.data.color = (1.0, 0.96, 0.89)
+        sun_obj.data.energy = 3.8
+        sun_obj.data.color = (1.0, 0.97, 0.91)
         sun_obj.data.angle = math.radians(6.5)
 
-    # Sky Fill lembut dari sisi berlawanan agar sisi bayangan tetap cerah bersih (bukan gelap kusam).
-    energi_fill = 160.0 if suasana == "siang" else (90.0 if suasana == "sore" else 30.0)
+    # Naikkan ambient dunia di suasana terang agar ruang interior/cutaway tidak gelap kusam tanpa GI berat.
+    w = bpy.context.scene.world
+    if w and w.use_nodes and suasana != "malam":
+        bg = w.node_tree.nodes.get("Background")
+        if bg and bg.inputs["Strength"].default_value < 1.35:
+            bg.inputs["Strength"].default_value = 1.35 if suasana == "siang" else 1.15
+
+    # Sky Fill cerah dari sisi berlawanan agar bayangan lembut & bersih (gaya miniatur studio).
+    energi_fill = 260.0 if suasana == "siang" else (140.0 if suasana == "sore" else 35.0)
     bpy.ops.object.light_add(type="AREA", location=(-14.0, -10.0, 12.0), rotation=(math.radians(52), 0, math.radians(-48)))
     fill = bpy.context.active_object
     fill.name = "lookdev-fill"
     fill.data.energy = energi_fill
-    fill.data.size = 16.0
-    fill.data.color = (0.76, 0.89, 1.0)
+    fill.data.size = 18.0
+    fill.data.color = (0.86, 0.94, 1.0)
 
-    # Rim Light tipis dari belakang-atas agar tepi jembatan, kabel, & maskot terpisah dari latar.
-    energi_rim = 240.0 if suasana != "malam" else 85.0
+    # Rim Light tipis dari belakang-atas agar tepi objek & maskot terpisah tajam dari latar.
+    energi_rim = 260.0 if suasana != "malam" else 85.0
     bpy.ops.object.light_add(type="AREA", location=(10.0, 16.0, 11.0), rotation=(math.radians(-125), 0, math.radians(-28)))
     rim = bpy.context.active_object
     rim.name = "lookdev-rim"
     rim.data.energy = energi_rim
     rim.data.size = 12.0
-    rim.data.color = (1.0, 0.94, 0.82) if suasana != "malam" else (0.55, 0.72, 1.0)
+    rim.data.color = (1.0, 0.95, 0.85) if suasana != "malam" else (0.55, 0.72, 1.0)
     return {"fill": fill, "rim": rim}
 
 
 def bahan_stylized(
     hexs,
-    kasar=0.62,
+    kasar=0.50,
     logam=0.0,
-    ao=0.38,
+    ao=0.22,
     noise=0.0,
     bump=0.0,
     kabut=None,

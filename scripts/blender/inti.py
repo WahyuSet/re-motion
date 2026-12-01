@@ -477,7 +477,12 @@ def atur_render(folder, uji):
     try:
         s.view_settings.view_transform = "AgX" if stylized else "Standard"
         if stylized:
-            s.view_settings.look = "AgX - Medium High Contrast"
+            # AgX secara bawaan meredam midtone; kompensasi exposure +0.32 & Punchy bikin warna miniatur cerah bersih.
+            s.view_settings.exposure = 0.32
+            try:
+                s.view_settings.look = "AgX - Punchy"
+            except TypeError:
+                s.view_settings.look = "AgX - Medium High Contrast"
     except TypeError:
         pass
     s.render.resolution_x = r["lebar"]

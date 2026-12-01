@@ -1,18 +1,30 @@
 # Aset 3D Hybrid (`assets/3d/`) & Lapisan Audio Fisika
 
-## 1. Katalog Aset Starter `assets/3d/`
+## 1. Katalog Aset 3D `assets/3d/` (Starter + Pack CC0 Kenney)
 
-Semua aset kendaraan/lingkungan diimpor melalui `scripts/blender/aset/impor.py` (`impor_glb` / `impor_blend`) dan otomatis mendapat shading AO + normalisasi alas di `z = 0`. **Khusus maskot yang beraksi fisik, wajib gunakan `impor_maskot()`** (bukan `impor_glb()` kaku) agar engsel bahu/badan/kaki terpasang otomatis dan siap dianimasikan oleh `aset/maskot.py`.
+Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/impor.py` (`impor_glb` / `impor_blend`) dan otomatis mendapat shading AO + normalisasi alas di `z = 0`. **Khusus maskot yang beraksi fisik, wajib gunakan `impor_maskot()`** (bukan `impor_glb()` kaku) agar engsel bahu/badan/kaki terpasang otomatis dan siap dianimasikan oleh `aset/maskot.py`.
 
 | File | Arah Hadap | Ukuran BBox (`skala = 1.0`) | Kegunaan & Catatan Kontak |
 |---|---|---|---|
 | `assets/3d/maskot.glb` | **`-Y`** | Lebar `0.63`, Dalam `0.40`, Tinggi `1.74` | Pakai `impor_maskot(...)` dan daftarkan `"aset/maskot.py"` di `dependensi` katalog. Jangkauan tangan saat mendorong (`condong=22°`) `~0.62` ke arah hadap (`0.19` condong bahu + `0.44` lengan). Putar `hadap=90` agar menghadap `+X`. |
-| `assets/3d/mobil.glb` | **`+X`** | Panjang `2.25` (`x = -1.12..+1.13`), Lebar `0.98`, Tinggi `0.98` | Bumper belakang di `x = -1.12`. Dorong dari belakang: posisikan maskot di `(mx - (1.12 * s_mobil + 0.62 * s_maskot), my, mz)` dengan `hadap=90`. |
+| `assets/3d/mobil.glb` | **`+X`** | Panjang `2.25` (`x = -1.13..+1.13`), Lebar `1.32`, Tinggi `1.15` | Sedan stylized (Kenney Car Kit CC0). Bumper belakang di `x = -1.13`. Dorong dari belakang: posisikan maskot di `(mx - (1.13 * s_mobil + 0.62 * s_maskot), my, mz)` dengan `hadap=90`. |
+| `assets/3d/taksi.glb` | **`+X`** | Panjang `2.30`, Lebar `1.25`, Tinggi `1.25` | Taksi kuning stylized untuk variasi lalu lintas kota / jalan tol. |
+| `assets/3d/ambulans.glb` | **`+X`** | Panjang `2.95`, Lebar `1.36`, Tinggi `1.63` | Ambulans putih-merah stylized untuk topik keselamatan/lalu lintas/gedung. |
+| `assets/3d/truk.glb` | **`+X`** | Panjang `3.05`, Lebar `1.41`, Tinggi `1.55` | Truk boks kargo stylized (Kenney Car Kit CC0) untuk beban berat jembatan/jalan tol. |
+| `assets/3d/ekskavator.glb` | **`+X`** | Panjang `2.60`, Lebar `1.75`, Tinggi `1.59` | Loader/bulldozer konstruksi untuk topik teknik sipil (jalan tol, bendungan, terowongan, gedung). |
 | `assets/3d/motor.glb` | **`+X`** | Panjang `1.44` (`x = -0.72..+0.72`), Lebar `0.54`, Tinggi `1.50` | Motor harian Indonesia + pengendara; material `bodi` bisa diwarnai lewat `warna_bodi`. |
-| `assets/3d/truk.glb` | **`+X`** | Panjang `3.05`, Lebar `1.21`, Tinggi `1.36` | Truk kargo 6 roda; mendukung `warna_bodi`. |
-| `assets/3d/kapal.glb` | **`+X`** | Panjang `5.50`, Lebar `1.64`, Tinggi `2.88` | Kapal kontainer berhaluan lancip, siap melintas di bawah jembatan tinggi. |
-| `assets/3d/rumah.glb` | **`-Y`** | Lebar `2.88`, Dalam `2.35`, Tinggi `2.54` | Rumah kampung genteng merah berteras. |
-| `assets/3d/pohon.glb` | Simetris | Lebar `1.70`, Tinggi `2.78` | Pohon low-poly multi-cluster 2 nuansa hijau; skala `0.75..1.25`. |
+| `assets/3d/kapal.glb` | **`+X`** | Panjang `5.50`, Lebar `1.64`, Tinggi `2.88` | Kapal kontainer berhaluan lancip, siap melintas di bawah jembatan tinggi / pelabuhan. |
+| `assets/3d/pesawat.glb` | **`+X`** | Pesawat komersial stylized | Untuk topik bandara, landasan, dan aerodinamika. |
+| `assets/3d/rumah.glb` | **`-Y`** | Lebar `3.10`, Dalam `1.93`, Tinggi `1.93` | Rumah hunian stylized berjendela (Kenney Suburban CC0). |
+| `assets/3d/kafe.glb` | **`-Y`** | Lebar `1.81`, Dalam `1.85`, Tinggi `3.00` | Ruko/kafe kota bertingkat berpintu depan (`-Y`), siap ditempeli `papan_merek(..., tiang=False)`. |
+| `assets/3d/gedung-sedang.glb` | **`-Y`** | Lebar `1.65`, Dalam `1.66`, Tinggi `4.20` | Gedung perkantoran/apartemen menengah untuk latar kota. |
+| `assets/3d/gedung.glb` | **`-Y`** | Lebar `3.68`, Dalam `3.68`, Tinggi `7.80` | Gedung pencakar langit kaca bertingkat (Kenney Commercial CC0). |
+| `assets/3d/rumah-sakit.glb` | **`-Y`** | Lebar `4.30`, Dalam `3.38`, Tinggi `4.60` | Gedung rumah sakit dengan kanopi & palang hijau. |
+| `assets/3d/pohon.glb` | Simetris | Lebar `1.46`, Tinggi `2.80` | Pohon rindang stylized (Kenney Nature CC0); skala `0.75..1.25`. |
+| `assets/3d/pohon-cemara.glb` | Simetris | Lebar `1.40`, Tinggi `3.10` | Pohon cemara bertingkat stylized. |
+| `assets/3d/pohon-kelapa.glb` | Simetris | Lebar `2.62`, Tinggi `3.60` | Pohon kelapa tropis — cocok untuk dermaga, pantai, sungai, dan desa Indonesia. |
+| `assets/3d/batu.glb` | Simetris | Lebar `1.60`, Dalam `2.07`, Tinggi `0.53` | Batu alam stylized untuk tepi sungai, tebing, atau cutaway tanah. |
+| `assets/3d/kucing.glb` | **`-Y`** | Lebar `0.48`, Dalam `0.69`, Tinggi `0.65` | Kucing kubus lucu (Kenney Cube Pets CC0) untuk *easter egg* atau prop pendamping. |
 
 ### Helper Pose & Aksi Maskot (`scripts/blender/aset/maskot.py`)
 - `maskot_dorong(m, dari, ke, mulai, selesai, target=mobil, ke_target=...)` — badan condong ke depan, dua lengan mendorong horizontal, kaki melangkah sinkron dengan perpindahan `target`.
@@ -20,6 +32,9 @@ Semua aset kendaraan/lingkungan diimpor melalui `scripts/blender/aset/impor.py` 
 - `maskot_tunjuk(m, mulai, selesai, sisi="kanan")` — menunjuk objek yang dijelaskan narasi.
 - `maskot_pegang_benda(m, benda, mulai, sisi="kanan", lepas_di=..., posisi_lepas=..., durasi_lepas=6)` — menautkan benda ke tangan dengan `CHILD_OF` (pastikan benda sudah dekat tangan pada frame `mulai`); saat `lepas_di`, transformasi dunia di-bake agar benda tidak melompat balik.
 - Pose lain yang tersedia: `maskot_jalan`, `maskot_angkat_tangan`, `maskot_oleng`, `maskot_jatuh`, `maskot_lompat`.
+
+### Branding Organik 3D (`scripts/blender/aset/properti.py`)
+- `papan_merek(nama, teks="OKE SINI", posisi=(x, y, z), skala=1.0, hadap=0.0, tiang=True, ...)` — pasang 1 papan nama channel yang menyatu alami dengan latar di shot establishing (mis. `DERMAGA OKE SINI`, `STASIUN OKE SINI`, `KOPI OKE SINI`, atau `tiang=False` untuk ditempel di dinding toko/lambung kapal). Daftarkan `"aset/properti.py"` di `dependensi` katalog.
 
 **Cara upgrade aset dengan pack CC0 (Kenney / Quaternius / Poly Pizza) atau model Blender manual:**
 1. Simpan file `.glb` baru ke `assets/3d/<nama>.glb` (menimpa nama yang sama) — `hashRencana` otomatis mendeteksi perubahan file biner tersebut.

@@ -11,10 +11,14 @@
 
 > **Aturan Narasi Memimpin Visual:** visual penutup selalu mengikuti kalimat kesimpulan narasi. **Dilarang** menyelipkan frasa *"sampai malam"* di akhir narasi hanya demi memicu gerak `malam-nyala` atau SFX `switch` di Blender.
 
-## 2. Aturan Anti-Area Mati di Layar Vertikal 9:16
+## 2. Aturan Anti-Area Mati, Palet Cerah & Detail Sekunder (9:16)
 
 - **Jangan** membuat blok tanah/batu polos menutup >20% bagian bawah layar pada shot permukaan biasa.
 - **Jangan** menaruh subjek penting di pinggir kanan (>86% lebar) karena tertutup tombol Like/Komen YouTube Shorts, atau di atas 26% (area `HeaderFase`), atau di bawah 74% (area subtitle *active-word*).
+- **Margin Tepi Kiri/Kanan (Anti-Potong Maskot):** sisakan jarak aman minimal **10–12%** dari tepi kiri dan kanan frame pada shot close-up analogi agar badan/lengan maskot dan alat peraga tidak pernah terpotong tepi layar 9:16.
+- **Palet Terang Interior Cutaway:** dinding dalam kabin, ruang mesin, dan penampang cutaway wajib memakai warna terang bersih (`#EAEFF5`, `#F3F1EA`, abu muda), bukan abu tua/gelap, supaya maskot, meteran, gelembung, dan indikator warna langsung menonjol. Lapisan tanah cutaway memakai gradasi warna hangat bertingkat (topsoil, cokelat, terakota, pasir/kerikil), bukan 1 blok warna polos.
+- **Detail Sekunder (*Secondary Detail*):** hindari membangun mesin, gedung, atau kabin hanya dari 1–2 balok polos. Tambahkan detail kecil pemecah siluet (panel pintu, bingkai jendela, strip warna, baut/rivet, pipa penghubung, katup, atau jarum meteran) agar tetap terasa rapi dan bernilai produksi tinggi meski bergaya low-poly.
+- **Branding Organik 3D (`papan_merek`):** selipkan 1 papan nama channel yang menyatu dengan dunia 3D di shot establishing (mis. `DERMAGA OKE SINI`, `STASIUN OKE SINI`, `KOPI OKE SINI` lewat `papan_merek()` dari `aset/properti.py`) sebagai *easter egg* identitas channel yang tidak mengganggu fokus utama.
 - Setiap kali berpindah dari *Masalah* ke *Solusi*, **ganti scene & sudut kamera** (atau animasikan komponen solusi *pop-in* tepat di kata solusi — tidak boleh sudah muncul sejak frame 0).
 
 ## 3. Contoh Peta Shot
@@ -53,7 +57,8 @@
 ## 4. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
 
 - [ ] Tidak ada adegan permukaan yang didominasi blok abu-abu polos di bawah layar.
-- [ ] Aset `.glb` (maskot, kendaraan, kapal, rumah, pohon) tampak utuh dan tidak terpotong tepi layar.
+- [ ] Aset `.glb` (maskot, kendaraan, kapal, rumah, pohon) tampak utuh dengan margin aman 10–12% dan tidak terpotong tepi layar.
+- [ ] Dinding interior/cutaway memakai warna terang bersih (bukan abu tua kusam) dan objek utama memiliki detail sekunder (panel, trim, baut, pipa, atau meteran).
 - [ ] Analogi (penggaris, huruf `I`, siar muai) terbaca langsung tanpa mendengar suara.
 - [ ] Header `• MASALAH` hanya muncul di scene kegagalan, `• SOLUSI` di scene solusi, `• SELESAI` di penutup.
 - [ ] Semua `callout` kontras tinggi dan garis penunjuknya mengenai objek 3D yang tepat.

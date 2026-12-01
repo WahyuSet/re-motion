@@ -119,9 +119,9 @@ export const kotakItem = (item, ukuran, gayaTeks = 'kotak', profil = null) => {
   let wPx;
   let hPx;
   if (kind === 'callout') {
-    const u = item.ukuran ?? 28;
-    wPx = String(item.teks ?? '').length * u * 0.58 + 42;
-    hPx = u * 1.15 + 22;
+    const u = item.ukuran ?? 34;
+    wPx = String(item.teks ?? '').length * u * 0.53 + 42;
+    hPx = u * 1.15 + 26;
   } else if (kind === 'teks' && gayaTeks === 'stiker') {
     const u = item.ukuran ?? 56;
     wPx = String(item.teks ?? '').length * u * LEBAR_HURUF_STIKER + 2 * (STIKER.padX + STIKER.pinggir);

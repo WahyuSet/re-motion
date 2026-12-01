@@ -103,6 +103,77 @@ def teks_3d(nama, isi, posisi, ukuran=0.4, hexs="#FFFFFF", emisi=0.5, rotasi=(ma
     return o
 
 
+def papan_merek(
+    nama,
+    teks="OKE SINI",
+    posisi=(0.0, 0.0, 0.0),
+    skala=1.0,
+    hadap=0.0,
+    tiang=True,
+    tinggi_tiang=1.45,
+    warna_papan="#1D5CE0",
+    warna_bingkai="#F8FAFC",
+    warna_teks="#FFFFFF",
+):
+    """Papan branding organik channel (`DERMAGA OKE SINI`, `KOPI OKE SINI`, dll.) menghadap `-Y`, alas di z=0."""
+    induk = kosong((0, 0, 0))
+    induk.name = nama
+    ukuran_teks = 0.28
+    lebar = max(1.6, len(teks) * ukuran_teks * 0.64 + 0.55)
+    tinggi = 0.58
+    tebal_papan = 0.09
+    z_pusat = tinggi_tiang + tinggi * 0.5 if tiang else 0.0
+
+    # Bingkai belakang lebih lebar & sedikit di belakang papan utama (offset 0.02 m, bebas koplanar).
+    bingkai = kotak(
+        f"{nama}-bingkai",
+        (0.0, 0.025, z_pusat),
+        (lebar + 0.14, tebal_papan, tinggi + 0.14),
+        warna_bingkai,
+    )
+    ke_induk(bingkai, induk)
+
+    papan = kotak(
+        f"{nama}-papan",
+        (0.0, -0.015, z_pusat),
+        (lebar, tebal_papan, tinggi),
+        warna_papan,
+    )
+    ke_induk(papan, induk)
+
+    # Teks 3D di sisi depan (-Y) papan dengan offset bersih agar tidak pernah Z-fighting.
+    t = teks_3d(
+        f"{nama}-teks",
+        teks,
+        (0.0, -tebal_papan * 0.5 - 0.035, z_pusat),
+        ukuran=ukuran_teks,
+        hexs=warna_teks,
+        emisi=0.18,
+        tebal=0.016,
+    )
+    ke_induk(t, induk)
+
+    if tiang:
+        mat_tiang = bahan_logam("#475569", kasar=0.42, logam=0.65)
+        jarak = lebar * 0.34
+        for idx, sx in enumerate((-jarak, jarak), 1):
+            p = silinder(
+                f"{nama}-tiang-{idx}",
+                (sx, 0.03, tinggi_tiang * 0.5),
+                0.045,
+                tinggi_tiang,
+                "#475569",
+                sisi=10,
+                bahan_obj=mat_tiang,
+            )
+            ke_induk(p, induk)
+
+    induk.location = posisi
+    induk.scale = (skala, skala, skala)
+    induk.rotation_euler = (0, 0, math.radians(hadap))
+    return induk
+
+
 # ---------- kendaraan blocky low-poly (menghadap +X, alas di z=0) ----------
 
 

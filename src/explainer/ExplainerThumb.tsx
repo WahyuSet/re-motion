@@ -66,13 +66,15 @@ export const ExplainerThumb: React.FC<{script: ExplainerScript}> = ({script}) =>
           style={{
             position: 'absolute',
             left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
+            bottom: 44,
+            transform: 'translateX(-50%)',
+            zIndex: 30,
             fontFamily: explainerTheme.fontBody,
-            fontWeight: 700,
-            fontSize: 34,
-            color: 'rgba(255, 255, 255, 0.08)',
-            letterSpacing: 1,
+            fontWeight: 800,
+            fontSize: 26,
+            color: 'rgba(255, 255, 255, 0.78)',
+            letterSpacing: 0.8,
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.55)',
           }}
         >
           {script.watermark ?? `@${CHANNEL.nama}`}

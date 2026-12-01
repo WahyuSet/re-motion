@@ -18,18 +18,19 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
 | Shot | Peran | Gaya Kalimat | Jatah Kata |
 |---|---|---|---|
 | **1 (hook)** | Versi paling primitif + *open loop* | Pilih salah satu pola (utamakan 1 atau 2):<br>1. `Bayangin kamu mau bikin [X]. Tinggal [ide sederhana], beres, kan?`<br>2. `Kalau kamu [ide paling primitif], cukup gak buat bikin [X]?`<br>3. `Kalau kamu [ide paling primitif], kamu udah punya [X] versi paling dasar.` | 8–14 kata (maks. 14, `H1`) |
-| **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Tapi pas...`, `Eh,...`) atau langsung kejadian gagal + sebab fisiknya secara singkat (beban berat, daya besar, tekanan) | 11–18 kata |
+| **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Sayangnya, enggak.`, `Tapi pas...`) + kegagalan fisik pertama dengan sebab singkat & konsekuensi konkret/sedikit jenaka | 11–18 kata |
 | **3 (transisi + analogi/solusi 1)** | **Ciri Khas `@okesini-id`** (`warna: 'biru'`) | Mulai dengan `Oke, *sini gue jelasin*.` tepat saat cut ke close-up maskot 3D / analogi pertama (tanpa layar kosong / meme kucing 2D), lalu langsung ke analogi lokal atau solusi | 13–20 kata |
-| **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar. Jangan selalu dibuka kata sambung; selang-seling langsung ke kejadian (`Pas kabin melaju kencang...`, `Kalau kabelnya lurus...`) | 11–18 kata |
+| **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar + konsekuensi visual konkret/kocak (*membal kayak pelampung, penuh kayak gudang las, motor nyemplung*). Selang-seling langsung ke kejadian tanpa label penghubung | 11–18 kata |
 | **5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik + nama istilah teknik disebut **di akhir**. Selang-seling kalimat langsung ke aksi (`Di atap kabin ada pegas pengunci...`) dengan kata sambung (`Jadi...`, `Makanya...`) | 12–18 kata |
-| **Terakhir** | **Payoff, Kesimpulan & CTA** (`warna: 'hijau'`) | 1 kalimat kesimpulan/hasil kerja sistem yang utuh (tanpa memaksa *"sampai malam"*) + penutup jujur & terbuka:<br>- `Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?`<br>- `Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?` | 14–18 kata |
+| **Terakhir** | **Real-World Payoff & CTA** (`warna: 'hijau'`) | 1 kalimat **Real-World Payoff** yang menyambungkan mekanisme ke hal nyata/fakta mengejutkan (*"Makanya kalau naik MRT, dindingnya bergaris-garis."*, *"Makanya kapal selam bisa berbulan-bulan tanpa muncul cari udara."*) + penutup jujur & terbuka:<br>- `Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?`<br>- `Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?` | 14–20 kata |
 
 ### Alur Mengalir (Anti Gaya Slide Terpotong)
 
 1. **Tulis 1 cerita utuh dulu, baru pecah ke 8–10 shot:** jangan mengisi tabel shot baris per baris seperti membuat 9 *caption* terpisah. Tulis dulu seluruh narasi sebagai 1 paragraf lisan, baca keras-keras tanpa visual sampai terasa mengalir seperti teman bercerita, baru bagi mengikuti pergantian adegan 3D.
 2. **Mainkan ritme panjang-pendek (*cadence*):** jangan semua shot berisi satu kalimat datar 14–16 kata. Padukan kalimat aksi/penjelasan (10–16 kata) dengan kalimat pendek 2–6 kata sebagai jeda napas atau penekanan (*"Beres, kan?"*, *"Sayangnya, enggak."*, *"Langsung tekor."*, *"Ini namanya pantograf."*).
 3. **Sambung antar shot lewat sebab-akibat, bukan label penghubung:** biarkan akibat di ujung shot sebelumnya langsung dijawab atau ditanggapi shot berikutnya, alih-alih memulai tiap shot dengan label `Makanya,`, `Jadi,`, `Masalahnya,`, `Caranya,`.
-4. **Penutup lahir dari kesimpulan mekanisme, bukan paksaan visual:** rangkum cara kerja utuh yang baru dirakit lalu masuk natural ke CTA. **Dilarang** menyelipkan kata *"sampai malam"* hanya demi memicu efek lampu malam di 3D.
+4. **Sisipkan bumbu *slapstick* ringan di adegan Masalah:** hindari kalimat masalah yang datar seperti buku teks (*"susah menyelam"*, *"cepat habis"*). Gambarkan akibat fisiknya dengan perbandingan akrab atau sedikit kocak (*"malah membal ke atas kayak pelampung"*, *"kabin penuh sesak kayak gudang tukang las"*, *"dicangkul sampai tua gak kelar"*) agar terasa manusiawi dan memancing komentar.
+5. **Tutup dengan *Real-World Payoff*, bukan paksaan visual malam:** sambungkan kesimpulan ke hal yang penonton pernah lihat sendiri atau fakta dunia nyata yang bikin *"oh pantesan!"*, lalu masuk natural ke CTA. **Dilarang** menyelipkan kata *"sampai malam"* hanya demi memicu efek lampu malam di 3D.
 
 ---
 

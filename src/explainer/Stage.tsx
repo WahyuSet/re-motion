@@ -10,9 +10,9 @@ import {useProfil} from './useProfil';
 import type {CalloutStyle, ExplainerScript, ExplainerSfxName, StageItem, StageSymbolType} from './types';
 
 const GAYA_CALLOUT: Record<CalloutStyle, {bg: string; color: string; border: string; line: string}> = {
-  label: {bg: '#15181E', color: '#FFFFFF', border: 'rgba(255,255,255,0.22)', line: '#15181E'},
-  peringatan: {bg: '#FEF2F2', color: '#B91C1C', border: '#DC2626', line: '#DC2626'},
-  info: {bg: '#FFFFFF', color: '#15181E', border: 'rgba(21,24,30,0.22)', line: '#15181E'},
+  label: {bg: '#111827', color: '#FFFFFF', border: '#FFFFFF', line: '#111827'},
+  peringatan: {bg: '#DC2626', color: '#FFFFFF', border: '#FFFFFF', line: '#DC2626'},
+  info: {bg: '#FFFFFF', color: '#0F172A', border: '#1D5CE0', line: '#1D5CE0'},
 };
 
 const {fontFamily: fontStiker} = loadFont('normal', {weights: ['800'], subsets: ['latin']});
@@ -228,11 +228,11 @@ const StageItemView: React.FC<{
               x2={x2}
               y2={y2}
               stroke="#FFFFFF"
-              strokeWidth={7}
+              strokeWidth={8}
               strokeLinecap="round"
               strokeDasharray={len}
               strokeDashoffset={len * (1 - drawP)}
-              opacity={0.9}
+              opacity={0.95}
             />
             <line
               x1={x1}
@@ -240,12 +240,12 @@ const StageItemView: React.FC<{
               x2={x2}
               y2={y2}
               stroke={palet.line}
-              strokeWidth={3.5}
+              strokeWidth={4}
               strokeLinecap="round"
               strokeDasharray={len}
               strokeDashoffset={len * (1 - drawP)}
             />
-            <circle cx={x1} cy={y1} r={8 * drawP} fill="#FFFFFF" stroke={palet.line} strokeWidth={3.5} />
+            <circle cx={x1} cy={y1} r={9 * drawP} fill="#FFFFFF" stroke={palet.line} strokeWidth={4} />
           </svg>
         ) : null}
         <div
@@ -263,18 +263,18 @@ const StageItemView: React.FC<{
           <div
             style={{
               fontFamily: explainerTheme.fontBody,
-              fontWeight: 800,
-              fontSize: item.ukuran ?? 28,
+              fontWeight: 900,
+              fontSize: item.ukuran ?? 34,
               lineHeight: 1.15,
-              letterSpacing: (item.gayaCallout ?? 'label') === 'label' ? 0.8 : 0,
+              letterSpacing: (item.gayaCallout ?? 'label') === 'label' ? 0.6 : -0.2,
               textTransform: (item.gayaCallout ?? 'label') === 'label' ? 'uppercase' : 'none',
               color: fg,
               backgroundColor: bg,
-              border: `2.5px solid ${palet.border}`,
-              padding: '8px 18px',
+              border: `3px solid ${palet.border}`,
+              padding: '10px 20px',
               borderRadius: 999,
               whiteSpace: 'nowrap',
-              boxShadow: '0 6px 14px rgba(0,0,0,0.22)',
+              boxShadow: '0 8px 18px rgba(0,0,0,0.32)',
             }}
           >
             {item.teks}
