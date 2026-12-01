@@ -20,10 +20,11 @@ test('N1: dua kalimat pendek lolos', async () => {
 });
 
 test('N2: kata buku pelajaran jadi peringatan beserta penggantinya', async () => {
-  const {warnings} = await cek('Plastiknya rapuh sehingga serpihannya luruh ke air.');
+  const {warnings} = await cek('Plastiknya rapuh sehingga serpihannya luruh ke air. Maka gelasnya ikut bau.');
   const n2 = kode(warnings, 'N2');
   assert.ok(n2.some((w) => w.includes('sehingga') && w.includes('jadi')), warnings.join(' | '));
   assert.ok(n2.some((w) => w.includes('luruh')), warnings.join(' | '));
+  assert.ok(n2.some((w) => w.includes('"maka"')), warnings.join(' | '));
 });
 
 test('N2: kata santai yang benar tidak ditandai', async () => {
@@ -56,9 +57,52 @@ test('N5: klaim mutlak jadi peringatan', async () => {
   assert.ok(n5.some((w) => w.includes('gak boleh')), warnings.join(' | '));
 });
 
-test('N1-N5 tidak berlaku untuk slug LEGACY', async () => {
-  const {warnings} = await validasiExplainer(naskah('Semua plastik rapuh sehingga luruh di situ, padahal padahal aman.'), 'token-listrik', OPTS);
-  assert.ok(!warnings.some((w) => /\sN[1-5]\s/.test(w)), warnings.join(' | '));
+test('N6: 3 scene berturut-turut diawali penghubung jadi peringatan', async () => {
+  const {warnings} = await cek(
+    'Jadi kabelnya dibentang zigzag.',
+    'Masalahnya, arusnya butuh jalur balik.',
+    'Caranya, rel baja jadi jalur pulang.',
+  );
+  const n6 = kode(warnings, 'N6');
+  assert.equal(n6.length, 1, warnings.join(' | '));
+  assert.ok(n6[0].includes('3 scene berturut-turut'), n6[0]);
+});
+
+test('N6: pembuka penghubung yang sama dipakai 2 kali jadi peringatan', async () => {
+  const {warnings} = await cek(
+    'Jadi kamu pasang tiang beton.',
+    'Di atap kabin ada pegas pengunci.',
+    'Jadi kabin tetap aman melaju.',
+  );
+  const n6 = kode(warnings, 'N6');
+  assert.equal(n6.length, 1, warnings.join(' | '));
+  assert.ok(n6[0].includes('pembuka "jadi"'), n6[0]);
+});
+
+test('N6: penghubung bervariasi dan diselingi kalimat langsung lolos', async () => {
+  const {warnings} = await cek(
+    'Tapi pas penuh penumpang, talinya berat.',
+    'Di atap kabin ada pegas pengunci.',
+    'Makanya dipasang pemberat di ujung tali.',
+    'Pas kabin melaju kencang, kotaknya oleng.',
+    'Jadi dipasang rel baja pengunci arah.',
+  );
+  assert.equal(kode(warnings, 'N6').length, 0, warnings.join(' | '));
+});
+
+test('N1-N6 tidak berlaku untuk slug LEGACY', async () => {
+  const {warnings} = await validasiExplainer(
+    naskah(
+      'Semua plastik rapuh sehingga luruh di situ, padahal padahal aman.',
+      'Jadi kabelnya miring.',
+      'Masalahnya, arus berhenti.',
+      'Caranya, rel disambung.',
+      'Jadi kereta jalan.',
+    ),
+    'token-listrik',
+    OPTS,
+  );
+  assert.ok(!warnings.some((w) => /\sN[1-6]\s/.test(w)), warnings.join(' | '));
 });
 
 test('N1: scene diagram boleh sampai 22 kata', async () => {

@@ -232,10 +232,16 @@ const daftar = [
   ['switch.wav', buatSwitch()],
 ];
 
+const timpa = process.argv.includes('--timpa');
 for (const [nama, samples] of daftar) {
   const file = path.join(outDir, nama);
+  const ada = await fs.access(file).then(() => true, () => false);
+  if (ada && !timpa) {
+    console.log(`  lewat public/sfx/${nama} (sudah ada; pakai --timpa untuk menimpa)`);
+    continue;
+  }
   await tulisWav(file, samples);
   const {size} = await fs.stat(file);
   console.log(`  public/sfx/${nama} (${(samples.length / SR).toFixed(2)} dtk, ${Math.round(size / 1024)} KB)`);
 }
-console.log(`Selesai: ${daftar.length} SFX komedi & fisika tersimpan di public/sfx/.`);
+console.log(`Selesai memeriksa ${daftar.length} SFX komedi & fisika di public/sfx/.`);

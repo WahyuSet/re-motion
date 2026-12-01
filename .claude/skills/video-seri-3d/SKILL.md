@@ -14,7 +14,7 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
    - Utamakan durasi **45–58 detik** (8–10 shot @ 4–6 detik) agar render 3D cepat (~5–8 menit) dan retensi tinggi; naikkan ke 65–110 detik (12–18 shot) hanya jika topik diminta lebih lengkap.
    - Pisahkan tegas scene **Masalah** (`warna: 'merah'`, visual gagal) vs **Analogi Close-Up** (`warna: 'biru'`) vs **Solusi** (`warna: 'biru'`, komponen baru muncul/dipasang) vs **Selesai** (`warna: 'hijau'`).
    - **Anti-Spoiler:** Komponen solusi (menara, tiang pancang, rangka pengaku) **dilarang** sudah tampil atau disebut di narasi sebelum masalahnya selesai diceritakan.
-   - **Narasi Wajib Lolos 3 Filter (`referensi/narasi-seri.md`):** gaya lisan santai (`N1–N5`), filter `/antislop-copywriting`, dan filter `humanizer-indonesia` versi lisan (nol kalke, nol nominalisasi berat, variasi pembuka, nol em-dash).
+   - **Narasi Wajib Lolos 3 Filter (`referensi/narasi-seri.md`):** gaya lisan santai (`N1–N6`), filter `/antislop-copywriting`, dan filter `humanizer-indonesia` versi lisan (nol kalke, nol nominalisasi berat, anti-penghubung formulaik, akurasi fisika & analogi lokal, nol em-dash).
 3. **Kamera 3/4 Diagonal sebagai Default (Anti Side-View 2D):**
    - Dilarang menembak seluruh video dari sudut samping lurus (`-Y`) dengan blok abu-abu/tanah kosong menutupi >20% layar bawah.
    - Pakai variasi sudut antar shot: **3/4 perspektif diagonal** (jalan/objek memanjang menembus layar 9:16), **close-up makro** khusus untuk analogi (penggaris, penampang huruf `I`, sambungan siar muai), dan **cutaway bawah tanah/air hanya saat membahas pondasi/lapisan**.
@@ -38,7 +38,7 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
 
 1. **Riset, Narasi, Peta Aksi & Draf Naskah (Sebelum Coding Blender):**
    - Catat fakta teknis di `src/explainer/data/<slug>.sumber.md`.
-   - Susun narasi (`referensi/narasi-seri.md`): pembuka primitif (`Kalau kamu...`) -> Masalah 1 -> transisi ciri khas `Oke, *sini gue jelasin*.` di awal Shot 3 (close-up maskot 3D / analogi pertama, tanpa scene `beat` kucing 2D) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup CTA terbuka (*"Selamat, kamu udah tahu bikin [X]. Besok mau bikin apa?"*), lalu saring dengan `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`.
+   - Susun narasi (`referensi/narasi-seri.md`): hook *open loop* / eksperimen primitif -> Masalah 1 (dengan sebab fisik singkat) -> transisi ciri khas `Oke, *sini gue jelasin*.` di awal Shot 3 (close-up maskot 3D / analogi lokal pertama, tanpa scene `beat` kucing 2D) -> 3–4 putaran inti (*Coba -> Gagal -> Analogi -> Solusi -> Istilah*) -> penutup jujur & CTA terbuka (*"Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?"* atau *"Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?"*), lalu saring dengan `/antislop-copywriting` + `humanizer-indonesia` + `N1–N6`.
    - Tulis `src/explainer/data/<slug>.rencana.md` berisi daftar 8–10 shot (atau 12–18 untuk versi panjang) @ 4–6 detik dan tabel `## Peta Aksi` per klausa (`| Shot | Klausa Narasi | Aktor | Aksi & Kontak Fisik di 3D | Gerak (@gerak) | Kata Pemicu (di) |`). Pastikan tiap analogi punya shot close-up sendiri dan kata pemicu `di` berada di 40% awal kalimat.
    - Tulis `src/explainer/data/<slug>.ts` (`mode: 'seri'`, `gayaSubtitle: 'aktif'`, `fase`, `callout`, `sfx[]`, `music`, `latarVideo: 'klip/<slug>/scene-NN.mp4'`, `thumbnail.latar: 'latar/<slug>-thumb.png'`), daftarkan di `src/explainer/daftar.ts`, lalu jalankan `npm run narasi -- <slug>` dan `npm run cek:explainer -- <slug> --pra-render` hingga 0 error (hanya peringatan `kata.json` belum ada yang wajar sebelum VO masuk).
    - **CHECKPOINT 1 (WAJIB BERHENTI — Sebelum VO & Sebelum Coding Set Blender):** Tampilkan ringkasan 8–10 shot + `Peta Aksi` + isi `narasi/<slug>/naskah-full.txt` + estimasi durasi ke user. **Berhenti dan tunggu** konfirmasi naskah serta file audio VO dari user (rekaman manusia / TTS luar) — jangan langsung generate `edge-tts`, menulis set Python Blender, atau merender 3D sebelum user menyetujui.
@@ -68,7 +68,7 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
 
 ## Referensi
 
-- `referensi/narasi-seri.md`: panduan narasi seri 3D padat (45–58 dtk), saringan `/antislop-copywriting` + `humanizer-indonesia` (register lisan) + `N1–N5`, dan penempatan kata pemicu `di`.
+- `referensi/narasi-seri.md`: panduan narasi seri 3D padat (45–58 dtk), saringan `/antislop-copywriting` + `humanizer-indonesia` (register lisan) + `N1–N6`, dan penempatan kata pemicu `di`.
 - `referensi/sinematografi.md`: resep kamera 3/4, contoh peta 9 shot default & 16 shot panjang, close-up analogi, cutaway, dan checklist Visual Gate.
 - `referensi/aset-dan-audio.md`: katalog `assets/3d/*.glb`, cara swap aset Kenney/Quaternius/`.blend`, 6 SFX fisika, BGM, dan VO.
 - `referensi/thumbnail-3d.md`: standar thumbnail full-bleed 3D (`"penuh": true` -> `thumbnail.latar`), aturan judul, dan checklist uji 1 detik.

@@ -1,6 +1,6 @@
 # Narasi Seri 3D Padat (`video-seri-3d`)
 
-Narasi seri 3D ditulis seperti menjelaskan langsung ke teman sambil membangun sesuatu bersama (**sudut pandang "kamu"**), dipadatkan agar render cepat dan retensi penonton tinggi, lalu disaring dengan **aturan lisan `video-explainer` (`N1–N5`) + `/antislop-copywriting` + `humanizer-indonesia` (register santai)**.
+Narasi seri 3D ditulis seperti menjelaskan langsung ke teman sambil membangun sesuatu bersama (**sudut pandang "kamu"**), dipadatkan agar render cepat dan retensi penonton tinggi, lalu disaring dengan **aturan lisan `video-explainer` (`N1–N6`) + `/antislop-copywriting` + `humanizer-indonesia` (register santai)**.
 
 ---
 
@@ -17,12 +17,12 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
 
 | Shot | Peran | Gaya Kalimat | Jatah Kata |
 |---|---|---|---|
-| **1 (hook)** | Versi paling primitif | `Kalau kamu [benda paling sederhana], kamu udah punya *[X]*.` | 10–15 kata |
-| **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Tapi pas...`, `Eh,...`) + kegagalan fisik pertama | 11–18 kata |
-| **3 (transisi + analogi/solusi 1)** | **Ciri Khas `@okesini-id`** (`warna: 'biru'`) | Mulai dengan `Oke, *sini gue jelasin*.` tepat saat cut ke close-up maskot 3D / analogi pertama (tanpa layar kosong / meme kucing 2D), lalu langsung ke analogi atau solusi | 13–20 kata |
-| **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar (`Tapi buat...`, `Eh,...`) | 11–18 kata |
-| **5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik (`Jadi...`, `Makanya...`) + nama istilah teknik disebut **di akhir** | 12–18 kata |
-| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup terbuka: `Selamat, kamu udah tahu bikin [X]. Besok mau bikin apa?` | 14–18 kata |
+| **1 (hook)** | Versi paling primitif + *open loop* | Pilih salah satu pola (utamakan 1 atau 2):<br>1. `Bayangin kamu mau bikin [X]. Tinggal [ide sederhana], beres, kan?`<br>2. `Kalau kamu [ide paling primitif], cukup gak buat bikin [X]?`<br>3. `Kalau kamu [ide paling primitif], kamu udah punya [X] versi paling dasar.` | 10–15 kata |
+| **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Tapi pas...`, `Eh,...`) atau langsung kejadian gagal + sebab fisiknya secara singkat (beban berat, daya besar, tekanan) | 11–18 kata |
+| **3 (transisi + analogi/solusi 1)** | **Ciri Khas `@okesini-id`** (`warna: 'biru'`) | Mulai dengan `Oke, *sini gue jelasin*.` tepat saat cut ke close-up maskot 3D / analogi pertama (tanpa layar kosong / meme kucing 2D), lalu langsung ke analogi lokal atau solusi | 13–20 kata |
+| **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar. Jangan selalu dibuka kata sambung; selang-seling langsung ke kejadian (`Pas kabin melaju kencang...`, `Kalau kabelnya lurus...`) | 11–18 kata |
+| **5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik + nama istilah teknik disebut **di akhir**. Selang-seling kalimat langsung ke aksi (`Di atap kabin ada pegas pengunci...`) dengan kata sambung (`Jadi...`, `Makanya...`) | 12–18 kata |
+| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup jujur & terbuka (pilih salah satu):<br>- `Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?`<br>- `Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?` | 14–18 kata |
 
 ---
 
@@ -42,7 +42,7 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
 
 ---
 
-## 3. Filter Wajib: `/antislop-copywriting` + `humanizer-indonesia` + `N1–N5`
+## 3. Filter Wajib: `/antislop-copywriting` + `humanizer-indonesia` + `N1–N6`
 
 Setiap draf narasi wajib lolos tiga saringan berikut (tetap pakai **register lisan santai**, jangan dibuat kaku seperti teks jurnal):
 
@@ -61,13 +61,14 @@ Setiap draf narasi wajib lolos tiga saringan berikut (tetap pakai **register lis
   - *"pada akhirnya"* → *"ujungnya"*
   - *"dirancang untuk"* → *"dibikin biar"*
 - **Kurangi nominalisasi berat:** ganti *penggunaan, pemasangan, penempatan, penerapan* dengan kata kerja aktif (*pakai, pasang, taruh, tancapkan*).
-- **Variasikan pembuka kalimat antar shot:** jangan memulai 3 scene berturut-turut dengan *"Jadi..."* atau *"Kemudian..."*. Variasikan dengan *Tapi pas..., Eh..., Bayangin..., Makanya..., Gimana kalau..., Sekarang...*.
+- **Anti-penghubung formulaik (dicek validator `N6`):** jangan memulai **3 scene berturut-turut** dengan kata penghubung (`tapi`, `jadi`, `makanya`, `maka`, `masalahnya`, `caranya`, `padahal`, `apalagi`, `nah`), dan jangan mengulang pembuka penghubung yang **sama persis** lebih dari 1 kali per video. Selang-seling dengan kalimat yang langsung masuk ke subjek atau kejadian visual (*"Di atap kabin ada pegas pengunci..."*, *"Pas gerbong penuh..."*).
+- **Akurasi fisika & analogi lokal Indonesia:** penyederhanaan tidak boleh mengorbankan kebenaran mekanisme (mis. tulis *"listrik gak bakal ngalir kalau jalurnya buntu, arusnya butuh jalan pulang"*, bukan *"satu kabel gak cukup muter motor"*). Untuk analogi, pakai istilah yang akrab di telinga penonton Indonesia (*bom-bom car*, *jungkat-jungkit*, *penggaris*), bukan terjemahan kaku (*mobil senggol*) dan bukan benda yang mekanismenya berbeda.
 - **Nol em dash (`—`) dan en dash (`–`)** di narasi lisan: pakai titik atau koma agar jeda napas VO & TTS bersih.
 - **Hindari personifikasi benda mati yang aneh:** jangan tulis *"baja mengerti bebannya"* atau *"kabel menginginkan keseimbangan"* — tulis kerja fisiknya (*"baja menahan beban"*, *"kabel menarik menara"*).
 
-### C. Saringan Lisan `video-explainer` (`N1–N5`) & Teknis TTS
+### C. Saringan Lisan `video-explainer` (`N1–N6`) & Teknis TTS
 - **Kamus buku pelajaran → lisan (`N2`):**
-  `sehingga` → `jadi` | `namun` → `tapi` | `apabila` → `kalau` | `dapat` → `bisa` | `memiliki` → `punya` | `sangat` → `banget` | `akan` → `bakal` (atau hapus) | `mengubah` → `bikin` | `merupakan / yaitu` → hapus.
+  `sehingga` → `jadi` | `maka` → `jadi` (atau langsung ke aksi) | `namun` → `tapi` | `apabila` → `kalau` | `dapat` → `bisa` | `memiliki` → `punya` | `sangat` → `banget` | `akan` → `bakal` (atau hapus) | `mengubah` → `bikin` | `merupakan / yaitu` → hapus.
 - **Subjek & objek jelas (`N4`):** hindari rujukan kabur (*di situ, tadi, hal ini, tersebut*).
 - **Hindari klaim mutlak tanpa bukti (`N5`):** cek ulang kata *semua, selalu, pasti, gak pernah*.
 - **Teknis TTS/Whisper:** semua angka ditulis dengan huruf (*dua*, bukan `2`), nol singkatan (*dll., yg, dsb.*), tanda `*bintang*` selalu berpasangan untuk kata yang disorot.

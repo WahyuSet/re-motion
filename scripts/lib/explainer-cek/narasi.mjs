@@ -1,5 +1,5 @@
-// Aturan narasi lisan (N1-N5): naskah dibacakan TTS, jadi harus enak didengar,
-// satu gagasan per kalimat, tanpa gaya buku pelajaran dan tanpa rujukan kabur.
+// Aturan narasi lisan (N1-N6): naskah dibacakan TTS, jadi harus enak didengar,
+// satu gagasan per kalimat, tanpa gaya buku pelajaran, tanpa rujukan kabur, dan tanpa pembuka template.
 
 // Kalimat ±18 kata = ±7,5 detik TTS. Diagram boleh lebih panjang karena berisi daftar potongan berkoma.
 const MAX_KATA_KALIMAT = {default: 18, diagram: 22};
@@ -7,6 +7,7 @@ const MAX_KATA_KALIMAT = {default: 18, diagram: 22};
 /** Kata buku pelajaran -> pengganti lisan. Kunci boleh frasa. */
 export const KATA_BUKU = {
   sehingga: 'jadi',
+  maka: 'jadi, atau langsung ke aksi',
   akan: 'hapus saja, atau "bakal"',
   mengubah: 'bikin / ngubah',
   memiliki: 'punya',
@@ -86,26 +87,90 @@ export const cekNarasiScene = (scene, where, lapor) => {
   }
 };
 
+/** Kata pembuka penghubung formulaik yang terasa seperti template jika beruntun atau diulang. */
+export const PEMBUKA_PENGHUBUNG = new Set([
+  'tapi',
+  'jadi',
+  'makanya',
+  'maka',
+  'masalahnya',
+  'caranya',
+  'padahal',
+  'apalagi',
+  'nah',
+]);
+
+const pembukaScene = (narasi) => {
+  const m = polos(narasi ?? '').trim().match(/^[\p{L}]+/u);
+  return m ? m[0].toLowerCase() : '';
+};
+
 /** Narasi dikelompokkan per segmen: short = 1 segmen (seluruh video), landscape = 1 segmen per bab. */
 const segmenNarasi = (script, profil) => {
   const scenes = script?.scenes ?? [];
-  if (profil?.format !== 'landscape') return [{where: 'video', teks: scenes.map((s) => polos(s.narasi ?? '')).join(' ')}];
+  if (profil?.format !== 'landscape') {
+    return [{
+      where: 'video',
+      teks: scenes.map((s) => polos(s.narasi ?? '')).join(' '),
+      scenes: scenes.map((s, i) => ({no: i + 1, narasi: s.narasi ?? ''})),
+    }];
+  }
   const segmen = [];
-  for (const s of scenes) {
+  for (const [i, s] of scenes.entries()) {
     const judul = typeof s.bab === 'string' ? s.bab.trim() : '';
-    if (judul || !segmen.length) segmen.push({where: judul ? `bab "${judul}"` : 'video', teks: ''});
-    segmen[segmen.length - 1].teks += ` ${polos(s.narasi ?? '')}`;
+    if (judul || !segmen.length) segmen.push({where: judul ? `bab "${judul}"` : 'video', teks: '', scenes: []});
+    const aktif = segmen[segmen.length - 1];
+    aktif.teks += ` ${polos(s.narasi ?? '')}`;
+    aktif.scenes.push({no: i + 1, narasi: s.narasi ?? ''});
   }
   return segmen;
 };
 
 export const cekNarasiVideo = (script, lapor, profil = null) => {
   const perBab = profil?.format === 'landscape';
-  for (const {where, teks} of segmenNarasi(script, profil)) {
+  const lingkup = perBab ? ' dalam satu bab' : '';
+  for (const {where, teks, scenes} of segmenNarasi(script, profil)) {
     for (const frasa of ['padahal', 'banyak yang ngira']) {
       const n = hitung(teks, frasa);
       if (n > 1) {
-        lapor.warn(where, `N3 "${frasa}" dipakai ${n} kali${perBab ? ' dalam satu bab' : ''}.`, `Pakai sekali saja${perBab ? ' per bab' : ''} untuk salah kaprah utama. "Padahal" hanya untuk kebalikan; untuk sebab pakai "masalahnya", untuk kesimpulan pakai "jadi".`);
+        lapor.warn(where, `N3 "${frasa}" dipakai ${n} kali${lingkup}.`, `Pakai sekali saja${perBab ? ' per bab' : ''} untuk salah kaprah utama. "Padahal" hanya untuk kebalikan; untuk sebab pakai "masalahnya", untuk kesimpulan pakai "jadi".`);
+      }
+    }
+
+    // N6: anti-penghubung formulaik di awal scene (beruntun >= 3 atau pembuka sama >= 2).
+    const hitungan = new Map();
+    let beruntun = [];
+    const laporBeruntun = () => {
+      if (beruntun.length >= 3) {
+        const rentang = `scene ${beruntun[0].no}–${beruntun[beruntun.length - 1].no}`;
+        const daftar = beruntun.map((r) => r.kata).join(' → ');
+        lapor.warn(
+          where,
+          `N6 ${beruntun.length} scene berturut-turut (${rentang}) diawali kata penghubung (${daftar}).`,
+          'Langsung masuk ke subjek atau kejadian di salah satu scene biar tidak terasa template.',
+        );
+      }
+      beruntun = [];
+    };
+
+    for (const s of scenes) {
+      const kata = pembukaScene(s.narasi);
+      if (PEMBUKA_PENGHUBUNG.has(kata)) {
+        beruntun.push({no: s.no, kata});
+        hitungan.set(kata, (hitungan.get(kata) ?? 0) + 1);
+      } else {
+        laporBeruntun();
+      }
+    }
+    laporBeruntun();
+
+    for (const [kata, n] of hitungan) {
+      if (n >= 2) {
+        lapor.warn(
+          where,
+          `N6 pembuka "${kata}" dipakai di awal ${n} scene${lingkup}.`,
+          'Variasikan pembuka atau hapus kata sambungnya dan langsung masuk ke visual/kejadian.',
+        );
       }
     }
   }
