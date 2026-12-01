@@ -1,3 +1,4 @@
+import {bikinBendungan} from './data/bikin-bendungan';
 import {bikinJembatan} from './data/bikin-jembatan';
 import {plafonTinggi} from './data/plafon-tinggi';
 import {pesawatTerbang} from './data/pesawat-terbang';
@@ -59,4 +60,5 @@ export const daftarExplainer: {id: string; script: ExplainerScript}[] = [
   {id: 'AspalBerlubang', script: aspalBerlubang},
   {id: 'PesawatTerbang', script: pesawatTerbang},
   {id: 'BikinJembatan', script: bikinJembatan},
+  {id: 'BikinBendungan', script: bikinBendungan},
 ];

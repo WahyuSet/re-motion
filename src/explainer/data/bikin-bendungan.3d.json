@@ -1,0 +1,96 @@
+{
+  "slug": "bikin-bendungan",
+  "klip": [
+    {
+      "scene": 1,
+      "set": "bendungan-nol",
+      "kamera": "sungai-awal",
+      "isi": {"tahap": "tanggul"},
+      "gerak": [
+        {"jenis": "tumpuk-kayu", "di": "numpuk"}
+      ]
+    },
+    {
+      "scene": 2,
+      "set": "bendungan-nol",
+      "kamera": "sungai-dekat",
+      "isi": {"tahap": "tanggul"},
+      "gerak": [
+        {"jenis": "tanggul-jebol", "di": "banjir"}
+      ]
+    },
+    {
+      "scene": 3,
+      "set": "bendungan-nol",
+      "kamera": "analogi-tangki",
+      "isi": {"tahap": "analogi"},
+      "gerak": [
+        {"jenis": "tekanan-tangki", "di": "Liat"}
+      ]
+    },
+    {
+      "scene": 4,
+      "set": "bendungan-nol",
+      "kamera": "lembah-dinding",
+      "isi": {"tahap": "dinding"},
+      "gerak": [
+        {"jenis": "dinding-lebar", "di": "dinding"}
+      ]
+    },
+    {
+      "scene": 5,
+      "set": "bendungan-nol",
+      "kamera": "cutaway-bawah",
+      "isi": {"tahap": "rembes"},
+      "gerak": [
+        {"jenis": "rembes-ambles", "di": "merembes"}
+      ]
+    },
+    {
+      "scene": 6,
+      "set": "bendungan-nol",
+      "kamera": "cutaway-fondasi",
+      "isi": {"tahap": "fondasi"},
+      "gerak": [
+        {"jenis": "tancap-tirai", "di": "tancapkan"}
+      ]
+    },
+    {
+      "scene": 7,
+      "set": "bendungan-nol",
+      "kamera": "hulu-penuh",
+      "isi": {"tahap": "luap"},
+      "gerak": [
+        {"jenis": "luap-banjir", "di": "hujan"}
+      ]
+    },
+    {
+      "scene": 8,
+      "set": "bendungan-nol",
+      "kamera": "pelimpah-dekat",
+      "isi": {"tahap": "pelimpah"},
+      "gerak": [
+        {"jenis": "pintu-buka", "di": "pasang"}
+      ]
+    },
+    {
+      "scene": 9,
+      "set": "bendungan-nol",
+      "kamera": "lembah-hero",
+      "isi": {"tahap": "selesai"},
+      "gerak": [
+        {"jenis": "turbin-listrik", "di": "muter"},
+        {"jenis": "malam-nyala", "di": "listrik"}
+      ]
+    }
+  ],
+  "gambar": [
+    {
+      "nama": "bikin-bendungan-thumb",
+      "set": "bendungan-nol",
+      "kamera": "lembah-hero",
+      "isi": {"tahap": "selesai"},
+      "penuh": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+PANDUAN TTS: bikin-bendungan
+
+Cara pakai:
+- Paste isi naskah-full.txt ke aplikasi TTS dan generate SATU file audio utuh.
+- Setiap paragraf = satu scene bernarasi. Beri JEDA PANJANG (±1,5 detik) di antara paragraf:
+  pakai fitur pause/break di aplikasi TTS, atau baris kosong kalau aplikasinya otomatis memberi jeda.
+  Jeda antar paragraf harus lebih panjang dari jeda antar kalimat, karena di situ audio dipotong per scene.
+- Jangan tambahkan intro/outro atau kalimat lain di luar naskah.
+- Hasilnya kirim ke Claude, atau jalankan: node scripts/potong-narasi.mjs bikin-bendungan <file-audio>
+
+Daftar scene (untuk referensi, JANGAN ikut dibacakan):
+
+[01] (hook) ±4.6 detik
+Kalau kamu numpuk batang kayu di sungai, kamu udah punya bendungan.
+
+[02] (stage) ±4.6 detik
+Tapi pas air banjir datang, tumpukan kayunya langsung jebol keseret arus.
+
+[03] (stage) ±7.9 detik
+Oke, sini gue jelasin. Liat tangki ini, lubang bawah muncrat paling jauh karena tekanan air di dasar paling gede.
+
+[04] (stage) ±6.3 detik
+Makanya dinding beton dibikin lebar di bawah biar beratnya nahan dorongan air. Namanya bendungan gravitasi.
+
+[05] (stage) ±5.8 detik
+Eh, air masih bisa merembes lewat pasir di bawah dinding, bikin fondasi ambles miring.
+
+[06] (stage) ±6.3 detik
+Jadi kamu tancapkan dinding beton menembus pasir sampai batu keras biar rembesan air ketahan rapat.
+
+[07] (stage) ±5.8 detik
+Masalahnya, pas hujan deras tanpa henti, waduk penuh dan air meluap ngehantam kaki dinding.
+
+[08] (stage) ±5.8 detik
+Jadi kamu pasang pintu air di samping buat buang kelebihan air. Namanya saluran pelimpah.
+
+[09] (stage) ±7.9 detik
+Airnya juga muter turbin jadi listrik warga sampai malam. Selamat, kamu udah tahu bikin bendungan. Besok mau bikin apa?
+
+Perkiraan total narasi: ±55 detik (belum termasuk jeda)
