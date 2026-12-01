@@ -13,7 +13,10 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 | `assets/3d/truk.glb` | **`+X`** | Panjang `3.05`, Lebar `1.41`, Tinggi `1.55` | Truk boks kargo stylized (Kenney Car Kit CC0) untuk beban berat jembatan/jalan tol. |
 | `assets/3d/ekskavator.glb` | **`+X`** | Panjang `2.60`, Lebar `1.75`, Tinggi `1.59` | Loader/bulldozer konstruksi untuk topik teknik sipil (jalan tol, bendungan, terowongan, gedung). |
 | `assets/3d/motor.glb` | **`+X`** | Panjang `1.44` (`x = -0.72..+0.72`), Lebar `0.54`, Tinggi `1.50` | Motor harian Indonesia + pengendara; material `bodi` bisa diwarnai lewat `warna_bodi`. |
-| `assets/3d/kapal.glb` | **`+X`** | Panjang `5.50`, Lebar `1.64`, Tinggi `2.88` | Kapal kontainer berhaluan lancip, siap melintas di bawah jembatan tinggi / pelabuhan. |
+| `assets/3d/kapal.glb` | **`+X`** | Panjang `5.50`, Lebar `2.04`, Tinggi `1.76` | Kapal kargo kontainer stylized (Kenney Watercraft CC0), siap melintas di bawah jembatan tinggi / pelabuhan. |
+| `assets/3d/kapal-pesiar.glb` | **`+X`** | Panjang `7.20`, Lebar `1.61`, Tinggi `3.02` | Kapal pesiar 4 cerobong stylized (ala Titanic) untuk topik daya apung kapal baja / maritim. |
+| `assets/3d/perahu.glb` | **`+X`** | Panjang `2.40`, Lebar `1.27`, Tinggi `1.07` | Speedboat kecil stylized untuk sungai, danau, dan dermaga. |
+| `assets/3d/kapal-layar.glb` | **`+X`** | Panjang `2.60`, Lebar `1.23`, Tinggi `3.27` | Kapal layar stylized untuk topik angin, layar, dan laut. |
 | `assets/3d/pesawat.glb` | **`+X`** | Pesawat komersial stylized | Untuk topik bandara, landasan, dan aerodinamika. |
 | `assets/3d/rumah.glb` | **`-Y`** | Lebar `3.10`, Dalam `1.93`, Tinggi `1.93` | Rumah hunian stylized berjendela (Kenney Suburban CC0). |
 | `assets/3d/kafe.glb` | **`-Y`** | Lebar `1.81`, Dalam `1.85`, Tinggi `3.00` | Ruko/kafe kota bertingkat berpintu depan (`-Y`), siap ditempeli `papan_merek(..., tiang=False)`. |
