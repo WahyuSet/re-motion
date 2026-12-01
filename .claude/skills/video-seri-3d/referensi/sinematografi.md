@@ -7,7 +7,9 @@
 | **3/4 Diagonal Establishing** | Menampilkan skala, kedalaman jalan/sungai, dan kendaraan melaju | Miring 28–45° dari sumbu objek (`dari: [-11, -13, 6.5]`), jalan memanjang diagonal menembus layar vertikal | Parit bambu, jembatan kabel Suramadu, stadion penuh |
 | **Macro / Close-Up Analogi** | Menjelaskan prinsip fisika dalam 1 detik tanpa perlu tebak-tebakan | Dekat subjek (`lensa: 40–50mm`), subjek mengisi 50–70% tengah frame | Maskot tekuk penggaris tidur vs berdiri; penampang ujung balok huruf `I`; celah bergigi siar muai |
 | **3/4 Dive Cutaway** | Memperlihatkan lapisan bawah tanah/air **hanya** saat membahas pondasi/drainase | Mulai permukaan, `lihat_ke` menukik ke bawah air/tanah | Pilar ambles di lumpur -> tiang pancang menembus tanah keras; pipa drainase bawah rumput |
-| **Hero Finale / Malam** | Klimaks visual sebelum penutup CTA | Orbit lambat 3/4, transisi langit malam + `lampu_sorot()` menara/stadion | Jembatan kabel menyala di malam hari |
+| **Hero Finale / Payoff** | Klimaks visual + kesimpulan mekanisme sebelum CTA | Pilih sesuai topik:<br>- **Orbit / Pull-Back Siang–Sore *(default)*:** kamera mundur memperlihatkan seluruh sistem bekerja mulus.<br>- **Recap Cutaway:** memperlihatkan semua komponen solusi bekerja serempak.<br>- **Sore / Malam *(opsional)*:** hanya jika topiknya memang berkaitan dengan penerangan/malam. | Mobil melaju lancar & kapal lewat di bawah menara; KRL melaju mulus masuk peron; lift naik-turun halus |
+
+> **Aturan Narasi Memimpin Visual:** visual penutup selalu mengikuti kalimat kesimpulan narasi. **Dilarang** menyelipkan frasa *"sampai malam"* di akhir narasi hanya demi memicu gerak `malam-nyala` atau SFX `switch` di Blender.
 
 ## 2. Aturan Anti-Area Mati di Layar Vertikal 9:16
 
@@ -19,7 +21,7 @@
 
 ### A. Mode Padat Default: 9 Shot (~50 Detik, 3 Putaran Inti)
 
-1. `01` (5 dtk) — **Hook** (`3/4 parit`): *"Kalau kamu taruh dua batang bambu di atas parit..."* — maskot menaruh bambu + rumah kampung.
+1. `01` (5 dtk) — **Hook** (`3/4 parit`): *"Bayangin kamu mau bikin jembatan. Tinggal taruh dua batang bambu di parit, beres, kan?"* — maskot menaruh bambu + rumah kampung.
 2. `02` (5 dtk) — **Masalah 1** (`3/4 dekat parit`, `warna: 'merah'`): motor lewat, bambu patah dua, motor nyemplung + cipratan (`crack`, `splash`).
 3. `03` (6 dtk) — **Transisi + Analogi 1** (`close-up penggaris`, `warna: 'biru'`): dibuka tepat dengan `Oke, *sini gue jelasin*.` saat cut ke close-up maskot menekuk penggaris tidur vs berdiri (`switch`).
 4. `04` (5 dtk) — **Solusi 1** (`close-up profil I`, `warna: 'biru'`): balok baja melebar atas-bawah jadi huruf `I` (*gelagar*, `clank`).
@@ -27,7 +29,7 @@
 6. `06` (6 dtk) — **Solusi 2** (`3/4 cutaway lumpur`, `warna: 'biru'`): tiang pancang menembus lumpur sampai tanah keras, pilar tegak lagi (`clank`).
 7. `07` (6 dtk) — **Masalah 3** (`3/4 selat + kapal`, `warna: 'merah'`): kapal kontainer besar terhalang pilar tengah (`rumble`).
 8. `08` (6 dtk) — **Solusi 3** (`3/4 selat kabel`, `warna: 'biru'`): pilar hilang, dua menara tinggi + kabel miring seimbang menahan dek, kapal melaju mulus (`clank`).
-9. `09` (5 dtk) — **Selesai & CTA** (`hero malam`, `warna: 'hijau'`): transisi malam + lampu sorot menara menyala (`switch`) + *"Selamat, kamu udah tahu bikin jembatan. Besok mau bikin apa?"*.
+9. `09` (5 dtk) — **Payoff, Kesimpulan & CTA** (`hero payoff 3/4`, `warna: 'hijau'`): kamera orbit/pull-back siang–sore memperlihatkan mobil melaju lancar di dek dan kapal lewat di bawah menara (`ding`) + kesimpulan singkat + *"Selamat, sekarang kamu paham cara kerja jembatan. Besok mau bikin apa?"*.
 
 ### B. Mode Panjang Opsional: 16 Shot (~90 Detik)
 
@@ -46,7 +48,7 @@
 13. `13` (5 dtk) — **Masalah** (`close-up siar muai`): siang terik, baja memuai, ujung retak (`crack`).
 14. `14` (5 dtk) — **Solusi** (`close-up siar muai`): celah bergigi merenggang-merapat + bantalan karet (`clank`).
 15. `15` (6 dtk) — **Masalah -> Solusi** (`3/4 angin`): angin kencang memuntir dek + maskot oleng (`wind`) -> rangka pengaku segitiga mengunci (`clank`).
-16. `16` (6 dtk) — **Selesai** (`hero malam`): transisi malam + lampu sorot menara menyala (`switch`) + CTA terbuka.
+16. `16` (6 dtk) — **Payoff & Kesimpulan** (`hero payoff 3/4`): kamera pull-back/orbit memperlihatkan jembatan kokoh dilalui mobil dan kapal (`ding`) + kesimpulan singkat + CTA terbuka.
 
 ## 4. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
 

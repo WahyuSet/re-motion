@@ -47,7 +47,7 @@ Pasang langsung di level scene lewat `scene.sfx: [{name, di, delay?, volume?}]` 
 | `wind` | Hembusan angin kencang memuntir jembatan atau menerbangkan atap |
 | `clank` | Pemasangan balok baja I, tiang pancang, kabel, atau rangka pengaku |
 | `rumble` | Pilar ambles di lumpur, tribun ambles, gempa/beban berat |
-| `switch` | Lampu sorot malam menara/stadion menyala |
+| `switch` | Klik saklar mekanis, aliran listrik/sistem aktif, pengunci terpasang, atau lampu menyala |
 
 ### BGM & Auto-Ducking
 - Pasang `music: 'music/seri/<nama>.mp3'` dan `musicVolume: 0.14` di tingkat `ExplainerScript`.

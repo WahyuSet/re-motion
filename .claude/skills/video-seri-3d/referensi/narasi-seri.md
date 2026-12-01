@@ -17,12 +17,19 @@ Agar waktu render 3D tetap ringan (±10–15 menit per episode) sekaligus memaks
 
 | Shot | Peran | Gaya Kalimat | Jatah Kata |
 |---|---|---|---|
-| **1 (hook)** | Versi paling primitif + *open loop* | Pilih salah satu pola (utamakan 1 atau 2):<br>1. `Bayangin kamu mau bikin [X]. Tinggal [ide sederhana], beres, kan?`<br>2. `Kalau kamu [ide paling primitif], cukup gak buat bikin [X]?`<br>3. `Kalau kamu [ide paling primitif], kamu udah punya [X] versi paling dasar.` | 10–15 kata |
+| **1 (hook)** | Versi paling primitif + *open loop* | Pilih salah satu pola (utamakan 1 atau 2):<br>1. `Bayangin kamu mau bikin [X]. Tinggal [ide sederhana], beres, kan?`<br>2. `Kalau kamu [ide paling primitif], cukup gak buat bikin [X]?`<br>3. `Kalau kamu [ide paling primitif], kamu udah punya [X] versi paling dasar.` | 8–14 kata (maks. 14, `H1`) |
 | **2 (masalah 1)** | **Masalah Pertama** (`warna: 'merah'`) | Reaksi natural (`Tapi pas...`, `Eh,...`) atau langsung kejadian gagal + sebab fisiknya secara singkat (beban berat, daya besar, tekanan) | 11–18 kata |
 | **3 (transisi + analogi/solusi 1)** | **Ciri Khas `@okesini-id`** (`warna: 'biru'`) | Mulai dengan `Oke, *sini gue jelasin*.` tepat saat cut ke close-up maskot 3D / analogi pertama (tanpa layar kosong / meme kucing 2D), lalu langsung ke analogi lokal atau solusi | 13–20 kata |
 | **4, 6...** | **Masalah Lanjutan** (`warna: 'merah'`) | Kegagalan skala lebih besar. Jangan selalu dibuka kata sambung; selang-seling langsung ke kejadian (`Pas kabin melaju kencang...`, `Kalau kabelnya lurus...`) | 11–18 kata |
 | **5, 7...** | **Solusi** (`warna: 'biru'`) | Solusi fisik + nama istilah teknik disebut **di akhir**. Selang-seling kalimat langsung ke aksi (`Di atap kabin ada pegas pengunci...`) dengan kata sambung (`Jadi...`, `Makanya...`) | 12–18 kata |
-| **Terakhir** | **Selesai & CTA** (`warna: 'hijau'`) | Hasil kokoh + penutup jujur & terbuka (pilih salah satu):<br>- `Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?`<br>- `Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?` | 14–18 kata |
+| **Terakhir** | **Payoff, Kesimpulan & CTA** (`warna: 'hijau'`) | 1 kalimat kesimpulan/hasil kerja sistem yang utuh (tanpa memaksa *"sampai malam"*) + penutup jujur & terbuka:<br>- `Selamat, sekarang kamu paham cara kerja [X]. Besok mau bikin apa?`<br>- `Selamat, [X] versimu udah jalan. Besok mau bikin apa lagi?` | 14–18 kata |
+
+### Alur Mengalir (Anti Gaya Slide Terpotong)
+
+1. **Tulis 1 cerita utuh dulu, baru pecah ke 8–10 shot:** jangan mengisi tabel shot baris per baris seperti membuat 9 *caption* terpisah. Tulis dulu seluruh narasi sebagai 1 paragraf lisan, baca keras-keras tanpa visual sampai terasa mengalir seperti teman bercerita, baru bagi mengikuti pergantian adegan 3D.
+2. **Mainkan ritme panjang-pendek (*cadence*):** jangan semua shot berisi satu kalimat datar 14–16 kata. Padukan kalimat aksi/penjelasan (10–16 kata) dengan kalimat pendek 2–6 kata sebagai jeda napas atau penekanan (*"Beres, kan?"*, *"Sayangnya, enggak."*, *"Langsung tekor."*, *"Ini namanya pantograf."*).
+3. **Sambung antar shot lewat sebab-akibat, bukan label penghubung:** biarkan akibat di ujung shot sebelumnya langsung dijawab atau ditanggapi shot berikutnya, alih-alih memulai tiap shot dengan label `Makanya,`, `Jadi,`, `Masalahnya,`, `Caranya,`.
+4. **Penutup lahir dari kesimpulan mekanisme, bukan paksaan visual:** rangkum cara kerja utuh yang baru dirakit lalu masuk natural ke CTA. **Dilarang** menyelipkan kata *"sampai malam"* hanya demi memicu efek lampu malam di 3D.
 
 ---
 
@@ -81,4 +88,5 @@ Setiap draf narasi wajib lolos tiga saringan berikut (tetap pakai **register lis
 | Versi Kaku / Kepanjangan | Masalah | Versi Padat (Lolos 3 Filter) |
 |---|---|---|
 | Apabila sepeda motor melintas, bambu tersebut akan melengkung sehingga patah di bagian tengah dan mengubah perjalanan menjadi berbahaya. | 21 kata, buku pelajaran (*apabila, tersebut, akan, sehingga, mengubah*), lambat | Tapi pas *motor* lewat, bambunya melengkung, *patah* di tengah, lalu *nyemplung* ke parit. |
-| Ini bukan sekadar potongan baja biasa, melainkan solusi mutakhir berbentuk huruf I yang memainkan peran penting dalam menahan beban. | Paralelisme negatif, kosakata AI (*mutakhir*), kalke (*memainkan peran penting*) | Makanya baja dibentuk *huruf* I biar makin kaku menahan beban. Namanya *gelagar*. |
+| Ini bukan sekadar potongan baja biasa, melainkan solusi mutakhir berbentuk huruf I yang memainkan peran penting dalam menahan beban. | Paralelisme negatif, kosakata AI (*mutakhir*), kalke (*memainkan peran penting*) | Baja dibentuk *huruf* I biar kaku menahan beban berat. Namanya *gelagar*. |
+| *Shot 6:* Jadi kabel listriknya dibentang zigzag. *Shot 7:* Masalahnya, satu kabel gak cukup muter motor. *Shot 8:* Caranya, rel baja jadi jalur balik. *Shot 9:* Sekarang KRL melaju sampai malam. | Kaku seperti 4 slide terpisah, 3 penghubung beruntun (`N6`), fisika kurang tepat, penutup *"sampai malam"* maksa | *Shot 6:* Biar awet, kabelnya dibentang *zigzag* supaya gesekannya rata kiri-kanan. *Shot 7:* Cuma, listrik gak bakal ngalir kalau jalurnya buntu. Arusnya butuh jalan *pulang*. *Shot 8:* Lewat roda dan *rel* baja, arus mengalir balik ke *gardu* traksi. *Shot 9:* Sirkuit nyambung penuh, KRL pun melaju *halus*. Selamat, sekarang kamu paham cara kerja KRL. Besok mau bikin apa? |
