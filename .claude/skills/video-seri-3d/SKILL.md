@@ -25,8 +25,8 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
    - Saat benda patah, belah benar-benar menjadi 2 segmen (+ cipratan air jika jatuh ke air); kendaraan di jembatan harus melaju, bukan parkir diam.
 6. **Audio Fisika & Pacing:**
    - Pasang `scene.sfx[]` (`crack`, `splash`, `wind`, `clank`, `rumble`, `switch`) tepat di kata pemicu aksi 3D, plus `music` BGM upbeat (`musicVolume: 0.14`, auto-ducking aktif otomatis).
-7. **Thumbnail Full-Bleed 3D (Anti Kotak Hitam):**
-   - Wajib pakai still 3D full-bleed (`"penuh": true` di `gambar` pada `<slug>.3d.json` -> `public/latar/<nama>.png` -> `thumbnail.latar` tanpa `src` kotak), sudut 3/4 hero, ruang langit atas 0%–28% bebas untuk judul (`referensi/thumbnail-3d.md`).
+7. **Thumbnail Full-Bleed Gaya 3D Blender Cerah (`gaya: 'cerah'`):**
+   - Utamakan ilustrasi AI 9:16 bergaya **3D Blender stylized full-bleed** (langit biru cerah di 36% atas, tanpa teks/panah/kubus melayang -> simpan ke `public/latar/<slug>-thumb.png`), lalu pasang `thumbnail: {baris1, baris2, latar, gaya: 'cerah', panah}` di `<slug>.ts` (fallback: still Blender `"penuh": true` di `<slug>.3d.json`). Lihat template prompt & checklist di `referensi/thumbnail-3d.md`.
 8. **Keselarasan Aktor–Verba & Kejujuran Narasi (Anti Dekorasi Pasif):**
    - Setiap kata kerja aksi fisik di narasi (*mendorong, menarik, menumpuk, menekuk, mengangkat*) **wajib** diperagakan oleh aktornya (`impor_maskot()` + `maskot_dorong`/`maskot_tarik`/`maskot_tunjuk`/`maskot_pegang_benda`, dll.) dengan **arah hadap yang benar dan kontak fisik ke objek**, bukan maskot berdiri diam di pinggir jalan sementara benda bergerak sendiri.
    - **Aturan Kejujuran Narasi:** Jika suatu aksi fisik terlalu rumit dibuat animasi kontaknya di Blender, ubah kalimat narasinya agar jujur menggambarkan apa yang benar-benar tampil di layar.
@@ -50,7 +50,7 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
    - Wajib pastikan metode `whisper` berhasil dan `public/audio/<slug>/kata.json` terbentuk (metode fallback `jeda` menghapus `kata.json` sehingga tidak cukup untuk `cek:3d`).
 3. **Siapkan Aset, Set Blender & Rencana `<slug>.3d.json`:**
    - Cek `assets/3d/` (`referensi/aset-dan-audio.md`) dan `referensi/katalog.md`. Jika butuh set/shot baru, buat file Python di `scripts/blender/set/`, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"` dan `dependensi` lengkap (termasuk `"aset/maskot.py"` bila memakai rig maskot), lalu jalankan `npm run 3d:katalog`.
-   - Tulis `src/explainer/data/<slug>.3d.json` (seluruh klip + 1 entri `gambar` dengan `"penuh": true` untuk thumbnail), lalu jalankan `npm run cek:3d -- <slug>` hingga **0 error, 0 peringatan**.
+   - Tulis `src/explainer/data/<slug>.3d.json` (seluruh klip; tambahkan 1 entri `gambar` dengan `"penuh": true` hanya jika memakai fallback still Blender untuk thumbnail — jika memakai thumbnail AI gaya 3D Blender di `public/latar/<slug>-thumb.png`, `gambar` boleh kosong), lalu jalankan `npm run cek:3d -- <slug>` hingga **0 error, 0 peringatan**.
 4. **Visual Gate Klip + Thumbnail (Wajib Cek Mata):**
    - Jalankan `npm run 3d:uji -- <slug>` (berjalan dalam 1 sesi batch Blender cepat untuk semua klip + pratinjau thumbnail).
    - Buka semua lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` **dan** pratinjau thumbnail `out/3d/<slug>/<nama>-uji.png` — pastikan komposisi 3/4 mengisi frame, tidak ada objek terpotong tepi layar, tidak ada spoiler solusi, tidak ada kamera menabrak tebing/dinding, ruang langit atas thumbnail 0%–28% bebas judul, serta **lolos uji aktor–verba & kontak fisik** (inspeksi langsung PNG di `out/3d/<slug>/scene-NN/` bila detail kontak atau batas tebing kurang terlihat di sel `216px` `frame_step=15`).
@@ -74,4 +74,4 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
 - `referensi/narasi-seri.md`: panduan narasi seri 3D padat (45–58 dtk), saringan `/antislop-copywriting` + `humanizer-indonesia` (register lisan) + `N1–N6`, dan penempatan kata pemicu `di`.
 - `referensi/sinematografi.md`: resep kamera 3/4, contoh peta 9 shot default & 16 shot panjang, close-up analogi, cutaway, dan checklist Visual Gate.
 - `referensi/aset-dan-audio.md`: katalog `assets/3d/*.glb`, cara swap aset Kenney/Quaternius/`.blend`, 6 SFX fisika, BGM, dan VO.
-- `referensi/thumbnail-3d.md`: standar thumbnail full-bleed 3D (`"penuh": true` -> `thumbnail.latar`), aturan judul, dan checklist uji 1 detik.
+- `referensi/thumbnail-3d.md`: standar thumbnail full-bleed gaya 3D Blender cerah (`gaya: 'cerah'` + `panah` + template prompt AI, atau fallback still Blender `"penuh": true`), aturan judul pertanyaan kontras, dan checklist uji 1 detik.

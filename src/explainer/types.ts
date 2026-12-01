@@ -231,12 +231,27 @@ export type DiagramScene = DiagramPotonganScene | DiagramBataScene;
 
 export type ExplainerScene = HookScene | BeatScene | StageScene | DiagramScene;
 
+export type ExplainerThumbArrow = {
+  /** Titik awal panah dalam persen kanvas (0..100). */
+  dariX: number;
+  dariY: number;
+  /** Titik ujung panah menunjuk misteri dalam persen kanvas (0..100). */
+  keX: number;
+  keY: number;
+  /** Warna panah (default '#EA580C' oranye-merah ber-outline putih). */
+  warna?: string;
+};
+
 export type ExplainerThumbData = {
   baris1: string;
   baris2?: string;
   src?: string;
   latar?: string;
   stabilo?: string;
+  /** 'gelap' (default, scrim gelap + outline putih) atau 'cerah' (langit cerah 3D full-bleed, teks hitam + pill kuning berbingkai). */
+  gaya?: 'gelap' | 'cerah';
+  /** Panah lengkung penunjuk titik misteri di thumbnail. */
+  panah?: ExplainerThumbArrow;
   items?: StageItem[];
 };
 

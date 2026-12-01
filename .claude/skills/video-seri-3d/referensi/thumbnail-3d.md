@@ -1,15 +1,46 @@
 # Panduan Thumbnail Khusus Video Seri 3D (`video-seri-3d`)
 
-Thumbnail untuk video 3D berbeda dengan video cutout 2D biasa: karena seluruh dunia dibangun di Blender, **jangan** menempelkan potongan adegan persegi di atas latar hitam polos. Pakai **Mode Full-Bleed 3D (`"penuh": true`)** sebagai standar utama.
+Thumbnail seri 3D `@okesini-id` memakai **Gaya 3D Blender Full-Bleed Cerah (`gaya: 'cerah'`)**: visual penuh tepi-ke-tepi bergaya *chunky beveled low-poly* yang menyatu dengan dunia 3D video (bukan kotak cutout di atas layar hitam, dan **bukan** kubus diorama melayang di latar krem ala kompetitor).
 
 ---
 
-## 1. Standar Utama: Thumbnail Full-Bleed 3D (`thumbnail.latar`)
+## 1. Standar Utama: Ilustrasi AI Bergaya 3D Blender Full-Bleed (`thumbnail.latar` + `gaya: 'cerah'`)
 
-Gunakan 1 still render 1080×1920 penuh dengan langit, lingkungan, air reflektif, dan pencahayaan `lookdev: "stylized"` (`AgX` + 3-point lighting), lalu timpa judul besar `baris1` + stabilo kuning `baris2` dari `ExplainerThumb.tsx`.
+Untuk thumbnail diam di feed Shorts, ilustrasi AI bergaya **3D Blender stylized** menghasilkan detail & daya klik jauh lebih tinggi dibanding 1 frame still mentah, sekaligus tetap 100% selaras dengan visual video 3D Blender kita.
 
-### Cara Pasang di `<slug>.3d.json`
-Tambahkan entri di array `gambar` dengan `"penuh": true` dan pilih **kamera hero 3/4 diagonal** (bukan kamera `prop`):
+### Template Prompt Baku (Tanpa Teks, Tanpa Panah, Tanpa Kubus Melayang)
+Generate gambar 9:16 lewat `image-generator` (atau Google Flow `generate-props --utuh`) lalu simpan sebagai **`public/latar/<slug>-thumb.png`** (atau `.jpg`):
+
+```text
+Full-bleed 9:16 vertical stylized 3D Blender render (chunky beveled low-poly / Kenney toy-like miniature aesthetic, soft matte-satin materials, bright warm studio sunlight, clean soft ambient occlusion, NO hyper-realistic dirt/grime, NO floating isometric cube or cream museum backdrop).
+Top 36% of the frame: completely clean airy bright soft sky-blue to pale white-blue gradient sky with huge empty negative space for a headline (only 1-2 tiny low-poly clouds pushed far to the edges).
+Middle-to-bottom 64%: edge-to-edge cross-section / hero cutaway showing [SUBJEK + RAHASIA MEKANISME SECARA KONKRET, contoh: a chunky yellow-and-white pipelaying barge on a turquoise ocean surface lowering a dark-gray steel pipe in a gentle diagonal curve down to a yellow underwater trencher on layered golden-sand, terracotta, and slate-rock seabed].
+STRICT NEGATIVE: NO text, NO letters, NO numbers, NO arrows, NO UI, NO watermark, NO floating pedestal cube, NO borders.
+```
+
+> **Catatan akurasi prompt:** hindari frasa literal seperti *"S-curve"* yang sering digambar AI terlalu meliuk; tulis *"gentle diagonal curve sloping smoothly downward"* atau deskripsikan bentuk fisiknya secara konkret.
+
+### Cara Pasang di `src/explainer/data/<slug>.ts`
+Pasang `gaya: 'cerah'`, `latar`, judul **pertanyaan kontras** (lebih klikabel daripada *"Bikin X dari Nol"*), dan opsional **`panah`** lengkung oranye-merah untuk menunjuk tepat ke titik misterinya:
+
+```ts
+thumbnail: {
+  baris1: 'Pipa gas di laut,',
+  baris2: 'gimana pasangnya?',
+  latar: 'latar/pasang-pipa-gas-thumb.png',
+  gaya: 'cerah',
+  panah: {dariX: 30, dariY: 57, keX: 54, keY: 62},
+},
+```
+
+- Teks `baris1` (hitam pekat), pill `baris2` (stabilo kuning `#F5C518` berbingkai hitam khas `@okesini-id`), panah lengkung ber-outline putih, dan watermark `@okesini-id` bawah dirender 100% tajam dan bebas typo oleh `ExplainerThumb.tsx`.
+- Render thumbnail & paket upload lewat `npm run paket -- <slug>` (`out/explainer/<slug>/thumbnail.jpg` dan `thumbnail-kecil.jpg`).
+
+---
+
+## 2. Alternatif Fallback: Still Render Langsung dari Blender (`"penuh": true`)
+
+Jika sedang tidak memakai AI image generator (atau ingin 100% dari set Blender), tambahkan 1 entri `gambar` di `<slug>.3d.json` dengan `"penuh": true` dan kamera hero 3/4 diagonal:
 
 ```json
 "gambar": [
@@ -23,41 +54,20 @@ Tambahkan entri di array `gambar` dengan `"penuh": true` dan pilih **kamera hero
 ]
 ```
 
-- Saat `npm run 3d:render -- <slug>` dijalankan, engine otomatis merender 1 frame penuh (`transparan: false`, lingkungan aktif, tanpa crop) ke **`public/latar/<nama>.png`**.
-- Kamu juga boleh menambah `"suasana": "malam"` atau `"sore"` jika ingin kontras dramatis.
-
-### Cara Pasang di `src/explainer/data/<slug>.ts`
-Pasang ke `thumbnail.latar` dan **kosongkan `thumbnail.src`** (supaya tidak ada kotak tempelan menumpuk di tengah):
-
-```ts
-thumbnail: {
-  baris1: 'BIKIN JEMBATAN',
-  baris2: 'DARI NOL!',
-  latar: 'latar/bikin-jembatan-thumb.png',
-},
-```
-
-Lalu render thumbnail dengan:
-```bash
-npx remotion still <CompositionId>Thumb out/<slug>-thumb.png
-```
-
----
-
-## 2. Kapan Memakai Mode Cutout Transparan (`"penuh"` tidak diisi)?
-
-Pakai mode transparan (`public/props/<nama>.png` -> `thumbnail.src`) **hanya** jika objek 3D benar-benar berdiri tunggal tanpa tanah/air luas (misalnya 1 unit jendela, 1 mesin, atau 1 model diorama yang terpotong rapi). Jika kamera `prop` tetap memperlihatkan bidang tanah/air sampai pinggir layar, hasilnya akan menjadi kotak persegi panjang di atas latar hitam — **dilarang**, ganti ke `"penuh": true`.
+- Saat `npm run 3d:render -- <slug>` dijalankan, engine otomatis merender 1 frame 1080×1920 ke **`public/latar/<nama>.png`**.
+- Tetap pasang ke `thumbnail.latar` (kosongkan `thumbnail.src`). Pakai `gaya: 'cerah'` jika langit atasnya terang, atau biarkan default (`'gelap'`) jika latar atasnya gelap/bawah laut pekat.
 
 ---
 
 ## 3. Checklist Komposisi & Uji 1 Detik (Wajib Cek Mata)
 
-Setelah merender `out/<slug>-thumb.png`, buka gambarnya dan pastikan semua 5 poin lolos:
+Setelah menghasilkan `out/explainer/<slug>/thumbnail.jpg` & `thumbnail-kecil.jpg`, buka keduanya dan pastikan 6 poin ini lolos:
 
-1. **Ruang Langit Atas Aman (0%–28% vertikal):** Subjek 3D utama (menara jembatan, atap stadion, puncak gedung) **tidak tertabrak** oleh `baris1` dan kotak kuning `baris2`. Puncak subjek idealnya mulai di 30%–35% dari atas.
-2. **Sudut 3/4 Diagonal & Skala Nyata:** Tampilkan wujud puncak/hasil akhir yang paling megah (atau momen kegagalan paling dramatis) dari sudut 3/4 dengan pembanding skala nyata (mobil, kapal, maskot, rumah).
-3. **Uji 1 Detik Tanpa Teks:** Tutup judulnya — dalam 1 detik penonton langsung tahu ini video tentang objek apa (jembatan, stadion, rel kereta, bendungan).
-4. **Judul Singkat & Kontras:**
-   - `baris1`: ≤ 18 karakter (subjek inti, mis. `BIKIN JEMBATAN`, `BIKIN STADION`, `RAHASIA JEMBATAN`).
-   - `baris2`: 2–4 kata pemantik penasaran di stabilo kuning (mis. `DARI NOL!`, `KOK BISA KUAT?`, `ANTI AMBLES?`).
-5. **Bebas Area Hitam Kosong:** Seluruh bidang 1080×1920 terisi visual 3D penuh dari tepi ke tepi (`edge-to-edge`), tanpa bingkai kotak di tengah layar gelap.
+1. **Ruang Langit Atas Bersih (0%–35% vertikal):** Subjek utama tidak tertabrak `baris1` dan pill kuning `baris2`.
+2. **Nyatu Gaya 3D Blender & Bebas Kubus Kompetitor:** Visual bergaya *chunky beveled low-poly* penuh tepi-ke-tepi (`edge-to-edge`), bukan kubus diorama melayang di latar krem dan bukan kotak di atas latar hitam.
+3. **Uji 1 Detik Tanpa Teks:** Tutup judulnya — dalam 1 detik penonton langsung menangkap subjek & misteri visualnya.
+4. **Rumus Judul Pertanyaan Kontras:**
+   - `baris1`: ≤ 18 karakter, subjek konkret + koma (mis. `Pipa gas di laut,`, `Kapal selam,`, `Jembatan gantung,`).
+   - `baris2`: 2–4 kata pertanyaan pancingan di pill kuning (mis. `gimana pasangnya?`, `oksigen dari mana?`, `kok gak ambles?`).
+5. **Panah Tepat Sasaran (jika dipakai):** Ujung panah menunjuk tepat ke titik misteri/mekanisme utama, tidak menutup wajah maskot atau teks.
+6. **Terbaca di `thumbnail-kecil.jpg` (180×320):** Judul dan objek tetap jelas di ukuran kecil seperti di grid channel HP.
