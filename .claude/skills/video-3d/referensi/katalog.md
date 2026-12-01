@@ -187,3 +187,46 @@ Syarat kalau dipakai di scene 1: `tahap`: `bambu`
 | `angin-puntir` | 1.5 | angin samping memuntir lantai jembatan dan maskot oleng | - | `tahap`: `pengaku` | ya |
 | `pasang-rangka` | 1 | rangka pengaku segitiga muncul di bawah lantai jalan | - | `tahap`: `pengaku` | tidak |
 | `malam-nyala` | 1.5 | suasana berubah menjadi malam dan lampu sorot menara menyala | - | `tahap`: `pengaku` / `selesai` | tidak |
+
+## bendungan-nol
+
+Cocok untuk: seri progresif stylized bikin bendungan dari nol: 3/4 tanggul sungai, analogi tangki tekanan air, dinding miring gravitasi, cutaway rembesan & tirai kedap, luapan, saluran pelimpah, PLTA malam.
+
+Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`).
+
+Syarat kalau dipakai di scene 1: `tahap`: `tanggul`
+
+### Isi
+
+| Kunci | Pilihan | Bawaan |
+|---|---|---|
+| `tahap` | `tanggul`, `analogi`, `dinding`, `rembes`, `fondasi`, `luap`, `pelimpah`, `selesai` | `tanggul` |
+
+### Kamera
+
+| Nama | Boleh di scene 1 | Area subjek (kiri, atas, kanan, bawah, persen layar) |
+|---|---|---|
+| `sungai-awal` | ya | 10, 28, 86, 68 |
+| `sungai-dekat` | tidak | 12, 26, 84, 68 |
+| `analogi-tangki` | tidak | 12, 26, 84, 70 |
+| `lembah-dinding` | tidak | 10, 26, 86, 70 |
+| `cutaway-bawah` | tidak | 10, 26, 86, 70 |
+| `cutaway-fondasi` | tidak | 10, 26, 86, 70 |
+| `hulu-penuh` | tidak | 10, 26, 86, 70 |
+| `pelimpah-dekat` | tidak | 10, 26, 86, 70 |
+| `lembah-hero` | tidak | 8, 28, 86, 70 |
+
+### Gerak
+
+| Nama | Detik | Arti | Butuh | Syarat isi | Terus sampai akhir |
+|---|---|---|---|---|---|
+| `tumpuk-kayu` | 1.3 | maskot menumpuk batang kayu ke aliran sungai sehingga air hulu tertahan naik | - | `tahap`: `tanggul` | tidak |
+| `tanggul-jebol` | 1.6 | air hulu mendorong dan merobohkan tanggul kayu beserta cipratan air | - | `tahap`: `tanggul` | tidak |
+| `tekanan-tangki` | 1.5 | tiga pancuran air memancar dari tangki, lubang paling bawah paling jauh | - | `tahap`: `analogi` | tidak |
+| `dinding-lebar` | 1.2 | kaki beton miring melebar ke bawah muncul menopang dinding tegak | - | `tahap`: `dinding` | tidak |
+| `rembes-ambles` | 1.5 | air merembes melalui lapisan pasir bawah fondasi dan dinding beton miring ambles | - | `tahap`: `rembes` | ya |
+| `tancap-tirai` | 1.4 | tirai beton kedap air menembus pasir hingga batuan keras dan menahan rembesan | - | `tahap`: `fondasi` | tidak |
+| `luap-banjir` | 1.6 | hujan mengisi waduk hingga air meluap melewati puncak bendungan | - | `tahap`: `luap` | ya |
+| `pintu-buka` | 1.3 | pintu air terpasang dan terangkat sehingga aliran keluar terkendali melalui saluran pelimpah bertangga | - | `tahap`: `pelimpah` | ya |
+| `turbin-listrik` | 1.5 | mobil melintas di puncak dan turbin pembangkit listrik berputar menyala | - | `tahap`: `selesai` | ya |
+| `malam-nyala` | 1.5 | suasana beralih ke malam hari dan lampu bendungan serta rumah warga menyala | - | `tahap`: `pelimpah` / `selesai` | tidak |

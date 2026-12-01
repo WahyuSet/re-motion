@@ -2,21 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {isiLengkap, muatKatalog} from '../../scripts/3d/lib/katalog.mjs';
-import {buatMarkdown, FILE_MD} from '../../scripts/3d/katalog-md.mjs';
+import {buatMarkdown, FILE_MD, FILE_MD_SERI} from '../../scripts/3d/katalog-md.mjs';
 
 const katalog = muatKatalog();
 const daftarSet = Object.entries(katalog.set);
 
 test('katalog memuat semua set resmi', () => {
-  assert.deepEqual(Object.keys(katalog.set).sort(), ['jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
+  assert.deepEqual(Object.keys(katalog.set).sort(), ['bendungan-nol', 'jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
   assert.equal(katalog.versi, 1);
 });
 
-test('file dependensi setiap set ada', () => {
+test('file dependensi setiap set ada dan memuat aset/maskot.py bila memakai impor_maskot', () => {
   for (const [nama, set] of daftarSet) {
-    for (const dep of set.dependensi ?? []) {
+    const deps = set.dependensi ?? [];
+    for (const dep of deps) {
       const jalur = dep.startsWith('assets/') ? dep : `scripts/blender/${dep}`;
       assert.ok(fs.existsSync(jalur), `${nama}: dependensi ${dep} tidak ada`);
+    }
+    const file = `scripts/blender/set/${set.file}`;
+    if (fs.existsSync(file)) {
+      const kode = fs.readFileSync(file, 'utf8');
+      if (/\bimpor_maskot\b|\baset\.maskot\b/.test(kode)) {
+        assert.ok(deps.includes('aset/maskot.py'), `${nama}: memakai maskot rig tapi belum mendaftarkan aset/maskot.py di dependensi`);
+      }
     }
   }
 });
@@ -71,5 +79,7 @@ test('nama @gerak di file set sama persis dengan katalog', () => {
 });
 
 test('referensi/katalog.md sama dengan hasil generator', () => {
-  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), buatMarkdown(katalog));
+  const hasil = buatMarkdown(katalog);
+  assert.equal(fs.readFileSync(FILE_MD, 'utf8').replaceAll('\r\n', '\n'), hasil);
+  assert.equal(fs.readFileSync(FILE_MD_SERI, 'utf8').replaceAll('\r\n', '\n'), hasil);
 });

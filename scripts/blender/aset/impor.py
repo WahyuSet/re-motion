@@ -114,14 +114,35 @@ def _warnai_ulang(objek_baru, nama_mat_kunci, hexs):
                 base_in.default_value = w
 
 
-def impor_glb(nama, berkas, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.32, warna_bodi=None):
+def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
     sebelum = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=_jalur(berkas))
     baru = [o for o in bpy.data.objects if o not in sebelum]
     if warna_bodi:
         _warnai_ulang(baru, "bodi", warna_bodi)
     _pasang_ao_ke_objek(baru, ao=ao)
-    return _bungkus_dan_normalkan(nama, baru, posisi, skala, rotasi, alas_nol=alas_nol)
+    induk = _bungkus_dan_normalkan(nama, baru, (0, 0, 0), 1.0, (0, 0, 0), alas_nol=alas_nol)
+    return induk, baru
+
+
+def impor_glb(nama, berkas, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.32, warna_bodi=None):
+    induk, _ = _muat_glb_terpusat(nama, berkas, ao=ao, warna_bodi=warna_bodi, alas_nol=alas_nol)
+    induk.location = posisi
+    induk.scale = (skala, skala, skala) if isinstance(skala, (int, float)) else skala
+    induk.rotation_euler = tuple(math.radians(r) for r in rotasi)
+    return induk
+
+
+def impor_maskot(nama="maskot", posisi=(0, 0, 0), skala=1.0, hadap=0.0, ao=0.32, warna_bodi=None):
+    """Impor assets/3d/maskot.glb dan pasangkan engsel sendi agar siap pose dorong/tarik/tunjuk."""
+    from aset.maskot import pasang_sendi_maskot_glb
+
+    induk, baru = _muat_glb_terpusat(nama, "maskot.glb", ao=ao, warna_bodi=warna_bodi, alas_nol=True)
+    rig = pasang_sendi_maskot_glb(baru, induk, nama=nama)
+    induk.location = posisi
+    induk.scale = (skala, skala, skala) if isinstance(skala, (int, float)) else skala
+    induk.rotation_euler = (0, 0, math.radians(hadap))
+    return rig
 
 
 def impor_blend(nama, berkas, koleksi, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.0):

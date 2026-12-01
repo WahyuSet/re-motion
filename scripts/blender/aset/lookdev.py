@@ -196,6 +196,40 @@ def permukaan_jalan(nama, panjang, lebar, posisi, segmen=18, pagar=True):
     return {"induk": induk, "dek": dek}
 
 
+def blok_tebing(
+    nama,
+    x,
+    y,
+    panjang_x,
+    lebar_y,
+    z_atas,
+    z_bawah=-2.0,
+    tebal_rumput=0.28,
+    mat_tanah=None,
+    mat_rumput=None,
+):
+    """Susun balok tanah tepat di bawah lapisan rumput (nol tumpang-tindih bidang vertikal)."""
+    z_batas = z_atas - tebal_rumput
+    tinggi_tanah = max(0.05, z_batas - z_bawah)
+    tanah = kotak(
+        f"{nama}-tanah",
+        (x, y, z_batas - tinggi_tanah * 0.5),
+        (panjang_x, lebar_y, tinggi_tanah),
+        "#8C6D53",
+        bevel=False,
+        bahan_obj=mat_tanah,
+    )
+    rumput = kotak(
+        f"{nama}-rumput",
+        (x, y, z_atas - tebal_rumput * 0.5),
+        (panjang_x, lebar_y, tebal_rumput),
+        "#73A942",
+        bevel=False,
+        bahan_obj=mat_rumput,
+    )
+    return tanah, rumput
+
+
 def bukit_organik(nama, posisi, radius_x=10.0, radius_y=8.0, tinggi=3.8, hexs="#7CB342", kabut=None, seed=1):
     """Bukit low-poly bergelombang organik (bukan bola polos) dengan kabut jarak jauh."""
     bm = bmesh.new()

@@ -143,6 +143,50 @@
         "pasang-rangka": {"detik": 1.0, "arti": "rangka pengaku segitiga muncul di bawah lantai jalan", "syarat_isi": {"tahap": ["pengaku"]}},
         "malam-nyala": {"detik": 1.5, "arti": "suasana berubah menjadi malam dan lampu sorot menara menyala", "syarat_isi": {"tahap": ["pengaku", "selesai"]}}
       }
+    },
+    "bendungan-nol": {
+      "file": "bendungan_nol.py",
+      "cocok_untuk": "seri progresif stylized bikin bendungan dari nol: 3/4 tanggul sungai, analogi tangki tekanan air, dinding miring gravitasi, cutaway rembesan & tirai kedap, luapan, saluran pelimpah, PLTA malam",
+      "langit": ["#F6E9D7", "#7FBCE6"],
+      "suasana": "siang",
+      "lookdev": "stylized",
+      "dependensi": [
+        "aset/impor.py",
+        "aset/lookdev.py",
+        "aset/maskot.py",
+        "aset/efek.py",
+        "assets/3d/maskot.glb",
+        "assets/3d/mobil.glb",
+        "assets/3d/rumah.glb",
+        "assets/3d/pohon.glb"
+      ],
+      "isi": {
+        "tahap": {"pilihan": ["tanggul", "analogi", "dinding", "rembes", "fondasi", "luap", "pelimpah", "selesai"], "bawaan": "tanggul"}
+      },
+      "syarat_hook": {"tahap": "tanggul"},
+      "kamera": {
+        "sungai-awal": {"dari": [8.6, -7.8, 5.4], "ke": [7.6, -6.8, 4.9], "lihat": [-0.4, 0.2, 0.6], "lensa": 30, "zona_subjek": [10, 28, 86, 68], "hook": true},
+        "sungai-dekat": {"dari": [6.4, -5.8, 3.9], "ke": [5.6, -5.0, 3.5], "lihat": [0.3, 0.0, 0.55], "lensa": 32, "zona_subjek": [12, 26, 84, 68], "hook": false},
+        "analogi-tangki": {"dari": [0.35, -8.4, 2.0], "ke": [0.35, -7.8, 1.85], "lihat": [0.30, 0.0, 1.15], "lensa": 34, "zona_subjek": [12, 26, 84, 70], "hook": false},
+        "lembah-dinding": {"dari": [9.4, -8.4, 5.4], "ke": [8.2, -7.2, 4.8], "lihat": [0.4, 0.0, 1.3], "lensa": 30, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "cutaway-bawah": {"dari": [5.4, -10.6, 2.8], "ke": [4.2, -9.8, 0.1], "lihat": [-0.2, -0.3, 0.6], "lihat_ke": [-0.2, -0.6, -0.7], "lensa": 32, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "cutaway-fondasi": {"dari": [4.4, -10.2, 0.2], "ke": [3.6, -9.2, -0.4], "lihat": [-0.2, -0.6, -0.6], "lensa": 32, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "hulu-penuh": {"dari": [9.0, -8.2, 6.0], "ke": [7.8, -7.2, 5.3], "lihat": [0.2, 0.2, 1.6], "lensa": 30, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "pelimpah-dekat": {"dari": [8.4, -6.2, 5.2], "ke": [7.2, -5.2, 4.6], "lihat": [1.4, 1.9, 1.7], "lensa": 32, "zona_subjek": [10, 26, 86, 70], "hook": false},
+        "lembah-hero": {"dari": [12.5, -10.8, 7.6], "ke": [10.6, -9.2, 6.6], "lihat": [0.8, 0.2, 1.8], "lensa": 30, "zona_subjek": [8, 28, 86, 70], "hook": false}
+      },
+      "gerak": {
+        "tumpuk-kayu": {"detik": 1.3, "arti": "maskot menumpuk batang kayu ke aliran sungai sehingga air hulu tertahan naik", "syarat_isi": {"tahap": ["tanggul"]}},
+        "tanggul-jebol": {"detik": 1.6, "arti": "air hulu mendorong dan merobohkan tanggul kayu beserta cipratan air", "syarat_isi": {"tahap": ["tanggul"]}},
+        "tekanan-tangki": {"detik": 1.5, "arti": "tiga pancuran air memancar dari tangki, lubang paling bawah paling jauh", "syarat_isi": {"tahap": ["analogi"]}},
+        "dinding-lebar": {"detik": 1.2, "arti": "kaki beton miring melebar ke bawah muncul menopang dinding tegak", "syarat_isi": {"tahap": ["dinding"]}},
+        "rembes-ambles": {"detik": 1.5, "arti": "air merembes melalui lapisan pasir bawah fondasi dan dinding beton miring ambles", "syarat_isi": {"tahap": ["rembes"]}, "terus": true},
+        "tancap-tirai": {"detik": 1.4, "arti": "tirai beton kedap air menembus pasir hingga batuan keras dan menahan rembesan", "syarat_isi": {"tahap": ["fondasi"]}},
+        "luap-banjir": {"detik": 1.6, "arti": "hujan mengisi waduk hingga air meluap melewati puncak bendungan", "syarat_isi": {"tahap": ["luap"]}, "terus": true},
+        "pintu-buka": {"detik": 1.3, "arti": "pintu air terpasang dan terangkat sehingga aliran keluar terkendali melalui saluran pelimpah bertangga", "syarat_isi": {"tahap": ["pelimpah"]}, "terus": true},
+        "turbin-listrik": {"detik": 1.5, "arti": "mobil melintas di puncak dan turbin pembangkit listrik berputar menyala", "syarat_isi": {"tahap": ["selesai"]}, "terus": true},
+        "malam-nyala": {"detik": 1.5, "arti": "suasana beralih ke malam hari dan lampu bendungan serta rumah warga menyala", "syarat_isi": {"tahap": ["pelimpah", "selesai"]}}
+      }
     }
   }
 }

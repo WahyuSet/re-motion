@@ -5,13 +5,98 @@ import math
 
 import bpy
 
-from inti import bahan, engsel, ke_induk, kosong, kotak, ubah
+from aset.lookdev import bahan_stylized
+from inti import bahan, ke_induk, kosong, kotak, rencana, ubah
+
+
+def _bahan_maskot(hexs, kasar=0.65):
+    if rencana().get("lookdev") == "stylized":
+        return bahan_stylized(hexs, kasar=kasar, ao=0.35)
+    return bahan(hexs)
 
 
 def _bagian(nama, posisi, ukuran, hexs, induk, bevel=True):
-    o = kotak(nama, posisi, ukuran, hexs, bevel=bevel)
+    o = kotak(nama, posisi, ukuran, hexs, bevel=bevel, bahan_obj=_bahan_maskot(hexs))
     ke_induk(o, induk)
     return o
+
+
+def _paket_sendi(induk, badan, kepala, lengan, kaki, tangan):
+    return {
+        "induk": induk,
+        "badan": badan,
+        "kepala": kepala,
+        "lengan_kiri": lengan["kiri"],
+        "lengan_kanan": lengan["kanan"],
+        "kaki_kiri": kaki["kiri"],
+        "kaki_kanan": kaki["kanan"],
+        "tangan_kiri": tangan["kiri"],
+        "tangan_kanan": tangan["kanan"],
+    }
+
+
+def _buat_poros_sendi(nama, induk):
+    """Buat hierarki Empty engsel (pinggul, badan, kepala, bahu, tangan) di ruang lokal induk."""
+    badan = kosong((0, 0, 0.68))
+    badan.name = f"{nama}-badan"
+    ke_induk(badan, induk)
+
+    kepala = kosong((0, 0, 1.24))
+    kepala.name = f"{nama}-kepala"
+    ke_induk(kepala, badan)
+
+    kaki = {}
+    for sisi, sx in (("kiri", -0.105), ("kanan", 0.105)):
+        p = kosong((sx, 0, 0.68))
+        p.name = f"{nama}-kaki-{sisi}"
+        ke_induk(p, induk)
+        kaki[sisi] = p
+
+    lengan, tangan = {}, {}
+    for sisi, sx in (("kiri", -0.255), ("kanan", 0.255)):
+        p = kosong((sx, 0, 1.18))
+        p.name = f"{nama}-lengan-{sisi}"
+        ke_induk(p, badan)
+        pegang = kosong((sx, -0.05, 0.74))
+        pegang.name = f"{nama}-pegang-{sisi}"
+        ke_induk(pegang, p)
+        lengan[sisi] = p
+        tangan[sisi] = pegang
+
+    return badan, kepala, lengan, kaki, tangan
+
+
+def pasang_sendi_maskot_glb(objek_baru, induk, nama="maskot"):
+    """Pasangkan engsel sendi ke mesh terpisah dari assets/3d/maskot.glb sebelum induk ditransformasi."""
+    badan, kepala, lengan, kaki, tangan = _buat_poros_sendi(nama, induk)
+    bpy.context.view_layer.update()
+
+    peta = {
+        "sol-kiri": kaki["kiri"],
+        "sepatu-kiri": kaki["kiri"],
+        "kaki-kiri": kaki["kiri"],
+        "sol-kanan": kaki["kanan"],
+        "sepatu-kanan": kaki["kanan"],
+        "kaki-kanan": kaki["kanan"],
+        "lengan-kiri": lengan["kiri"],
+        "tangan-kiri": lengan["kiri"],
+        "lengan-kanan": lengan["kanan"],
+        "tangan-kanan": lengan["kanan"],
+        "leher": kepala,
+        "kepala": kepala,
+        "mata-kiri": kepala,
+        "mata-kanan": kepala,
+        "rambut-atas": kepala,
+        "rambut-blkg": kepala,
+        "cepol": kepala,
+    }
+    for o in objek_baru:
+        if o.type != "MESH":
+            continue
+        dasar = o.name.split(".")[0].lower()
+        ke_induk(o, peta.get(dasar, badan))
+
+    return _paket_sendi(induk, badan, kepala, lengan, kaki, tangan)
 
 
 def bangun_maskot(
@@ -28,31 +113,18 @@ def bangun_maskot(
 ):
     induk = kosong((0, 0, 0))
     induk.name = nama
+    badan, kepala, lengan, kaki, tangan = _buat_poros_sendi(nama, induk)
 
-    # Kaki kiri & kanan (engsel di pinggul z=0.68)
-    kaki = {}
-    for sisi, sx in (("kiri", -0.10), ("kanan", 0.10)):
-        poros = kosong((sx, 0, 0.68))
-        poros.name = f"{nama}-kaki-{sisi}"
-        ke_induk(poros, induk)
-        _bagian(f"{nama}-paha-{sisi}", (sx, 0, 0.39), (0.14, 0.16, 0.56), celana, poros)
-        _bagian(f"{nama}-sepatu-{sisi}", (sx, -0.03, 0.06), (0.15, 0.23, 0.12), sepatu, poros)
-        kaki[sisi] = poros
+    for sisi, sx in (("kiri", -0.105), ("kanan", 0.105)):
+        _bagian(f"{nama}-paha-{sisi}", (sx, 0, 0.39), (0.14, 0.16, 0.56), celana, kaki[sisi])
+        _bagian(f"{nama}-sepatu-{sisi}", (sx, -0.03, 0.06), (0.15, 0.23, 0.12), sepatu, kaki[sisi])
 
-    # Badan (kaos putih + jaket terbuka kiri-kanan-belakang + strip logo dada)
-    badan = kosong((0, 0, 0.68))
-    badan.name = f"{nama}-badan"
-    ke_induk(badan, induk)
     _bagian(f"{nama}-kaos", (0, 0, 0.96), (0.36, 0.22, 0.54), kaos, badan)
     _bagian(f"{nama}-jaket-kiri", (-0.135, -0.01, 0.96), (0.12, 0.245, 0.55), jaket, badan)
     _bagian(f"{nama}-jaket-kanan", (0.135, -0.01, 0.96), (0.12, 0.245, 0.55), jaket, badan)
     _bagian(f"{nama}-jaket-belakang", (0, 0.075, 0.96), (0.39, 0.11, 0.55), jaket, badan)
     _bagian(f"{nama}-logo", (0, -0.116, 1.03), (0.12, 0.012, 0.05), jaket, badan, bevel=False)
 
-    # Kepala (leher + kubus kepala + mata menghadap -Y + rambut + cepol)
-    kepala = kosong((0, 0, 1.24))
-    kepala.name = f"{nama}-kepala"
-    ke_induk(kepala, badan)
     _bagian(f"{nama}-leher", (0, 0, 1.26), (0.11, 0.11, 0.08), kulit, kepala, bevel=False)
     _bagian(f"{nama}-wajah", (0, 0, 1.44), (0.34, 0.32, 0.34), kulit, kepala)
     for sisi, ex in (("kiri", -0.07), ("kanan", 0.07)):
@@ -61,53 +133,46 @@ def bangun_maskot(
     _bagian(f"{nama}-rambut-belakang", (0, 0.145, 1.46), (0.36, 0.08, 0.30), rambut, kepala)
     _bagian(f"{nama}-cepol", (0, 0.19, 1.63), (0.14, 0.14, 0.13), rambut, kepala)
 
-    # Lengan kiri & kanan (engsel di bahu z=1.18)
-    lengan = {}
-    tangan = {}
-    for sisi, sx in (("kiri", -0.25), ("kanan", 0.25)):
-        poros = kosong((sx, 0, 1.18))
-        poros.name = f"{nama}-lengan-{sisi}"
-        ke_induk(poros, badan)
-        _bagian(f"{nama}-bahu-{sisi}", (sx, 0, 0.99), (0.12, 0.14, 0.38), jaket, poros)
-        _bagian(f"{nama}-telapak-{sisi}", (sx, 0, 0.76), (0.10, 0.11, 0.11), kulit, poros)
-        pegang = kosong((sx, -0.05, 0.74))
-        pegang.name = f"{nama}-pegang-{sisi}"
-        ke_induk(pegang, poros)
-        lengan[sisi] = poros
-        tangan[sisi] = pegang
+    for sisi, sx in (("kiri", -0.255), ("kanan", 0.255)):
+        _bagian(f"{nama}-bahu-{sisi}", (sx, 0, 0.99), (0.12, 0.14, 0.38), jaket, lengan[sisi])
+        _bagian(f"{nama}-telapak-{sisi}", (sx, 0, 0.76), (0.10, 0.11, 0.11), kulit, lengan[sisi])
 
     induk.location = posisi
     induk.scale = (skala, skala, skala)
     induk.rotation_euler = (0, 0, math.radians(hadap))
-    return {
-        "induk": induk,
-        "badan": badan,
-        "kepala": kepala,
-        "lengan_kiri": lengan["kiri"],
-        "lengan_kanan": lengan["kanan"],
-        "kaki_kiri": kaki["kiri"],
-        "kaki_kanan": kaki["kanan"],
-        "tangan_kiri": tangan["kiri"],
-        "tangan_kanan": tangan["kanan"],
-    }
+    return _paket_sendi(induk, badan, kepala, lengan, kaki, tangan)
+
+
+def _ayun_anggota(m, pasangan, mulai, selesai, langkah=8, amplitudo=20):
+    for kunci, _ in pasangan:
+        m[kunci].rotation_euler = (0.0, 0.0, 0.0)
+        m[kunci].keyframe_insert("rotation_euler", frame=mulai)
+    step = min(langkah, max(2, (selesai - mulai) // 2)) if selesai > mulai + 2 else langkah
+    f, arah = mulai + step, 1
+    while f < selesai:
+        sudut = math.radians(amplitudo * arah)
+        for kunci, tanda in pasangan:
+            m[kunci].rotation_euler = (sudut * tanda, 0, 0)
+            m[kunci].keyframe_insert("rotation_euler", frame=f)
+        f += step
+        arah = -arah
+    for kunci, _ in pasangan:
+        m[kunci].rotation_euler = (0.0, 0.0, 0.0)
+        m[kunci].keyframe_insert("rotation_euler", frame=selesai)
 
 
 def maskot_jalan(m, dari, ke, mulai, selesai, langkah=8):
-    induk = m["induk"]
-    induk.location = dari
-    induk.keyframe_insert("location", frame=mulai)
-    induk.location = ke
-    induk.keyframe_insert("location", frame=selesai)
-
-    arah = 1
-    f = mulai
-    while f <= selesai:
-        sudut = math.radians(24 * arah) if f < selesai else 0.0
-        for kunci, tanda in (("kaki_kiri", 1), ("kaki_kanan", -1), ("lengan_kiri", -0.7), ("lengan_kanan", 0.7)):
-            m[kunci].rotation_euler = (sudut * tanda, 0, 0)
-            m[kunci].keyframe_insert("rotation_euler", frame=f)
-        f += langkah
-        arah = -arah
+    m["induk"].location = dari
+    m["induk"].keyframe_insert("location", frame=mulai)
+    ubah(m["induk"], "location", ke, mulai, selesai)
+    _ayun_anggota(
+        m,
+        (("kaki_kiri", 1), ("kaki_kanan", -1), ("lengan_kiri", -0.7), ("lengan_kanan", 0.7)),
+        mulai,
+        selesai,
+        langkah=langkah,
+        amplitudo=24,
+    )
 
 
 def maskot_jatuh(m, mulai, selesai, arah=1):
@@ -169,3 +234,86 @@ def maskot_angkat_tangan(m, mulai, selesai, sisi="kanan", sudut=-85, benda=None)
     if benda is not None:
         ke_induk(benda, m[f"tangan_{sisi}"])
     ubah(m[kunci], "rotation_euler", (math.radians(sudut), 0, 0), mulai, selesai)
+
+
+def _gerak_dorong_tarik(m, dari, ke, mulai, selesai, condong, sudut_lengan, langkah=8, target=None, ke_target=None):
+    """Animasi badan condong, dua lengan ke depan, langkah kaki, dan perpindahan sinkron dengan objek."""
+    induk = m["induk"]
+    siap = min(selesai, mulai + 6)
+    induk.location = dari
+    induk.keyframe_insert("location", frame=mulai)
+    ubah(induk, "location", ke, mulai, selesai)
+    if target is not None and ke_target is not None:
+        ubah(target, "location", ke_target, mulai, selesai)
+
+    rad_lengan = math.radians(sudut_lengan)
+    for sendi, sudut in (
+        (m["badan"], math.radians(condong)),
+        (m["lengan_kiri"], rad_lengan),
+        (m["lengan_kanan"], rad_lengan),
+    ):
+        ubah(sendi, "rotation_euler", (sudut, 0, 0), mulai, siap)
+        sendi.rotation_euler = (sudut, 0, 0)
+        sendi.keyframe_insert("rotation_euler", frame=selesai)
+    _ayun_anggota(m, (("kaki_kiri", 1), ("kaki_kanan", -1)), mulai, selesai, langkah=langkah, amplitudo=20)
+
+
+def maskot_dorong(m, dari, ke, mulai, selesai, langkah=8, condong=22, target=None, ke_target=None):
+    """Maskot mencondongkan badan ke depan dan mendorong target dengan kedua tangan secara sinkron."""
+    _gerak_dorong_tarik(m, dari, ke, mulai, selesai, condong, -90 - condong, langkah, target, ke_target)
+
+
+def maskot_tarik(m, dari, ke, mulai, selesai, langkah=8, condong=-18, target=None, ke_target=None):
+    """Maskot mencondongkan badan ke belakang dan menarik target secara sinkron."""
+    _gerak_dorong_tarik(m, dari, ke, mulai, selesai, condong, -85 - condong, langkah, target, ke_target)
+
+
+def maskot_tunjuk(m, mulai, selesai, sisi="kanan", sudut_x=-78, sudut_z=0):
+    """Maskot mengangkat satu lengan menunjuk objek yang sedang dijelaskan."""
+    siap = min(selesai, mulai + 8)
+    ubah(m[f"lengan_{sisi}"], "rotation_euler", (math.radians(sudut_x), 0, math.radians(sudut_z)), mulai, siap)
+    m[f"lengan_{sisi}"].keyframe_insert("rotation_euler", frame=selesai)
+
+
+def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_di=None, posisi_lepas=None, durasi_lepas=6):
+    """Menempelkan benda ke tangan maskot memakai constraint CHILD_OF agar tidak melayang sendiri.
+
+    Catatan: `CHILD_OF` mempertahankan offset saat frame `mulai`, jadi pastikan `benda`
+    sudah berada di dekat tangan maskot pada frame `mulai`.
+    """
+    tangan = m[f"tangan_{sisi}"]
+    lengan = m[f"lengan_{sisi}"]
+    ubah(lengan, "rotation_euler", (math.radians(sudut_lengan), 0, 0), max(0, mulai - 6), mulai)
+
+    bpy.context.scene.frame_set(mulai)
+    bpy.context.view_layer.update()
+    c = benda.constraints.new("CHILD_OF")
+    c.target = tangan
+    c.inverse_matrix = tangan.matrix_world.inverted()
+    if mulai > 0:
+        c.influence = 0.0
+        c.keyframe_insert("influence", frame=mulai - 1)
+    c.influence = 1.0
+    c.keyframe_insert("influence", frame=mulai)
+    if lepas_di is not None:
+        f_tahan = max(mulai, lepas_di - 1)
+        c.influence = 1.0
+        c.keyframe_insert("influence", frame=f_tahan)
+        bpy.context.scene.frame_set(f_tahan)
+        bpy.context.view_layer.update()
+        loc_lepas, rot_lepas, _ = benda.matrix_world.copy().decompose()
+        mode_rot = benda.rotation_mode if benda.rotation_mode != "QUATERNION" else "XYZ"
+        euler_lepas = rot_lepas.to_euler(mode_rot)
+
+        c.influence = 0.0
+        c.keyframe_insert("influence", frame=lepas_di)
+        benda.keyframe_insert("location", frame=f_tahan)
+        benda.keyframe_insert("rotation_euler", frame=f_tahan)
+        benda.location = loc_lepas
+        benda.rotation_euler = euler_lepas
+        benda.keyframe_insert("location", frame=lepas_di)
+        benda.keyframe_insert("rotation_euler", frame=lepas_di)
+        if posisi_lepas is not None:
+            akhir_lepas = lepas_di + max(1, durasi_lepas)
+            benda.location = posisi_lepas
+            benda.keyframe_insert("location", frame=akhir_lepas)

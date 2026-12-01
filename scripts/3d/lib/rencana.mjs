@@ -46,6 +46,7 @@ export const muatKonteks = async (slug) => {
     }
   }
   const script = await loadScript(slug).catch(() => null);
+  const fileRencana = path.join(DIR_DATA, `${slug}.rencana.md`);
   return {
     slug,
     teks,
@@ -57,6 +58,7 @@ export const muatKonteks = async (slug) => {
     modul: await muatModulWaktu(),
     lock: bacaLock(slug),
     ukuran: await muatUkuran(script),
+    rencanaMd: fs.existsSync(fileRencana) ? fs.readFileSync(fileRencana, 'utf8') : null,
   };
 };
 
