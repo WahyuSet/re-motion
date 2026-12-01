@@ -140,7 +140,7 @@ def impor_maskot(nama="maskot", posisi=(0, 0, 0), skala=1.0, hadap=0.0, ao=0.32,
     induk, baru = _muat_glb_terpusat(nama, "maskot.glb", ao=ao, warna_bodi=warna_bodi, alas_nol=True)
     rig = pasang_sendi_maskot_glb(baru, induk, nama=nama)
     induk.location = posisi
-    induk.scale = (skala, skala, skala)
+    induk.scale = (skala, skala, skala) if isinstance(skala, (int, float)) else skala
     induk.rotation_euler = (0, 0, math.radians(hadap))
     return rig
 

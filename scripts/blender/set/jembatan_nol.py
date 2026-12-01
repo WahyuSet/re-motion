@@ -93,14 +93,14 @@ def _dunia_cutaway_pilar(gap, z_dek):
     mat_keras = bahan_stylized("#475863", kasar=0.80, ao=0.40, noise=12.0, bump=0.07)
     mat_air = bahan_air("#1D84C4", alfa=0.70, riak=12.0, kekuatan=0.07)
 
-    # Bidang potong depan di y = -1.35 -> menjorok ke belakang sampai y = 26
+    # Bidang potong depan di y = -1.35 -> tiap lapisan dibatasi tepat di batasnya agar bebas koplanar
     kotak("tanah-keras", (0, 12.0, -7.8), (42.0, 26.7, 10.8), "#475863", bevel=False, bahan_obj=mat_keras)
-    kotak("lapisan-lumpur", (0, 12.0, -1.55), (gap * 2 + 1.4, 26.7, 1.75), "#5B3F31", bevel=False, bahan_obj=mat_lumpur)
-    kotak("air-cutaway", (0, 12.0, -0.38), (gap * 2 + 0.6, 26.6, 0.60), "#1D84C4", bevel=False, bahan_obj=mat_air)
+    kotak("lapisan-lumpur", (0, 12.0, -1.535), (gap * 2 - 0.04, 26.7, 1.73), "#5B3F31", bevel=False, bahan_obj=mat_lumpur)
+    kotak("air-cutaway", (0, 12.0, -0.38), (gap * 2 - 0.04, 26.6, 0.60), "#1D84C4", bevel=False, bahan_obj=mat_air)
 
     for sisi in (-1, 1):
         x_tepi = sisi * (gap + 6.0)
-        blok_tebing(f"tepi-{sisi}", x_tepi, 12.0, 12.0, 26.7, z_dek, z_bawah=-2.69, tebal_rumput=0.24, mat_tanah=mat_tanah, mat_rumput=mat_rumput)
+        blok_tebing(f"tepi-{sisi}", x_tepi, 12.0, 12.0, 26.7, z_dek, z_bawah=-2.40, tebal_rumput=0.24, mat_tanah=mat_tanah, mat_rumput=mat_rumput)
 
     if pakai_lingkungan():
         bukit_organik("bukit-c1", (-11.0, 22.0, z_dek - 0.5), radius_x=11.0, radius_y=8.0, tinggi=4.5, hexs="#7CB342", kabut=KABUT, seed=2)

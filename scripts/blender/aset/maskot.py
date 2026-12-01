@@ -144,14 +144,21 @@ def bangun_maskot(
 
 
 def _ayun_anggota(m, pasangan, mulai, selesai, langkah=8, amplitudo=20):
-    f, arah = mulai, 1
-    while f <= selesai:
-        sudut = math.radians(amplitudo * arah) if f < selesai else 0.0
+    for kunci, _ in pasangan:
+        m[kunci].rotation_euler = (0.0, 0.0, 0.0)
+        m[kunci].keyframe_insert("rotation_euler", frame=mulai)
+    step = min(langkah, max(2, (selesai - mulai) // 2)) if selesai > mulai + 2 else langkah
+    f, arah = mulai + step, 1
+    while f < selesai:
+        sudut = math.radians(amplitudo * arah)
         for kunci, tanda in pasangan:
             m[kunci].rotation_euler = (sudut * tanda, 0, 0)
             m[kunci].keyframe_insert("rotation_euler", frame=f)
-        f += langkah
+        f += step
         arah = -arah
+    for kunci, _ in pasangan:
+        m[kunci].rotation_euler = (0.0, 0.0, 0.0)
+        m[kunci].keyframe_insert("rotation_euler", frame=selesai)
 
 
 def maskot_jalan(m, dari, ke, mulai, selesai, langkah=8):
@@ -239,13 +246,15 @@ def _gerak_dorong_tarik(m, dari, ke, mulai, selesai, condong, sudut_lengan, lang
     if target is not None and ke_target is not None:
         ubah(target, "location", ke_target, mulai, selesai)
 
-    ubah(m["badan"], "rotation_euler", (math.radians(condong), 0, 0), mulai, siap)
     rad_lengan = math.radians(sudut_lengan)
-    ubah(m["lengan_kiri"], "rotation_euler", (rad_lengan, 0, 0), mulai, siap)
-    ubah(m["lengan_kanan"], "rotation_euler", (rad_lengan, 0, 0), mulai, siap)
-    m["badan"].keyframe_insert("rotation_euler", frame=selesai)
-    m["lengan_kiri"].keyframe_insert("rotation_euler", frame=selesai)
-    m["lengan_kanan"].keyframe_insert("rotation_euler", frame=selesai)
+    for sendi, sudut in (
+        (m["badan"], math.radians(condong)),
+        (m["lengan_kiri"], rad_lengan),
+        (m["lengan_kanan"], rad_lengan),
+    ):
+        ubah(sendi, "rotation_euler", (sudut, 0, 0), mulai, siap)
+        sendi.rotation_euler = (sudut, 0, 0)
+        sendi.keyframe_insert("rotation_euler", frame=selesai)
     _ayun_anggota(m, (("kaki_kiri", 1), ("kaki_kanan", -1)), mulai, selesai, langkah=langkah, amplitudo=20)
 
 
@@ -266,8 +275,12 @@ def maskot_tunjuk(m, mulai, selesai, sisi="kanan", sudut_x=-78, sudut_z=0):
     m[f"lengan_{sisi}"].keyframe_insert("rotation_euler", frame=selesai)
 
 
-def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_di=None, posisi_lepas=None):
-    """Menempelkan benda ke tangan maskot memakai constraint CHILD_OF agar tidak melayang sendiri."""
+def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_di=None, posisi_lepas=None, durasi_lepas=6):
+    """Menempelkan benda ke tangan maskot memakai constraint CHILD_OF agar tidak melayang sendiri.
+
+    Catatan: `CHILD_OF` mempertahankan offset saat frame `mulai`, jadi pastikan `benda`
+    sudah berada di dekat tangan maskot pada frame `mulai`.
+    """
     tangan = m[f"tangan_{sisi}"]
     lengan = m[f"lengan_{sisi}"]
     ubah(lengan, "rotation_euler", (math.radians(sudut_lengan), 0, 0), max(0, mulai - 6), mulai)
@@ -277,14 +290,30 @@ def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_d
     c = benda.constraints.new("CHILD_OF")
     c.target = tangan
     c.inverse_matrix = tangan.matrix_world.inverted()
-    c.influence = 0.0
-    c.keyframe_insert("influence", frame=max(0, mulai - 1))
+    if mulai > 0:
+        c.influence = 0.0
+        c.keyframe_insert("influence", frame=mulai - 1)
     c.influence = 1.0
     c.keyframe_insert("influence", frame=mulai)
     if lepas_di is not None:
+        f_tahan = max(mulai, lepas_di - 1)
         c.influence = 1.0
-        c.keyframe_insert("influence", frame=max(mulai, lepas_di - 1))
+        c.keyframe_insert("influence", frame=f_tahan)
+        bpy.context.scene.frame_set(f_tahan)
+        bpy.context.view_layer.update()
+        loc_lepas, rot_lepas, _ = benda.matrix_world.copy().decompose()
+        mode_rot = benda.rotation_mode if benda.rotation_mode != "QUATERNION" else "XYZ"
+        euler_lepas = rot_lepas.to_euler(mode_rot)
+
         c.influence = 0.0
         c.keyframe_insert("influence", frame=lepas_di)
+        benda.keyframe_insert("location", frame=f_tahan)
+        benda.keyframe_insert("rotation_euler", frame=f_tahan)
+        benda.location = loc_lepas
+        benda.rotation_euler = euler_lepas
+        benda.keyframe_insert("location", frame=lepas_di)
+        benda.keyframe_insert("rotation_euler", frame=lepas_di)
         if posisi_lepas is not None:
-            ubah(benda, "location", posisi_lepas, max(mulai, lepas_di - 1), lepas_di)
+            akhir_lepas = lepas_di + max(1, durasi_lepas)
+            benda.location = posisi_lepas
+            benda.keyframe_insert("location", frame=akhir_lepas)

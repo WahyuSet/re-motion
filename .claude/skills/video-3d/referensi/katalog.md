@@ -227,6 +227,6 @@ Syarat kalau dipakai di scene 1: `tahap`: `tanggul`
 | `rembes-ambles` | 1.5 | air merembes melalui lapisan pasir bawah fondasi dan dinding beton miring ambles | - | `tahap`: `rembes` | ya |
 | `tancap-tirai` | 1.4 | tirai beton kedap air menembus pasir hingga batuan keras dan menahan rembesan | - | `tahap`: `fondasi` | tidak |
 | `luap-banjir` | 1.6 | hujan mengisi waduk hingga air meluap melewati puncak bendungan | - | `tahap`: `luap` | ya |
-| `pintu-buka` | 1.3 | pintu air terangkat dan aliran keluar terkendali melalui saluran pelimpah bertangga | - | `tahap`: `pelimpah` | ya |
+| `pintu-buka` | 1.3 | pintu air terpasang dan terangkat sehingga aliran keluar terkendali melalui saluran pelimpah bertangga | - | `tahap`: `pelimpah` | ya |
 | `turbin-listrik` | 1.5 | mobil melintas di puncak dan turbin pembangkit listrik berputar menyala | - | `tahap`: `selesai` | ya |
 | `malam-nyala` | 1.5 | suasana beralih ke malam hari dan lampu bendungan serta rumah warga menyala | - | `tahap`: `pelimpah` / `selesai` | tidak |

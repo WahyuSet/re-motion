@@ -12,11 +12,19 @@ test('katalog memuat semua set resmi', () => {
   assert.equal(katalog.versi, 1);
 });
 
-test('file dependensi setiap set ada', () => {
+test('file dependensi setiap set ada dan memuat aset/maskot.py bila memakai impor_maskot', () => {
   for (const [nama, set] of daftarSet) {
-    for (const dep of set.dependensi ?? []) {
+    const deps = set.dependensi ?? [];
+    for (const dep of deps) {
       const jalur = dep.startsWith('assets/') ? dep : `scripts/blender/${dep}`;
       assert.ok(fs.existsSync(jalur), `${nama}: dependensi ${dep} tidak ada`);
+    }
+    const file = `scripts/blender/set/${set.file}`;
+    if (fs.existsSync(file)) {
+      const kode = fs.readFileSync(file, 'utf8');
+      if (/\bimpor_maskot\b|\baset\.maskot\b/.test(kode)) {
+        assert.ok(deps.includes('aset/maskot.py'), `${nama}: memakai maskot rig tapi belum mendaftarkan aset/maskot.py di dependensi`);
+      }
     }
   }
 });

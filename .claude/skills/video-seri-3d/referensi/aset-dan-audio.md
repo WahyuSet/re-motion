@@ -6,8 +6,8 @@ Semua aset kendaraan/lingkungan diimpor melalui `scripts/blender/aset/impor.py` 
 
 | File | Arah Hadap | Ukuran BBox (`skala = 1.0`) | Kegunaan & Catatan Kontak |
 |---|---|---|---|
-| `assets/3d/maskot.glb` | **`-Y`** | Lebar `0.63`, Dalam `0.40`, Tinggi `1.74` | Pakai `impor_maskot(...)`. Jangkauan tangan saat mendorong `~0.42` ke arah hadap. Putar `hadap=90` agar menghadap `+X`. |
-| `assets/3d/mobil.glb` | **`+X`** | Panjang `2.25` (`x = -1.12..+1.13`), Lebar `0.98`, Tinggi `0.98` | Bumper belakang di `x = -1.12`. Dorong dari belakang: posisikan maskot di `(mx - (1.12 * s_mobil + 0.42 * s_maskot), my, mz)` dengan `hadap=90`. |
+| `assets/3d/maskot.glb` | **`-Y`** | Lebar `0.63`, Dalam `0.40`, Tinggi `1.74` | Pakai `impor_maskot(...)` dan daftarkan `"aset/maskot.py"` di `dependensi` katalog. Jangkauan tangan saat mendorong (`condong=22°`) `~0.62` ke arah hadap (`0.19` condong bahu + `0.44` lengan). Putar `hadap=90` agar menghadap `+X`. |
+| `assets/3d/mobil.glb` | **`+X`** | Panjang `2.25` (`x = -1.12..+1.13`), Lebar `0.98`, Tinggi `0.98` | Bumper belakang di `x = -1.12`. Dorong dari belakang: posisikan maskot di `(mx - (1.12 * s_mobil + 0.62 * s_maskot), my, mz)` dengan `hadap=90`. |
 | `assets/3d/motor.glb` | **`+X`** | Panjang `1.44` (`x = -0.72..+0.72`), Lebar `0.54`, Tinggi `1.50` | Motor harian Indonesia + pengendara; material `bodi` bisa diwarnai lewat `warna_bodi`. |
 | `assets/3d/truk.glb` | **`+X`** | Panjang `3.05`, Lebar `1.21`, Tinggi `1.36` | Truk kargo 6 roda; mendukung `warna_bodi`. |
 | `assets/3d/kapal.glb` | **`+X`** | Panjang `5.50`, Lebar `1.64`, Tinggi `2.88` | Kapal kontainer berhaluan lancip, siap melintas di bawah jembatan tinggi. |
@@ -18,7 +18,7 @@ Semua aset kendaraan/lingkungan diimpor melalui `scripts/blender/aset/impor.py` 
 - `maskot_dorong(m, dari, ke, mulai, selesai, target=mobil, ke_target=...)` — badan condong ke depan, dua lengan mendorong horizontal, kaki melangkah sinkron dengan perpindahan `target`.
 - `maskot_tarik(m, dari, ke, mulai, selesai, target=..., ke_target=...)` — badan condong ke belakang sambil menarik beban.
 - `maskot_tunjuk(m, mulai, selesai, sisi="kanan")` — menunjuk objek yang dijelaskan narasi.
-- `maskot_pegang_benda(m, benda, mulai, sisi="kanan", lepas_di=..., posisi_lepas=...)` — menautkan benda ke tangan dengan `CHILD_OF` agar tidak melayang sendiri.
+- `maskot_pegang_benda(m, benda, mulai, sisi="kanan", lepas_di=..., posisi_lepas=..., durasi_lepas=6)` — menautkan benda ke tangan dengan `CHILD_OF` (pastikan benda sudah dekat tangan pada frame `mulai`); saat `lepas_di`, transformasi dunia di-bake agar benda tidak melompat balik.
 - Pose lain yang tersedia: `maskot_jalan`, `maskot_angkat_tangan`, `maskot_oleng`, `maskot_jatuh`, `maskot_lompat`.
 
 **Cara upgrade aset dengan pack CC0 (Kenney / Quaternius / Poly Pizza) atau model Blender manual:**

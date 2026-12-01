@@ -153,7 +153,7 @@
       "dependensi": [
         "aset/impor.py",
         "aset/lookdev.py",
-        "aset/properti.py",
+        "aset/maskot.py",
         "aset/efek.py",
         "assets/3d/maskot.glb",
         "assets/3d/mobil.glb",
@@ -183,7 +183,7 @@
         "rembes-ambles": {"detik": 1.5, "arti": "air merembes melalui lapisan pasir bawah fondasi dan dinding beton miring ambles", "syarat_isi": {"tahap": ["rembes"]}, "terus": true},
         "tancap-tirai": {"detik": 1.4, "arti": "tirai beton kedap air menembus pasir hingga batuan keras dan menahan rembesan", "syarat_isi": {"tahap": ["fondasi"]}},
         "luap-banjir": {"detik": 1.6, "arti": "hujan mengisi waduk hingga air meluap melewati puncak bendungan", "syarat_isi": {"tahap": ["luap"]}, "terus": true},
-        "pintu-buka": {"detik": 1.3, "arti": "pintu air terangkat dan aliran keluar terkendali melalui saluran pelimpah bertangga", "syarat_isi": {"tahap": ["pelimpah"]}, "terus": true},
+        "pintu-buka": {"detik": 1.3, "arti": "pintu air terpasang dan terangkat sehingga aliran keluar terkendali melalui saluran pelimpah bertangga", "syarat_isi": {"tahap": ["pelimpah"]}, "terus": true},
         "turbin-listrik": {"detik": 1.5, "arti": "mobil melintas di puncak dan turbin pembangkit listrik berputar menyala", "syarat_isi": {"tahap": ["selesai"]}, "terus": true},
         "malam-nyala": {"detik": 1.5, "arti": "suasana beralih ke malam hari dan lampu bendungan serta rumah warga menyala", "syarat_isi": {"tahap": ["pelimpah", "selesai"]}}
       }

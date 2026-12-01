@@ -14,13 +14,29 @@ const AKSI_KAMU = [
   ['geser', ['geser', 'menggeser', 'digeser']],
   ['lempar', ['lempar', 'melempar', 'dilempar']],
   ['pukul', ['pukul', 'memukul', 'dipukul', 'hantam']],
-  ['pasang', ['pasang', 'memasang', 'dipasang', 'muncul', 'berdiri', 'rangka']],
+  ['pasang', ['pasang', 'memasang', 'dipasang', 'terpasang', 'muncul', 'berdiri', 'rangka']],
 ];
 
+const NEGASI = /\b(?:tidak|tak|gak|ga|nggak|enggak|bukan|jangan)\b/i;
 const VERBA_SENDI = /(dorong|tarik|angkat|tekuk|tumpuk|tunjuk|pegang|jalan)/;
-const HELPER_SENDI = /maskot_(dorong|tarik|tunjuk|angkat_tangan|jalan|oleng|jatuh|lompat|pegang_benda)|lengan_|kaki_|badan/;
+const HELPER_SENDI =
+  /maskot_(?:dorong|tarik|tunjuk|angkat_tangan|jalan|oleng|jatuh|lompat|pegang_benda)\s*\(|["'](?:lengan_(?:kiri|kanan)|kaki_(?:kiri|kanan)|tangan_(?:kiri|kanan)|badan|kepala)["']/;
 
 const bacaOpsional = (jalur) => (fs.existsSync(jalur) ? fs.readFileSync(jalur, 'utf8') : null);
+
+const daftarShot = (teksSel) => {
+  const hasil = [];
+  for (const m of (teksSel ?? '').matchAll(/(\d+)\s*[-–]\s*(\d+)|(\d+)/g)) {
+    if (m[1] && m[2]) {
+      const awal = Number(m[1]);
+      const akhir = Number(m[2]);
+      for (let n = Math.min(awal, akhir); n <= Math.max(awal, akhir); n++) hasil.push(n);
+    } else {
+      hasil.push(Number(m[3]));
+    }
+  }
+  return hasil;
+};
 
 const ambilPetaAksi = (teks) => {
   const isi = teks.replace(/\r\n?/g, '\n');
@@ -31,9 +47,11 @@ const ambilPetaAksi = (teks) => {
     const l = line.trim();
     if (!l.startsWith('|') || /^\|\s*-/.test(l)) continue;
     const sel = l.split('|').slice(1, -1).map((c) => c.trim());
-    const shot = Number(sel[0]?.match(/\d+/)?.[0]);
-    if (!Number.isInteger(shot)) continue;
-    baris.set(shot, `${baris.get(shot) ?? ''} ${l}`.toLowerCase());
+    const shots = daftarShot(sel[0]);
+    if (!shots.length) continue;
+    for (const shot of shots) {
+      baris.set(shot, `${baris.get(shot) ?? ''} ${l}`.toLowerCase());
+    }
   }
   return baris;
 };
@@ -44,7 +62,7 @@ const cekRencanaSeri = (ktx, klip, lapor) => {
     lapor.warn('rencana.md', 'A2 file rencana belum ada untuk mode seri.', `Buat src/explainer/data/${ktx.slug}.rencana.md berisi daftar shot dan tabel ## Peta Aksi.`);
     return;
   }
-  if (/TODO/.test(rencana)) {
+  if (/\bTODO\b/.test(rencana)) {
     lapor.warn('rencana.md', 'A2 rencana masih berisi TODO.', 'Lengkapi semua bagian termasuk ## Peta Aksi.');
   }
   const peta = ambilPetaAksi(rencana);
@@ -71,12 +89,17 @@ const cariAksiKamu = (narasi) => {
   const polos = (narasi ?? '').replace(/\*/g, '').toLowerCase();
   const hasil = [];
   for (const [akar, varian] of AKSI_KAMU) {
-    const pola = new RegExp(`\\bkamu\\b(?:\\s+[\\p{L}\\p{N}]+){0,2}\\s+(${varian.join('|')})\\b`, 'iu');
+    const pola = new RegExp(`\\bkamu\\b((?:\\s+[\\p{L}\\p{N}]+){0,2})\\s+(${varian.join('|')})\\b`, 'iu');
     const cocok = pola.exec(polos);
-    if (cocok) hasil.push({akar, kata: cocok[1], varian});
+    if (cocok && !NEGASI.test(cocok[1])) hasil.push({akar, kata: cocok[2], varian});
   }
   return hasil;
 };
+
+const bersihkanKomentarPython = (kode) =>
+  kode
+    .replace(/^\s*(?:"""[\s\S]*?"""|'''[\s\S]*?''')/gm, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1|#[^\n]*/g, (m, q) => (q ? m : ''));
 
 const blokGerakPython = (kode, jenis) => {
   for (const kutip of ['"', "'"]) {
@@ -115,7 +138,7 @@ export const cekAksi = (ktx, klip, lapor) => {
     const daftarArti = gerak.map((g) => `${g.jenis} ${set?.gerak[g.jenis]?.arti ?? ''}`.toLowerCase()).join(' | ');
     const aksiKamu = cariAksiKamu(scene.narasi);
     for (const {kata, varian} of aksiKamu) {
-      if (!varian.some((v) => daftarArti.includes(v))) {
+      if (!varian.some((v) => new RegExp(`\\b${v}\\b`, 'i').test(daftarArti))) {
         lapor.err(
           where,
           `A3 narasi menyebut aksi "${kata}" (subjek "kamu"), tetapi tidak ada gerak di scene ini yang mencerminkan aksi tersebut.`,
@@ -126,16 +149,17 @@ export const cekAksi = (ktx, klip, lapor) => {
 
     const kode = set ? kodeSet(ktx, set.file) : null;
     if (!kode) continue;
-    const butuhMaskotNarasi = aksiKamu.some((a) => VERBA_SENDI.test(a.akar)) && kode.includes('maskot');
+    const butuhMaskotNarasi = aksiKamu.some((a) => VERBA_SENDI.test(a.akar)) && bersihkanKomentarPython(kode).includes('maskot');
     for (const g of gerak) {
       const arti = (set.gerak[g.jenis]?.arti ?? '').toLowerCase();
       const aktorMaskot = set.gerak[g.jenis]?.aktor === 'maskot' || arti.includes('maskot') || butuhMaskotNarasi;
       if (!aktorMaskot) continue;
       const blok = blokGerakPython(kode, g.jenis);
       if (!blok) continue;
-      if (!blok.includes('maskot')) {
+      const blokBersih = bersihkanKomentarPython(blok);
+      if (!blokBersih.includes('maskot')) {
         lapor.warn(where, `A4 fungsi Python @gerak("${g.jenis}") tidak menggerakkan maskot walau narasi/arti menuntut aksi aktor.`, `Tambahkan animasi pose/sendi maskot (mis. maskot_dorong, maskot_tunjuk) di ${set.file}.`);
-      } else if ((VERBA_SENDI.test(arti) || butuhMaskotNarasi) && !HELPER_SENDI.test(blok)) {
+      } else if ((VERBA_SENDI.test(arti) || butuhMaskotNarasi) && !HELPER_SENDI.test(blokBersih)) {
         lapor.warn(where, `A4 fungsi Python @gerak("${g.jenis}") hanya menggeser maskot kaku tanpa helper sendi/pose.`, `Gunakan impor_maskot() dan helper sendi seperti maskot_dorong/maskot_tarik/maskot_pegang_benda di ${set.file}.`);
       }
     }

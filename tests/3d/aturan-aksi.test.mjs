@@ -105,3 +105,60 @@ test('A4 memperingatkan bila fungsi @gerak Python tidak memakai atau hanya mengg
   });
   assert.ok(kaku.warnings.some((w) => w.includes('A4') && w.includes('tanpa helper sendi')), kaku.warnings.join('\n'));
 });
+
+test('A4 tidak tertipu oleh docstring maskot atau variabel non-maskot seperti kaki_lebar', async () => {
+  const hanyaDocstring = await buatSeri((k) => {
+    k.pythonSet = {
+      'uji.py': `
+@gerak("dorong-mobil")
+def dorong_mobil(obj, mulai, selesai, frame_akhir):
+    """maskot mendorong mobil ke depan"""
+    ubah(obj["mobil"], "location", (2, 0, 0), mulai, selesai)
+`,
+    };
+  });
+  assert.ok(hanyaDocstring.warnings.some((w) => w.includes('A4') && w.includes('tidak menggerakkan maskot')), hanyaDocstring.warnings.join('\n'));
+
+  const kakiNonMaskot = await buatSeri((k) => {
+    k.pythonSet = {
+      'uji.py': `
+@gerak("dorong-mobil")
+def dorong_mobil(obj, mulai, selesai, frame_akhir):
+    kaki_lebar = obj.get("kaki_lebar")
+    ubah(obj["maskot"], "location", (1, 0, 0), mulai, selesai)
+`,
+    };
+  });
+  assert.ok(kakiNonMaskot.warnings.some((w) => w.includes('A4') && w.includes('tanpa helper sendi')), kakiNonMaskot.warnings.join('\n'));
+});
+
+test('A3 memakai batas kata (menolak substring palsu) dan mengabaikan kalimat negasi', async () => {
+  const substringPalsu = await buatSeri((k) => {
+    k.script.scenes[2].narasi = 'Jadi kamu pasang pintu air di samping bendungan yang tinggi.';
+    k.katalog.set.uji.gerak['pintu-angkat'] = {detik: 1.0, arti: 'pintu air terangkat membuka saluran'};
+    k.data.klip[0].gerak = [{jenis: 'pintu-angkat', di: 'pasang'}];
+    k.rencanaMd = RENCANA_OK.replace('dorong-mobil', 'pintu-angkat');
+  });
+  assert.ok(substringPalsu.errors.some((e) => e.includes('A3') && e.includes('pasang')), substringPalsu.errors.join('\n'));
+
+  const negasi = await buatSeri((k) => {
+    k.script.scenes[2].narasi = 'Jadi kamu tidak mendorong mobil saat lampu jalan menyala terang.';
+    k.data.klip[0].gerak = [{jenis: 'lampu-nyala', di: 'lampu'}];
+    k.rencanaMd = RENCANA_OK.replace('dorong-mobil', 'lampu-nyala');
+  });
+  assert.deepEqual(negasi, {errors: [], warnings: []});
+});
+
+test('A2 mendukung rentang shot di tabel Peta Aksi dan batas kata TODO', async () => {
+  const rentang = await buatSeri((k) => {
+    k.rencanaMd = [
+      '# Rencana METODOLOGI',
+      '',
+      '## Peta Aksi',
+      '| Shot | Klausa Narasi | Aktor | Aksi & Kontak Fisik di 3D | Gerak | Kata Pemicu |',
+      '|---|---|---|---|---|---|',
+      '| 2-4 | Saat kamu mendorong mobil | maskot | tangan dorong bumper | dorong-mobil | mendorong |',
+    ].join('\n');
+  });
+  assert.deepEqual(rentang, {errors: [], warnings: []});
+});

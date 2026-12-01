@@ -7,8 +7,9 @@ import bmesh
 import bpy
 
 from aset.efek import aliran_panah, hujan, jatuh_roboh, sorot_bahan, tetes_meresap
-from aset.impor import impor_glb
+from aset.impor import impor_glb, impor_maskot
 from aset.lookdev import aktifkan_panggung_stylized, bahan_air, bahan_stylized, blok_tebing, bukit_organik, permukaan_jalan
+from aset.maskot import maskot_dorong, maskot_oleng, maskot_tunjuk
 from inti import (
     bahan_logam,
     bola,
@@ -130,7 +131,7 @@ def _bangun_tanggul():
     # Batu pijakan dangkal di tepian aliran sungai tempat maskot menumpuk kayu langsung di arus
     pijakan = bola("batu-pijakan-maskot", (-0.95, 1.92, -0.06), 0.52, "#788591", subdivisi=1, bahan_obj=mat_batu)
     pijakan.scale = (1.35, 1.15, 0.45)
-    maskot = impor_glb("maskot", "maskot.glb", posisi=(-0.95, 1.92, 0.12), skala=0.96, rotasi=(0, 0, 56))
+    maskot = impor_maskot("maskot", posisi=(-0.95, 1.92, 0.12), skala=0.96, hadap=56)
     if pakai_lingkungan():
         impor_glb("rumah-awal", "rumah.glb", posisi=(3.4, 4.7, 1.10), skala=0.90, rotasi=(0, 0, 12))
 
@@ -149,7 +150,7 @@ def _bangun_analogi():
     mat_meja = bahan_stylized("#EFE7D8", kasar=0.72, ao=0.35, noise=6.0, bump=0.02)
     kotak("meja-studio", (0.0, 1.0, -0.25), (18.0, 16.0, 0.5), "#EFE7D8", bevel=False, bahan_obj=mat_meja)
 
-    maskot = impor_glb("maskot-analogi", "maskot.glb", posisi=(-1.10, 0.35, 0.0), skala=1.02, rotasi=(0, 0, 24))
+    maskot = impor_maskot("maskot-analogi", posisi=(-1.10, 0.35, 0.0), skala=1.02, hadap=24)
 
     mat_rangka = bahan_stylized("#334155", kasar=0.45, logam=0.5, ao=0.4)
     mat_kaca = bahan_stylized("#E2F1F8", kasar=0.12, ao=0.1)
@@ -200,7 +201,7 @@ def _bangun_dinding():
     kaki_lebar = _trapesium("kaki-gravitasi", (0.0, 0.0, -0.05), 2.85, 0.68, 6.2, 3.25, mat_kaki, miring_hulu=0.15)
     sembunyi(kaki_lebar)
 
-    maskot = impor_glb("maskot-dinding", "maskot.glb", posisi=(-0.45, 3.15, 3.2), skala=0.92, rotasi=(0, 0, 42))
+    maskot = impor_maskot("maskot-dinding", posisi=(-0.45, 3.15, 3.2), skala=0.92, hadap=42)
     return {**dunia, "dinding_tipis": dinding_tipis, "kaki_lebar": kaki_lebar, "maskot": maskot}
 
 
@@ -212,19 +213,19 @@ def _bangun_cutaway(tahap):
     mat_air = bahan_air("#1D84C4", alfa=0.72, riak=10.0, kekuatan=0.05)
     mat_beton = bahan_stylized("#CBD5E1", kasar=0.70, ao=0.44, noise=10.0, bump=0.04)
 
-    # Bidang potong depan y = -1.55 -> sungai & waduk dari y = -1.55 sampai y = 4.85, lalu tebing hijau di belakangnya
+    # Bidang potong depan y = -1.55 -> sungai/waduk & bendungan diberi offset y kecil agar bebas koplanar saat ambles
     kotak("batu-keras", (0.0, 11.2, -4.6), (42.0, 25.5, 5.6), "#475863", bevel=False, bahan_obj=mat_keras)
     kotak("lapisan-pasir", (0.0, 11.2, -0.9), (42.0, 25.5, 1.8), "#D6B88D", bevel=False, bahan_obj=mat_pasir)
-    kotak("waduk-cutaway", (-7.6, 1.65, 1.25), (14.4, 6.4, 2.5), "#1D84C4", bevel=False, bahan_obj=mat_air)
-    kotak("hilir-cutaway", (8.8, 1.65, 0.20), (14.0, 6.4, 0.45), "#1D84C4", bevel=False, bahan_obj=mat_air)
+    kotak("waduk-cutaway", (-7.6, 1.66, 1.27), (14.4, 6.38, 2.50), "#1D84C4", bevel=False, bahan_obj=mat_air)
+    kotak("hilir-cutaway", (8.8, 1.66, 0.23), (14.0, 6.38, 0.42), "#1D84C4", bevel=False, bahan_obj=mat_air)
 
     if pakai_lingkungan():
-        kotak("tebing-belakang", (0.0, 14.4, 1.7), (42.0, 19.2, 3.4), "#73A942", bevel=False, bahan_obj=mat_rumput)
+        kotak("tebing-belakang", (0.0, 14.47, 1.7), (42.0, 19.2, 3.4), "#73A942", bevel=False, bahan_obj=mat_rumput)
         bukit_organik("bukit-c1", (-9.0, 20.0, 3.2), radius_x=11.0, radius_y=7.0, tinggi=4.5, hexs="#7CB342", kabut=KABUT, seed=2)
         bukit_organik("bukit-c2", (9.0, 21.0, 3.2), radius_x=12.0, radius_y=8.0, tinggi=5.0, hexs="#689F38", kabut=KABUT, seed=4)
         impor_glb("pohon-c", "pohon.glb", posisi=(4.6, 5.8, 3.4), skala=0.95)
 
-    bendungan = _trapesium("bendungan-cut", (0.0, 1.65, 0.0), 2.75, 0.68, 6.4, 3.15, mat_beton, miring_hulu=0.15)
+    bendungan = _trapesium("bendungan-cut", (0.0, 1.68, 0.0), 2.75, 0.68, 6.34, 3.15, mat_beton, miring_hulu=0.15)
     if tahap == "fondasi":
         bendungan.location.z = -0.35
         bendungan.rotation_euler = (0, math.radians(8), 0)
@@ -327,7 +328,16 @@ def _bangun_selesai():
     if pakai_lingkungan():
         for idx, (rx, ry, rot) in enumerate(((5.8, 4.6, 15), (9.2, 4.8, -12), (4.6, -4.6, 20))):
             impor_glb(f"rumah-hilir-{idx}", "rumah.glb", posisi=(rx, ry, 0.55), skala=0.92, rotasi=(0, 0, rot))
-            kotak(f"cahaya-jendela-{idx}", (rx, ry - 0.72, 1.30), (0.85, 0.14, 0.45), "#334155", bevel=False, bahan_obj=mat_jendela_desa)
+            rad = math.radians(rot)
+            jendela = kotak(
+                f"cahaya-jendela-{idx}",
+                (rx + 0.72 * math.sin(rad), ry - 0.72 * math.cos(rad), 1.30),
+                (0.85, 0.14, 0.45),
+                "#334155",
+                bevel=False,
+                bahan_obj=mat_jendela_desa,
+            )
+            jendela.rotation_euler = (0, 0, rad)
 
     # Tiang lampu puncak bendungan + lampu sorot malam
     sorot = []
@@ -371,7 +381,7 @@ def tumpuk_kayu(obj, mulai, selesai, frame_akhir):
     # Set kondisi awal (frame 0..mulai-1): air masih rendah, 3 batang atas tertumpuk rapi di tepian dekat maskot (sejajar X agar tidak melayang)
     bpy.context.scene.frame_set(0)
     if air_hulu is not None:
-        air_hulu.location = (-14.5, 0.0, -0.52)
+        air_hulu.location = (-14.52, 0.0, -0.52)
         air_hulu.keyframe_insert("location", frame=0)
     for k_idx in (2, 3, 4):
         if k_idx < len(kayu):
@@ -394,10 +404,10 @@ def tumpuk_kayu(obj, mulai, selesai, frame_akhir):
         ubah(b, "rotation_euler", (math.radians(90), 0, 0), m_i, s_i)
 
     if air_hulu is not None:
-        ubah(air_hulu, "location", (-14.5, 0.0, -0.12), min(selesai - 2, mulai + 4), selesai)
+        ubah(air_hulu, "location", (-14.52, 0.0, -0.12), min(selesai - 2, mulai + 4), selesai)
     if maskot is not None:
-        ubah(maskot, "location", (-0.68, 1.72, 0.12), mulai, selesai)
-        ubah(maskot, "rotation_euler", (0, 0, math.radians(22)), mulai, selesai)
+        maskot_dorong(maskot, (-0.95, 1.92, 0.12), (-0.68, 1.72, 0.12), mulai, selesai, condong=18)
+        ubah(maskot["induk"], "rotation_euler", (0, 0, math.radians(22)), mulai, selesai)
     aliran_panah("panah-sungai-awal", [(-4.2, -0.6, 0.45), (-2.2, -0.4, 0.45), (-0.8, -0.2, 0.45)], "#38BDF8", 0, frame_akhir, jumlah=2, detik_siklus=1.8, skala=0.75)
 
 
@@ -409,11 +419,12 @@ def tanggul_jebol(obj, mulai, selesai, frame_akhir):
     air_hilir = obj.get("air_hilir")
     maskot = obj.get("maskot")
     if maskot is not None:
-        ubah(maskot, "rotation_euler", (0, math.radians(-10), math.radians(48)), mulai, selesai)
+        maskot_oleng(maskot, mulai, selesai, frame_akhir, sudut=16, langkah=10)
+        ubah(maskot["induk"], "rotation_euler", (0, 0, math.radians(48)), mulai, selesai)
     if air_hulu is not None:
-        ubah(air_hulu, "location", (-12.8, 0.0, -0.35), mulai, selesai)
+        ubah(air_hulu, "location", (-14.52, 0.0, -0.35), mulai, selesai)
     if air_hilir is not None:
-        ubah(air_hilir, "location", (14.5, 0.0, -0.68), mulai, selesai)
+        ubah(air_hilir, "location", (14.52, 0.0, -0.45), mulai, selesai)
     for i, k in enumerate(obj.get("kayu", [])):
         arah_z = (i - 2) * 16
         jatuh_roboh(k, None, 18 if i % 2 == 0 else -16, "Y", mulai + i, tengah)
@@ -430,7 +441,8 @@ def tanggul_jebol(obj, mulai, selesai, frame_akhir):
 def tekanan_tangki(obj, mulai, selesai, frame_akhir):
     maskot = obj.get("maskot")
     if maskot is not None:
-        ubah(maskot, "rotation_euler", (0, 0, math.radians(44)), mulai, min(frame_akhir - 1, mulai + 12))
+        ubah(maskot["induk"], "rotation_euler", (0, 0, math.radians(52)), mulai, min(frame_akhir - 1, mulai + 12))
+        maskot_tunjuk(maskot, mulai, selesai, sisi="kanan", sudut_x=-78, sudut_z=10)
     pancuran = obj.get("pancuran", [])
     for idx, butir in enumerate(pancuran):
         jeda = idx * 4
@@ -442,10 +454,13 @@ def tekanan_tangki(obj, mulai, selesai, frame_akhir):
 def dinding_lebar(obj, mulai, selesai, frame_akhir):
     kaki = obj.get("kaki_lebar")
     dinding = obj.get("dinding_tipis")
+    maskot = obj.get("maskot")
     if kaki is not None:
         tampil_pop(kaki, mulai, durasi=10)
     if dinding is not None:
         ubah(dinding, "rotation_euler", (0, 0, 0), mulai, selesai)
+    if maskot is not None:
+        maskot_tunjuk(maskot, mulai, selesai, sisi="kanan", sudut_x=-72)
 
 
 @gerak("rembes-ambles")
@@ -466,7 +481,7 @@ def rembes_ambles(obj, mulai, selesai, frame_akhir):
         tampil_pop(kantong, mulai + 4, durasi=10)
     b = obj.get("bendungan")
     if b is not None:
-        ubah(b, "location", (0.0, 1.65, -0.35), mulai + 4, selesai)
+        ubah(b, "location", (0.0, 1.68, -0.35), mulai + 4, selesai)
         jatuh_roboh(b, None, 8, "Y", mulai + 4, selesai)
 
 
@@ -481,7 +496,7 @@ def tancap_tirai(obj, mulai, selesai, frame_akhir):
         ubah(tirai, "location", (-0.15, -0.35, -1.05), mulai + 3, selesai)
     b = obj.get("bendungan")
     if b is not None:
-        ubah(b, "location", (0.0, 1.65, 0.0), mulai + 6, selesai)
+        ubah(b, "location", (0.0, 1.68, 0.0), mulai + 6, selesai)
         ubah(b, "rotation_euler", (0, 0, 0), mulai + 6, selesai)
     aliran_panah(
         "panah-tertahan",
@@ -500,7 +515,7 @@ def luap_banjir(obj, mulai, selesai, frame_akhir):
     hujan("hujan-waduk", (0.0, 0.0, 0.0), 14.0, 10.0, 7.2, 0.2, mulai, frame_akhir, jumlah=42)
     air_hulu = obj.get("air_hulu")
     if air_hulu is not None:
-        ubah(air_hulu, "location", (-14.5, 0.0, 2.58), mulai, selesai)
+        ubah(air_hulu, "location", (-14.52, 0.0, 2.58), mulai, selesai)
     terjun = obj.get("air_terjun")
     if terjun is not None:
         bpy.context.scene.frame_set(mulai)
