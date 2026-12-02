@@ -6,7 +6,7 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 
 | File | Arah Hadap | Ukuran BBox (`skala = 1.0`) | Kegunaan & Catatan Kontak |
 |---|---|---|---|
-| `assets/3d/maskot.glb` | **`-Y`** | Lebar `0.63`, Dalam `0.40`, Tinggi `1.74` | Pakai `impor_maskot(...)` dan daftarkan `"aset/maskot.py"` di `dependensi` katalog. Jangkauan tangan saat mendorong (`condong=22°`) `~0.62` ke arah hadap. Putar `hadap=90` agar menghadap `+X`. |
+| `assets/3d/maskot.glb` | **`-Y`** | Lebar `0.68`, Dalam `0.55`, Tinggi `1.74` | Maskot artikulasi 45-tulang + 6 aksi NLA (`Idle`/`Walk`/`Run`/`Jump`/`Crouch`/`Death`). Pakai `impor_maskot(...)` dan daftarkan `"aset/maskot.py"` di `dependensi` katalog. Sisi lengan mengikuti anatomi karakter: saat menghadap `-Y`, `sisi="kiri"` (`LeftHand`) di `+X` dan `sisi="kanan"` (`RightHand`) di `-X`. Parameter `warna_bodi` tidak mengubah tekstur `skin`. Jangkauan tangan saat mendorong (`condong=22°`) `~0.64` ke arah hadap. Putar `hadap=90` agar menghadap `+X`. |
 | `assets/3d/mobil.glb` | **`+X`** | Panjang `2.25` (`x = -1.13..+1.13`), Lebar `1.32`, Tinggi `1.15` | Sedan stylized (Kenney Car Kit CC0). |
 | `assets/3d/taksi.glb` | **`+X`** | Panjang `2.30`, Lebar `1.25`, Tinggi `1.25` | Taksi kuning stylized untuk variasi lalu lintas. |
 | `assets/3d/ambulans.glb` | **`+X`** | Panjang `2.95`, Lebar `1.36`, Tinggi `1.63` | Ambulans putih-merah stylized. |

@@ -34,7 +34,12 @@ def _bungkus_dan_normalkan(nama, objek_baru, posisi, skala, rotasi_derajat, alas
         bpy.context.view_layer.update()
         mesh_obj = [o for o in objek_baru if o.type == "MESH"]
         if mesh_obj:
-            sudut = [o.matrix_world @ Vector(b) for o in mesh_obj for b in o.bound_box]
+            pakai_eval = any(o.type == "ARMATURE" for o in objek_baru)
+            deps = bpy.context.evaluated_depsgraph_get() if pakai_eval else None
+            sudut = []
+            for o in mesh_obj:
+                oe = o.evaluated_get(deps) if deps else o
+                sudut.extend(oe.matrix_world @ Vector(b) for b in oe.bound_box)
             min_z = min(v.z for v in sudut)
             cx = (min(v.x for v in sudut) + max(v.x for v in sudut)) * 0.5
             cy = (min(v.y for v in sudut) + max(v.y for v in sudut)) * 0.5
@@ -114,13 +119,59 @@ def _warnai_ulang(objek_baru, nama_mat_kunci, hexs):
                 base_in.default_value = w
 
 
+def siapkan_idle_armature(arm, frame_akhir=600):
+    """Pastikan loop NLA 'Dasar' (Idle) aktif hingga `frame_akhir` tanpa me-mute track aksi lain."""
+    if arm.type != "ARMATURE":
+        return None
+    ad = arm.animation_data or arm.animation_data_create()
+    idle = next(
+        (
+            a
+            for a in ([ad.action] + [s.action for t in ad.nla_tracks for s in t.strips])
+            if a and a.name.split(".")[0].lower() == "idle"
+        ),
+        None,
+    )
+    if idle is None:
+        return None
+    ad.action = None
+    tr = ad.nla_tracks.get("Dasar")
+    if tr is None:
+        for t in ad.nla_tracks:
+            t.mute = True
+        tr = ad.nla_tracks.new()
+        tr.name = "Dasar"
+        st = tr.strips.new("Idle", 0, idle)
+        if getattr(idle, "slots", None):
+            st.action_slot = idle.slots[0]
+        st.extrapolation = "HOLD"
+    else:
+        st = tr.strips[0]
+    dur_idle = max(1.0, float(idle.frame_range[1] - idle.frame_range[0]))
+    st.repeat = max(1.0, float(frame_akhir + 30) / dur_idle)
+    return tr
+
+
+def _siapkan_idle_armature(objek_baru):
+    """Aktifkan loop NLA 'Idle' bawaan armature (bila ada) agar aset statis tidak membeku di T-pose."""
+    for arm in objek_baru:
+        if arm.type == "ARMATURE" and arm.animation_data:
+            siapkan_idle_armature(arm)
+
+
 def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
     sebelum = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=_jalur(berkas))
-    baru = [o for o in bpy.data.objects if o not in sebelum]
+    # Buang objek utilitas glTF (mis. bone shape Icosphere) agar tidak ikut terbungkus atau mengacaukan BBox.
+    baru = [
+        o
+        for o in bpy.data.objects
+        if o not in sebelum and not any(c.name.startswith("glTF_not_exported") for c in o.users_collection)
+    ]
     if warna_bodi:
         _warnai_ulang(baru, "bodi", warna_bodi)
     _pasang_ao_ke_objek(baru, ao=ao)
+    _siapkan_idle_armature(baru)
     induk = _bungkus_dan_normalkan(nama, baru, (0, 0, 0), 1.0, (0, 0, 0), alas_nol=alas_nol)
     return induk, baru
 
@@ -134,7 +185,10 @@ def impor_glb(nama, berkas, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_
 
 
 def impor_maskot(nama="maskot", posisi=(0, 0, 0), skala=1.0, hadap=0.0, ao=0.32, warna_bodi=None):
-    """Impor assets/3d/maskot.glb dan pasangkan engsel sendi agar siap pose dorong/tarik/tunjuk."""
+    """Impor assets/3d/maskot.glb dan pasangkan adaptor tulang/sendi agar siap pose dorong/tarik/tunjuk.
+
+    Catatan: `warna_bodi` hanya berpengaruh pada fallback blocky bermaterial `bodi` (tidak mengubah tekstur `skin`).
+    """
     from aset.maskot import pasang_sendi_maskot_glb
 
     induk, baru = _muat_glb_terpusat(nama, "maskot.glb", ao=ao, warna_bodi=warna_bodi, alas_nol=True)
