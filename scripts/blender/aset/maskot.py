@@ -1,11 +1,12 @@
-# Maskot 3D blocky low-poly reusable (@okesini-id) untuk pembanding skala & peragaan analogi.
-# Tinggi total ~1.70 unit pada skala 1.0, menghadap -Y (ke arah kamera depan).
+# Maskot 3D reusable (@okesini-id): adaptor rig 45-tulang + NLA layering dan fallback blocky.
+# Tinggi total ~1.74 unit pada skala 1.0, menghadap -Y (sisi anatomis: kiri = +X, kanan = -X).
 
 import math
 
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 
+from aset.impor import siapkan_idle_armature
 from aset.lookdev import bahan_stylized
 from inti import bahan, ke_induk, kosong, kotak, rencana, ubah
 
@@ -65,9 +66,12 @@ def _solusi_pose_armature(arm, permintaan):
         if b is None:
             continue
         r_rest = b.matrix_local.to_3x3()
-        if b.parent and b.parent.name in posed:
-            par_rest = b.parent.matrix_local.to_3x3()
-            r_zero = posed[b.parent.name] @ (par_rest.inverted() @ r_rest)
+        anc = b.parent
+        while anc is not None and anc.name not in posed:
+            anc = anc.parent
+        if anc is not None:
+            anc_rest = anc.matrix_local.to_3x3()
+            r_zero = posed[anc.name] @ (anc_rest.inverted() @ r_rest)
         else:
             r_zero = r_rest
         if mode == "arah":
@@ -85,39 +89,6 @@ def _solusi_pose_armature(arm, permintaan):
 
 def _arah_dari_sudut_lengan(sudut_x, sudut_y=0.0, sudut_z=0.0):
     return Euler((math.radians(sudut_x), math.radians(sudut_y), math.radians(sudut_z)), "XYZ").to_matrix() @ Vector((0, 0, -1))
-
-
-def _pasang_strip_dasar_idle(arm, frame_akhir=600):
-    ad = arm.animation_data
-    if not ad:
-        ad = arm.animation_data_create()
-    idle = next(
-        (
-            a
-            for a in ([ad.action] + [s.action for t in ad.nla_tracks for s in t.strips])
-            if a and a.name.split(".")[0].lower() == "idle"
-        ),
-        None,
-    )
-    if idle is None:
-        return None
-    for t in ad.nla_tracks:
-        if t.name != "Dasar":
-            t.mute = True
-    ad.action = None
-    tr = ad.nla_tracks.get("Dasar")
-    if tr is None:
-        tr = ad.nla_tracks.new()
-        tr.name = "Dasar"
-        st = tr.strips.new("Idle", 0, idle)
-        if getattr(idle, "slots", None):
-            st.action_slot = idle.slots[0]
-        st.extrapolation = "HOLD"
-    else:
-        st = tr.strips[0]
-    dur_idle = max(1.0, float(idle.frame_range[1] - idle.frame_range[0]))
-    st.repeat = max(1.0, float(frame_akhir + 30) / dur_idle)
-    return tr
 
 
 def _pasang_klip_nla(m, kunci_aksi, mulai, selesai, repeat_penuh=True, blend=4, nama_track=None):
@@ -145,16 +116,17 @@ def _pasang_klip_nla(m, kunci_aksi, mulai, selesai, repeat_penuh=True, blend=4, 
     return tr
 
 
-def _dorong_pose_nla(arm, nama_track, mulai, selesai, key_list, blend=5, blend_in=None, blend_out=None):
+def _dorong_pose_nla(arm, nama_track, mulai, selesai, key_list, blend=5, blend_in=None, blend_out=None, tahan=False):
     """Push beberapa frame pose tulang ke track NLA tersendiri di atas Idle/Walk."""
     ad = arm.animation_data
     if not ad:
         ad = arm.animation_data_create()
     dur = max(2.0, float(selesai - mulai))
     act = bpy.data.actions.new(f"{arm.name}-{nama_track}-{mulai}")
-    slot = act.slots.new(id_type="OBJECT", name=arm.name)
+    slot = act.slots.new(id_type="OBJECT", name=arm.name) if hasattr(act, "slots") else None
     ad.action = act
-    ad.action_slot = slot
+    if slot is not None:
+        ad.action_slot = slot
     for fr_lokal, permintaan in key_list:
         quat_peta = _solusi_pose_armature(arm, permintaan)
         for bname, q in quat_peta.items():
@@ -168,15 +140,20 @@ def _dorong_pose_nla(arm, nama_track, mulai, selesai, key_list, blend=5, blend_i
     tr = ad.nla_tracks.new()
     tr.name = f"{nama_track}_{mulai}"
     st = tr.strips.new(nama_track, int(round(mulai)), act)
-    st.action_slot = slot
+    if slot is not None:
+        st.action_slot = slot
     st.action_frame_start = 0.0
     st.action_frame_end = dur
     st.frame_start = float(mulai)
     st.frame_end = float(mulai + dur)
-    st.extrapolation = "NOTHING"
+    st.extrapolation = "HOLD_FORWARD" if tahan else "NOTHING"
     st.blend_type = "REPLACE"
-    st.blend_in = float(min(blend if blend_in is None else blend_in, dur * 0.45))
-    st.blend_out = float(min(blend if blend_out is None else blend_out, dur * 0.45))
+    raw_in = float(blend if blend_in is None else blend_in)
+    raw_out = 0.0 if tahan else float(blend if blend_out is None else blend_out)
+    b_in = max(0.0, min(raw_in, dur))
+    b_out = max(0.0, min(raw_out, max(0.0, dur - b_in)))
+    st.blend_in = b_in
+    st.blend_out = b_out
     return tr
 
 
@@ -234,7 +211,7 @@ def pasang_sendi_maskot_glb(objek_baru, induk, nama="maskot"):
                     aksi.setdefault(st.action.name.split(".")[0].lower(), st.action)
         if ad.action:
             aksi.setdefault(ad.action.name.split(".")[0].lower(), ad.action)
-        _pasang_strip_dasar_idle(arm)
+        siapkan_idle_armature(arm)
         badan = _buat_soket_tulang(f"{nama}-badan", arm, "Chest")
         kepala = _buat_soket_tulang(f"{nama}-kepala", arm, "Head")
         lengan = {
@@ -363,15 +340,18 @@ def maskot_jalan(m, dari, ke, mulai, selesai, langkah=8):
 
 
 def maskot_jatuh(m, mulai, selesai, arah=1):
-    """Animasi tersandung lalu jatuh miring (*slapstick*)."""
+    """Animasi tersandung lalu jatuh (klip NLA `Death` jatuh ke belakang lokal + geser lateral sesuai `arah` & `hadap`)."""
     arm = m.get("armature")
     if arm is not None and "death" in (m.get("aksi") or {}):
         bpy.context.scene.frame_set(mulai)
         induk = m["induk"]
         x0, y0, z0 = induk.location
+        hadap = induk.rotation_euler.z
+        dx = math.cos(hadap) * 0.25 * arah
+        dy = math.sin(hadap) * 0.25 * arah
         induk.location = (x0, y0, z0)
         induk.keyframe_insert("location", frame=mulai)
-        ubah(induk, "location", (x0 + 0.25 * arah, y0, z0), mulai, selesai)
+        ubah(induk, "location", (x0 + dx, y0 + dy, z0), mulai, selesai)
         tr = _pasang_klip_nla(m, "death", mulai, selesai, repeat_penuh=False, blend=3, nama_track=f"Jatuh_{mulai}")
         if tr and tr.strips:
             tr.strips[0].extrapolation = "HOLD_FORWARD"
@@ -422,7 +402,6 @@ def maskot_oleng(m, mulai, selesai, frame_akhir, sudut=18, langkah=10):
     """Maskot terhuyung-huyung saat angin kencang atau permukaan bergoyang."""
     arm = m.get("armature")
     if arm is not None:
-        dur = max(4.0, float(frame_akhir - mulai))
         lengan_oleng = (
             _rangkai_lengan_permintaan("kiri", (0.82, -0.10, -0.55), (0.86, -0.16, -0.48))
             + _rangkai_lengan_permintaan("kanan", (-0.82, -0.10, -0.55), (-0.86, -0.16, -0.48))
@@ -457,7 +436,7 @@ def maskot_angkat_tangan(m, mulai, selesai, sisi="kanan", sudut=-85, benda=None)
     if arm is not None:
         dur = max(2.0, float(selesai - mulai))
         perm = _rangkai_lengan_permintaan(sisi, _arah_dari_sudut_lengan(sudut), _arah_dari_sudut_lengan(sudut - 8))
-        _dorong_pose_nla(arm, f"Angkat_{sisi}", mulai, selesai, [(0.0, perm), (dur, perm)], blend=5)
+        _dorong_pose_nla(arm, f"Angkat_{sisi}", mulai, selesai, [(0.0, perm), (dur, perm)], blend=5, tahan=True)
         return
     ubah(m[kunci], "rotation_euler", (math.radians(sudut), 0, 0), mulai, selesai)
 
@@ -538,10 +517,12 @@ def maskot_lihat(m, yaw_derajat, pitch_derajat, mulai, selesai, balik_di=None):
     if arm is not None:
         rp, ry = math.radians(-pitch_derajat), math.radians(yaw_derajat)
         perm = [("Neck", "euler_zero", (rp * 0.35, 0.0, ry * 0.35)), ("Head", "euler", (rp, 0.0, ry))]
-        akhir = balik_di if (balik_di is not None and balik_di > selesai) else selesai
+        balik = balik_di is not None and balik_di > selesai
+        akhir = balik_di if balik else selesai
         dur = max(2.0, float(akhir - mulai))
-        b_out = float(balik_di - selesai) if (balik_di is not None and balik_di > selesai) else 5.0
-        _dorong_pose_nla(arm, "Lihat", mulai, akhir, [(0.0, perm), (dur, perm)], blend_in=5.0, blend_out=b_out)
+        b_in = min(5.0, max(0.0, float(selesai - mulai)))
+        b_out = float(balik_di - selesai) if balik else 0.0
+        _dorong_pose_nla(arm, "Lihat", mulai, akhir, [(0.0, perm), (dur, perm)], blend_in=b_in, blend_out=b_out, tahan=not balik)
         return
     kepala = m["kepala"]
     siap = min(selesai, mulai + 6)
@@ -604,7 +585,7 @@ def maskot_kaget(m, mulai, selesai, mundur=0.35):
             *_rangkai_lengan_permintaan("kiri", (0.35, -0.78, 0.42), (-0.12, -0.25, 0.96)),
             *_rangkai_lengan_permintaan("kanan", (-0.35, -0.78, 0.42), (0.12, -0.25, 0.96)),
         ]
-        _dorong_pose_nla(arm, "Kaget", mulai, selesai, [(0.0, perm), (dur, perm)], blend=4)
+        _dorong_pose_nla(arm, "Kaget", mulai, selesai, [(0.0, perm), (dur, perm)], blend=4, tahan=True)
         return
     ubah(m["badan"], "rotation_euler", (math.radians(-10), 0.0, 0.0), mulai, siap)
     ubah(m["kepala"], "rotation_euler", (math.radians(-12), 0.0, 0.0), mulai, siap)
@@ -623,7 +604,7 @@ def maskot_sorak(m, mulai, selesai):
             *_rangkai_lengan_permintaan("kiri", (0.45, -0.25, 0.86), (0.28, -0.15, 0.95)),
             *_rangkai_lengan_permintaan("kanan", (-0.45, -0.25, 0.86), (-0.28, -0.15, 0.95)),
         ]
-        _dorong_pose_nla(arm, "Sorak", mulai, selesai, [(0.0, perm), (dur, perm)], blend=6)
+        _dorong_pose_nla(arm, "Sorak", mulai, selesai, [(0.0, perm), (dur, perm)], blend=6, tahan=True)
         return
     siap = min(selesai, mulai + 8)
     ubah(m["lengan_kiri"], "rotation_euler", (math.radians(-152), math.radians(14), 0.0), mulai, siap)
@@ -637,7 +618,7 @@ def maskot_idle(m, mulai, frame_akhir, siklus=45, sudut=1.8):
     """Gerak napas/ayun badan super halus agar maskot tidak membeku seperti patung."""
     arm = m.get("armature")
     if arm is not None:
-        _pasang_strip_dasar_idle(arm, max(mulai, frame_akhir))
+        siapkan_idle_armature(arm, max(mulai, frame_akhir))
         return
     badan = m["badan"]
     setengah = max(8, siklus // 2)
@@ -662,7 +643,8 @@ def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_d
     arm = m.get("armature")
     if arm is not None:
         f_siap = max(0, mulai - 6)
-        f_akhir_pegang = (lepas_di + 2) if lepas_di is not None else max(mulai + 300, 450)
+        tahan = lepas_di is None
+        f_akhir_pegang = (mulai + 2) if tahan else (lepas_di + 2)
         dur = max(2.0, float(f_akhir_pegang - f_siap))
         perm = _rangkai_lengan_permintaan(sisi, _arah_dari_sudut_lengan(sudut_lengan), _arah_dari_sudut_lengan(sudut_lengan - 10))
         _dorong_pose_nla(
@@ -672,7 +654,8 @@ def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_d
             f_akhir_pegang,
             [(0.0, perm), (dur, perm)],
             blend_in=float(max(0, mulai - f_siap)),
-            blend_out=4.0 if lepas_di is not None else 0.0,
+            blend_out=0.0 if tahan else 4.0,
+            tahan=tahan,
         )
     else:
         lengan = m[f"lengan_{sisi}"]

@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DEFAULT_ASSET_DIR = r"G:\asset 3D\Animated Charackter"
+DEFAULT_ASSET_DIR = os.environ.get("KENNEY_CHAR_DIR", r"G:\asset 3D\Animated Charackter")
 DEFAULT_OUT = os.path.join(REPO_ROOT, "assets", "3d", "maskot.glb")
 SKIN_SCRIPT = os.path.join(REPO_ROOT, "scripts", "blender", "buat-skin-maskot.mjs")
 AKSI_DISEMARKAN = ("idle", "walk", "run", "jump", "crouch", "death")
@@ -28,9 +28,9 @@ def _baca_arg(bendera, bawaan=None):
 def _buat_skin_sementara():
     fd, jalur = tempfile.mkstemp(prefix="okesini-skin-", suffix=".png")
     os.close(fd)
-    r = subprocess.run(["node", SKIN_SCRIPT, "--out", jalur], check=True, capture_output=True, text=True)
+    r = subprocess.run(["node", SKIN_SCRIPT, "--out", jalur], check=False, capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError(f"Gagal membuat skin maskot: {r.stderr}")
+        raise RuntimeError(f"Gagal membuat skin maskot: {r.stderr.strip() or r.stdout.strip()}")
     return jalur
 
 
@@ -95,7 +95,7 @@ def bangun_maskot_kenney(asset_dir=DEFAULT_ASSET_DIR, skin_png=None, out_glb=DEF
         arm.animation_data_create()
         idle = aksi_peta["idle"]
         arm.animation_data.action = idle
-        if idle.slots:
+        if getattr(idle, "slots", None):
             arm.animation_data.action_slot = idle.slots[0]
         _, _, _, dz0 = _ukur_idle(arm, mesh, frame=10)
         skala = TINGGI_TARGET / max(1e-4, dz0)
@@ -126,7 +126,7 @@ def bangun_maskot_kenney(asset_dir=DEFAULT_ASSET_DIR, skin_png=None, out_glb=DEF
             tr = arm.animation_data.nla_tracks.new()
             tr.name = act.name
             st = tr.strips.new(act.name, 0, act)
-            if act.slots:
+            if getattr(act, "slots", None):
                 st.action_slot = act.slots[0]
             tr.mute = nama != "idle"
 

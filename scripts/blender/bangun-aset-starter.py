@@ -318,7 +318,7 @@ def buat_maskot():
         mod = module_from_spec(spec)
         spec.loader.exec_module(mod)
         mod.bangun_maskot_kenney()
-    except FileNotFoundError as err:
+    except (FileNotFoundError, RuntimeError) as err:
         print(f"Catatan: {err}; memakai fallback maskot blocky starter.")
         buat_maskot_blok()
 
