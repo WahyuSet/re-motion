@@ -34,7 +34,13 @@ def _bungkus_dan_normalkan(nama, objek_baru, posisi, skala, rotasi_derajat, alas
         bpy.context.view_layer.update()
         mesh_obj = [o for o in objek_baru if o.type == "MESH"]
         if mesh_obj:
-            sudut = [o.matrix_world @ Vector(b) for o in mesh_obj for b in o.bound_box]
+            pakai_eval = any(o.type == "ARMATURE" for o in objek_baru)
+            deps = bpy.context.evaluated_depsgraph_get() if pakai_eval else None
+            sudut = [
+                o.matrix_world @ Vector(b)
+                for o in mesh_obj
+                for b in (o.evaluated_get(deps).bound_box if deps else o.bound_box)
+            ]
             min_z = min(v.z for v in sudut)
             cx = (min(v.x for v in sudut) + max(v.x for v in sudut)) * 0.5
             cy = (min(v.y for v in sudut) + max(v.y for v in sudut)) * 0.5
@@ -114,13 +120,48 @@ def _warnai_ulang(objek_baru, nama_mat_kunci, hexs):
                 base_in.default_value = w
 
 
+def _siapkan_idle_armature(objek_baru):
+    """Aktifkan loop NLA 'Idle' bawaan armature (bila ada) agar aset statis tidak membeku di T-pose."""
+    for arm in objek_baru:
+        if arm.type != "ARMATURE" or not arm.animation_data:
+            continue
+        ad = arm.animation_data
+        idle = next(
+            (
+                a
+                for a in ([ad.action] + [s.action for t in ad.nla_tracks for s in t.strips])
+                if a and a.name.split(".")[0].lower() == "idle"
+            ),
+            None,
+        )
+        if idle is None:
+            continue
+        for t in ad.nla_tracks:
+            t.mute = True
+        ad.action = None
+        if "Dasar" not in ad.nla_tracks:
+            tr = ad.nla_tracks.new()
+            tr.name = "Dasar"
+            st = tr.strips.new("Idle", 0, idle)
+            if getattr(idle, "slots", None):
+                st.action_slot = idle.slots[0]
+            st.repeat = 40.0
+            st.extrapolation = "HOLD"
+
+
 def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
     sebelum = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=_jalur(berkas))
-    baru = [o for o in bpy.data.objects if o not in sebelum]
+    # Buang objek utilitas glTF (mis. bone shape Icosphere) agar tidak ikut terbungkus atau mengacaukan BBox.
+    baru = [
+        o
+        for o in bpy.data.objects
+        if o not in sebelum and not any(c.name.startswith("glTF_not_exported") for c in o.users_collection)
+    ]
     if warna_bodi:
         _warnai_ulang(baru, "bodi", warna_bodi)
     _pasang_ao_ke_objek(baru, ao=ao)
+    _siapkan_idle_armature(baru)
     induk = _bungkus_dan_normalkan(nama, baru, (0, 0, 0), 1.0, (0, 0, 0), alas_nol=alas_nol)
     return induk, baru
 

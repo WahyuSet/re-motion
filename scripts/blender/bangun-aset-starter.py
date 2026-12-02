@@ -268,8 +268,8 @@ def buat_kapal():
     ekspor("kapal.glb")
 
 
-# 5. MASKOT STYLIZED (kepala membulat, rambut bervolume + cepol, jaket kerah terbuka, sepatu bersol)
-def buat_maskot():
+# 5. MASKOT STYLIZED (utama: Kenney 45-tulang + casual skin; fallback: blocky 22-objek)
+def buat_maskot_blok():
     reset()
     m_kulit = mat("kulit", "#F4C9A4", kasar=0.58)
     m_rambut = mat("rambut", "#4A2E1B", kasar=0.72)
@@ -307,6 +307,20 @@ def buat_maskot():
     kotak("rambut-blkg", (0, 0.145, 1.47), (0.38, 0.11, 0.31), m_rambut, bevel=0.05, seg=3, halus=True)
     kapsul("cepol", (0, 0.21, 1.65), 0.095, 0.18, m_rambut)
     ekspor("maskot.glb")
+
+
+def buat_maskot():
+    try:
+        from importlib.util import module_from_spec, spec_from_file_location
+
+        jalur = os.path.join(os.path.dirname(__file__), "bangun-maskot.py")
+        spec = spec_from_file_location("bangun_maskot", jalur)
+        mod = module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.bangun_maskot_kenney()
+    except FileNotFoundError as err:
+        print(f"Catatan: {err}; memakai fallback maskot blocky starter.")
+        buat_maskot_blok()
 
 
 # 6. RUMAH KAMPUNG INDONESIA (plint batu, teras kayu, genteng merah ber-bubungan, jendela berbingkai)
