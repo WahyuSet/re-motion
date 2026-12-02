@@ -94,9 +94,12 @@ test('mode seri 95 detik dengan latarVideo, fase, dan callout lulus tanpa error/
   assert.deepEqual(warnings, []);
 });
 
-test('mode seri menolak durasi > 120 detik (D3) dan < 45 detik (D4)', async () => {
-  const kepanjangan = await validasiExplainer(buatNaskahSeri(8), 'pilot-panjang');
-  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3')), kepanjangan.warnings.join('\n'));
+test('mode seri menolak durasi > 150 detik (D3) dan < 45 detik (D4), menerima 125 detik', async () => {
+  const domino = await validasiExplainer(buatNaskahSeri(6), 'pilot-domino');
+  assert.deepEqual(domino.warnings, []);
+
+  const kepanjangan = await validasiExplainer(buatNaskahSeri(9), 'pilot-panjang');
+  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3') && w.includes('batas 150')), kepanjangan.warnings.join('\n'));
 
   const kependekan = await validasiExplainer(buatNaskahSeri(0), 'pilot-pendek');
   assert.ok(kependekan.warnings.some((w) => w.includes('D4')), kependekan.warnings.join('\n'));

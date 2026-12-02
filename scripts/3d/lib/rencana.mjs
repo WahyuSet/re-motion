@@ -72,6 +72,7 @@ const dasarRencana = (ktx, entri) => {
     lensa: cam.lensa,
     ...(cam.lihat_ke ? {lihat_ke: cam.lihat_ke} : {}),
     ...(cam.jalur ? {jalur: cam.jalur} : {}),
+    ...(cam.dof !== undefined ? {dof: cam.dof} : {}),
   };
   const suasana = entri.suasana ?? cam.suasana ?? set.suasana;
   return {

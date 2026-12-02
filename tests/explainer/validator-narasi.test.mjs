@@ -90,6 +90,52 @@ test('N6: penghubung bervariasi dan diselingi kalimat langsung lolos', async () 
   assert.equal(kode(warnings, 'N6').length, 0, warnings.join(' | '));
 });
 
+test('N6 mode seri: rantai domino "Tapi/Jadi" lolos, pembuka presentasi ("Solusinya/Masalahnya/Caranya") ditandai', async () => {
+  const stageSeri = (narasi) => ({
+    type: 'stage',
+    duration: 150,
+    latarVideo: 'klip/plafon-tinggi/scene-01.mp4',
+    narasi,
+    items: [],
+  });
+  const ok = await validasiExplainer(
+    {
+      format: 'short',
+      mode: 'seri',
+      scenes: [
+        {type: 'hook', duration: 120, latarVideo: 'klip/plafon-tinggi/scene-02.mp4', baris1: 'TES', narasi: 'Kalau kamu gali lubang di bukit kecil, kamu punya terowongan.'},
+        stageSeri('Tapi atap kotak gak kuat nahan beban gunung. Langsung ambruk.'),
+        stageSeri('Jadi kamu ubah atapnya jadi melengkung biar beban menyebar merata.'),
+        stageSeri('Tapi tanah di bawah kota basah dan lembek. Jalan ikut ambles.'),
+        stageSeri('Jadi depan mesinnya kamu tutup rapat pakai ulir pengatur keluar.'),
+      ],
+    },
+    'uji-seri-n6-ok',
+    OPTS,
+  );
+  assert.equal(kode(ok.warnings, 'N6').length, 0, ok.warnings.join(' | '));
+
+  const kaku = await validasiExplainer(
+    {
+      format: 'short',
+      mode: 'seri',
+      scenes: [
+        {type: 'hook', duration: 120, latarVideo: 'klip/plafon-tinggi/scene-02.mp4', baris1: 'TES', narasi: 'Kalau kamu gali lubang di bukit kecil, kamu punya terowongan.'},
+        stageSeri('Masalahnya, tanah di atas keburu longsor duluan saat digali.'),
+        stageSeri('Solusinya, kamu pakai mesin bor raksasa yang menggerus batu.'),
+        stageSeri('Caranya, cincin beton dipasang bertahap di ekor mesin bor.'),
+      ],
+    },
+    'uji-seri-n6-kaku',
+    OPTS,
+  );
+  const n6 = kode(kaku.warnings, 'N6');
+  assert.equal(n6.length, 3, kaku.warnings.join(' | '));
+  assert.ok(n6.some((w) => w.includes('"masalahnya"')));
+  assert.ok(n6.some((w) => w.includes('"solusinya"')));
+  assert.ok(n6.some((w) => w.includes('"caranya"')));
+});
+
 test('N1-N6 tidak berlaku untuk slug LEGACY', async () => {
   const {warnings} = await validasiExplainer(
     naskah(

@@ -7,7 +7,18 @@ import os
 import bmesh
 import bpy
 
-from inti import bahan, ke_induk, kosong, kotak, kotak_lentur, matahari, pakai_lingkungan, warna
+from inti import (
+    SUASANA,
+    bahan,
+    daftar_lampu_lookdev,
+    ke_induk,
+    kosong,
+    kotak,
+    kotak_lentur,
+    matahari,
+    pakai_lingkungan,
+    warna,
+)
 
 _cache = {}
 
@@ -70,6 +81,7 @@ def aktifkan_panggung_stylized(suasana="siang"):
     # Daftarkan sekali per sesi render (terpicu setelah inti.atur_render, jadi tidak menyentuh video standar).
     if _optimasi_render_stylized not in bpy.app.handlers.render_init:
         bpy.app.handlers.render_init.append(_optimasi_render_stylized)
+    spec = SUASANA.get(suasana, SUASANA["siang"])
     sun_obj = matahari()
     if sun_obj is not None and suasana == "siang":
         sun_obj.rotation_euler = (math.radians(46), math.radians(12), math.radians(-38))
@@ -81,26 +93,26 @@ def aktifkan_panggung_stylized(suasana="siang"):
     w = bpy.context.scene.world
     if w and w.use_nodes and suasana != "malam":
         bg = w.node_tree.nodes.get("Background")
-        if bg and bg.inputs["Strength"].default_value < 1.35:
-            bg.inputs["Strength"].default_value = 1.35 if suasana == "siang" else 1.15
+        min_bg = 1.35 if suasana == "siang" else (1.15 if suasana == "sore" else spec["langit"])
+        if bg and bg.inputs["Strength"].default_value < min_bg:
+            bg.inputs["Strength"].default_value = min_bg
 
     # Sky Fill cerah dari sisi berlawanan agar bayangan lembut & bersih (gaya miniatur studio).
-    energi_fill = 260.0 if suasana == "siang" else (140.0 if suasana == "sore" else 35.0)
     bpy.ops.object.light_add(type="AREA", location=(-14.0, -10.0, 12.0), rotation=(math.radians(52), 0, math.radians(-48)))
     fill = bpy.context.active_object
     fill.name = "lookdev-fill"
-    fill.data.energy = energi_fill
+    fill.data.energy = spec["fill_energi"]
     fill.data.size = 18.0
-    fill.data.color = (0.86, 0.94, 1.0)
+    fill.data.color = spec["fill_warna"]
 
     # Rim Light tipis dari belakang-atas agar tepi objek & maskot terpisah tajam dari latar.
-    energi_rim = 260.0 if suasana != "malam" else 85.0
     bpy.ops.object.light_add(type="AREA", location=(10.0, 16.0, 11.0), rotation=(math.radians(-125), 0, math.radians(-28)))
     rim = bpy.context.active_object
     rim.name = "lookdev-rim"
-    rim.data.energy = energi_rim
+    rim.data.energy = spec["rim_energi"]
     rim.data.size = 12.0
-    rim.data.color = (1.0, 0.95, 0.85) if suasana != "malam" else (0.55, 0.72, 1.0)
+    rim.data.color = spec["rim_warna"]
+    daftar_lampu_lookdev(fill, rim)
     return {"fill": fill, "rim": rim}
 
 

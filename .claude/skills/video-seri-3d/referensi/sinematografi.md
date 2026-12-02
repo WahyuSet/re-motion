@@ -1,69 +1,80 @@
-# Sinematografi 3D & Pacing Seri "Bikin X dari Nol"
+# Sinematografi 3D, Mood Cahaya & Overlay Seri ("Bikin X dari Nol")
 
-## 1. Pola 4 Jenis Shot (Wajib Bervariasi Antar Scene)
+## 1. 5 Pola Kamera Kontras (Aturan Anti-Kembar)
 
-| Jenis Shot | Fungsi | Sudut Kamera 9:16 | Contoh |
+**Aturan Anti-Kembar:** dua shot berurutan **wajib berbeda minimal 2 dari 3 parameter** (jarak/framing, tinggi sudut, atau panjang lensa). Dilarang menembak seluruh video memakai sudut 3/4 `28–30mm` linear seragam.
+
+| Pola Shot | Lensa & DoF | Sudut & Gerak Kamera | Kapan Dipakai |
 |---|---|---|---|
-| **3/4 Diagonal Establishing** | Menampilkan skala, kedalaman jalan/sungai, dan kendaraan melaju | Miring 28–45° dari sumbu objek (`dari: [-11, -13, 6.5]`), jalan memanjang diagonal menembus layar vertikal | Parit bambu, jembatan kabel Suramadu, stadion penuh |
-| **Macro / Close-Up Analogi** | Menjelaskan prinsip fisika dalam 1 detik tanpa perlu tebak-tebakan | Dekat subjek (`lensa: 40–50mm`), subjek mengisi 50–70% tengah frame | Maskot tekuk penggaris tidur vs berdiri; penampang ujung balok huruf `I`; celah bergigi siar muai |
-| **3/4 Dive Cutaway** | Memperlihatkan lapisan bawah tanah/air **hanya** saat membahas pondasi/drainase | Mulai permukaan, `lihat_ke` menukik ke bawah air/tanah | Pilar ambles di lumpur -> tiang pancang menembus tanah keras; pipa drainase bawah rumput |
-| **Hero Finale / Payoff** | Klimaks visual + kesimpulan mekanisme sebelum CTA | Pilih sesuai topik:<br>- **Orbit / Pull-Back Siang–Sore *(default)*:** kamera mundur memperlihatkan seluruh sistem bekerja mulus.<br>- **Recap Cutaway:** memperlihatkan semua komponen solusi bekerja serempak.<br>- **Sore / Malam *(opsional)*:** hanya jika topiknya memang berkaitan dengan penerangan/malam. | Mobil melaju lancar & kapal lewat di bawah menara; KRL melaju mulus masuk peron; lift naik-turun halus |
+| **1. Diorama 3/4 & Low-Angle Scale** | `22–30mm` | 3/4 diagonal atau **low-angle** (`z = 0.8–1.4`) mendongak ke megastruktur; gerak `jalur` push-in/crane | Hook skala gunung/sungai, kemunculan mesin raksasa, eskalasi tinggi |
+| **2. Cutaway Vertikal Atas-Bawah** | `40–50mm` | Tampak samping/serong tipis sejajar penampang agar **permukaan (gedung/pohon/maskot) + bawah tanah/air** terlihat dalam 1 frame 9:16 | Proses mesin bor TBM, rembesan fondasi, tekanan hidrostatik, tanah ambles yang meretakkan gedung di atasnya |
+| **3. Extreme Close-Up + DoF** | `50–65mm`, `"dof": 2.8–3.5` | Dekat komponen/maskot (eye-level), drift halus `0.3–0.5m` atau orbit kecil `15°` via `jalur` | Analogi (penggaris, telur), celah sambungan beton rembes, karet gasket terjepit, reaksi wajah maskot |
+| **4. X-Ray Transparan** | `34–46mm` | Dinding luar tabung/mesin memakai `bahan_tembus()` agar komponen internal bekerja jelas | Ulir (*screw conveyor*) TBM, ruang bertekanan, piston hidraulik, rumah turbin PLTA |
+| **5. One-Point POV / Extreme Scale Pull-Back** | `22–26mm`, `jalur` 3 titik | **Kontras 180° dari seluruh video:** lorong simetris menuju titik hilang (*vanishing point*) atau *pull-back* jauh memperlihatkan maskot mungil di atas megastruktur | **Real-World Payoff** (melaju di dalam lorong MRT bergaris, pull-back dinding bendungan raksasa, jembatan kabel utuh) |
 
-> **Aturan Narasi Memimpin Visual:** visual penutup selalu mengikuti kalimat kesimpulan narasi. **Dilarang** menyelipkan frasa *"sampai malam"* di akhir narasi hanya demi memicu gerak `malam-nyala` atau SFX `switch` di Blender.
+### Teknik Gerak Kamera Ringan di Engine (`inti.py` & `aset/efek.py`)
+1. **Multi-Waypoint `jalur` (*Match-on-Action* & *Motivated Push-In*):**
+   - Gunakan field `"jalur": [{"fraksi": 0.0, "posisi": [...], "lihat": [...], "lensa": 30}, ...]` di `katalog.json` untuk menyambung transisi antar shot (mis. push-in menuju mulut terowongan di akhir Shot A → hard cut langsung masuk ke dalam cutaway di Shot B dengan arah gerak lanjutan).
+2. **Depth of Field (`"dof"`):**
+   - Pasang `"dof": 2.8` (atau `3.2`) pada kamera Close-Up/Macro di `katalog.json`. Fokus otomatis terkunci ke `target_kamera()`. Biaya render di EEVEE hampir nol, namun langsung memberi rasa lensa film.
+3. **Impact *Camera Shake* (`getar_kamera`):**
+   - Panggil `getar_kamera(mulai, mulai + 10, amplitudo=0.08)` dari `aset/efek.py` tepat saat atap ambruk, tanah longsor, pilar ambles, atau kepala bor menghantam batu. Aman dipakai bersama `jalur` / `lihat_ke`.
 
-## 2. Aturan Anti-Area Mati, Palet Cerah & Detail Sekunder (9:16)
+---
 
-- **Jangan** membuat blok tanah/batu polos menutup >20% bagian bawah layar pada shot permukaan biasa.
-- **Jangan** menaruh subjek penting di pinggir kanan (>86% lebar) karena tertutup tombol Like/Komen YouTube Shorts, atau di atas 26% (area `HeaderFase`), atau di bawah 74% (area subtitle *active-word*).
-- **Margin Tepi Kiri/Kanan (Anti-Potong Maskot):** sisakan jarak aman minimal **10–12%** dari tepi kiri dan kanan frame pada shot close-up analogi agar badan/lengan maskot dan alat peraga tidak pernah terpotong tepi layar 9:16.
-- **Palet Terang Interior Cutaway:** dinding dalam kabin, ruang mesin, dan penampang cutaway wajib memakai warna terang bersih (`#EAEFF5`, `#F3F1EA`, abu muda), bukan abu tua/gelap, supaya maskot, meteran, gelembung, dan indikator warna langsung menonjol. Lapisan tanah cutaway memakai gradasi warna hangat bertingkat (topsoil, cokelat, terakota, pasir/kerikil), bukan 1 blok warna polos.
-- **Detail Sekunder (*Secondary Detail*):** hindari membangun mesin, gedung, atau kabin hanya dari 1–2 balok polos. Tambahkan detail kecil pemecah siluet (panel pintu, bingkai jendela, strip warna, baut/rivet, pipa penghubung, katup, atau jarum meteran) agar tetap terasa rapi dan bernilai produksi tinggi meski bergaya low-poly.
-- **Branding Organik 3D (`papan_merek`):** selipkan 1 papan nama channel yang menyatu dengan dunia 3D di shot establishing (mis. `DERMAGA OKE SINI`, `STASIUN OKE SINI`, `KOPI OKE SINI` lewat `papan_merek()` dari `aset/properti.py`) sebagai *easter egg* identitas channel yang tidak mengganggu fokus utama.
-- Setiap kali berpindah dari *Masalah* ke *Solusi*, **ganti scene & sudut kamera** (atau animasikan komponen solusi *pop-in* tepat di kata solusi — tidak boleh sudah muncul sejak frame 0).
+## 2. Lighting Mood Arc (Pergeseran Cahaya Mengikuti Emosi Babak)
 
-## 3. Contoh Peta Shot
+Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot lewat `ubah_suasana()` di `inti.py`, yang otomatis menggeser `sun`, `fill`, `rim`, dan `world`):
 
-### A. Mode Padat Default: 9 Shot (~50 Detik, 3 Putaran Inti)
+| Babak Cerita | Preset `suasana` | Rekomendasi `langit` | Rasa Cahaya |
+|---|---|---|---|
+| **Hook & Setup Awal** | `siang` | `["#F6E9D7", "#7FBCE6"]` | Cerah hangat, bersih, mengundang |
+| **Krisis Struktur / Masalah** | `tegang` | `["#DCE4EE", "#7B8FA6"]` | Sedikit lebih sejuk & kontras tegas (tetap terbaca jelas, tidak gelap kusam) |
+| **Badai / Hujan Deras / Banjir** | `mendung` | `["#CBD5E1", "#64748B"]` | Kelabu berkabut lembut + `efek.hujan()` |
+| **Analogi Makro / Payoff Interior Terang** | `studio` | `["#FAF6EE", "#E2E8F0"]` | Terang lembut merata (*high-key*), ideal untuk meja eksperimen & lorong MRT putih terang |
+| **Solusi Berhasil / Hero Finale** | `emas` | `["#FDE2B8", "#6EA8DC"]` | *Golden hour* rendah keemasan + rim light hangat untuk rasa lega & epik |
+| **Penerangan Malam (hanya bila relevan)** | `malam` | `["#1E293B", "#0F172A"]` | Hanya dipakai jika topik benar-benar membahas penerangan/lampu malam |
 
-1. `01` (5 dtk) — **Hook** (`3/4 parit`): *"Bayangin kamu mau bikin jembatan. Tinggal taruh dua batang bambu di parit, beres, kan?"* — maskot menaruh bambu + rumah kampung.
-2. `02` (5 dtk) — **Masalah 1** (`3/4 dekat parit`, `warna: 'merah'`): motor lewat, bambu patah dua, motor nyemplung + cipratan (`crack`, `splash`).
-3. `03` (6 dtk) — **Transisi + Analogi 1** (`close-up penggaris`, `warna: 'biru'`): dibuka tepat dengan `Oke, *sini gue jelasin*.` saat cut ke close-up maskot menekuk penggaris tidur vs berdiri (`switch`).
-4. `04` (5 dtk) — **Solusi 1** (`close-up profil I`, `warna: 'biru'`): balok baja melebar atas-bawah jadi huruf `I` (*gelagar*, `clank`).
-5. `05` (6 dtk) — **Masalah 2** (`3/4 cutaway lumpur`, `warna: 'merah'`): bentang sungai lebar + pilar beton ambles miring di dasar lumpur (`rumble`, `crack`).
-6. `06` (6 dtk) — **Solusi 2** (`3/4 cutaway lumpur`, `warna: 'biru'`): tiang pancang menembus lumpur sampai tanah keras, pilar tegak lagi (`clank`).
-7. `07` (6 dtk) — **Masalah 3** (`3/4 selat + kapal`, `warna: 'merah'`): kapal kontainer besar terhalang pilar tengah (`rumble`).
-8. `08` (6 dtk) — **Solusi 3** (`3/4 selat kabel`, `warna: 'biru'`): pilar hilang, dua menara tinggi + kabel miring seimbang menahan dek, kapal melaju mulus (`clank`).
-9. `09` (5 dtk) — **Payoff, Kesimpulan & CTA** (`hero payoff 3/4`, `warna: 'hijau'`): kamera orbit/pull-back siang–sore memperlihatkan mobil melaju lancar di dek dan kapal lewat di bawah menara (`ding`) + kesimpulan singkat + *"Selamat, sekarang kamu paham cara kerja jembatan. Besok mau bikin apa?"*.
+> **Aturan Narasi Memimpin Visual:** visual penutup selalu mengikuti kalimat *Real-World Payoff* narasi. **Dilarang** menyelipkan kata *"sampai malam"* demi memicu efek malam.
 
-### B. Mode Panjang Opsional: 16 Shot (~90 Detik)
+---
 
-1. `01` (4 dtk) — **Mulai** (`3/4 parit`): 2 bambu di parit sawah + rumah kampung + maskot.
-2. `02` (5 dtk) — **Masalah** (`3/4 dekat parit`): motor lewat, bambu patah 2, motor nyemplung + cipratan (`crack`, `splash`).
-3. `03` (5 dtk) — **Analogi** (`close-up penggaris`): maskot tekuk penggaris tidur (melengkung) vs berdiri (kaku).
-4. `04` (5 dtk) — **Solusi** (`close-up profil I`): balok baja menghadap kamera, atas-bawah melebar jadi huruf `I` (`clank`).
-5. `05` (5 dtk) — **Masalah** (`3/4 sungai lebar`): bentang melebar, gelagar melendut kena berat sendiri (`rumble`).
-6. `06` (5 dtk) — **Solusi** (`3/4 sungai`): pilar beton didirikan di tengah sungai (`clank`).
-7. `07` (6 dtk) — **Masalah** (`3/4 cutaway lumpur`): dasar sungai lumpur, pilar ambles miring, dek patah (`rumble`, `crack`).
-8. `08` (6 dtk) — **Solusi** (`3/4 cutaway lumpur`): tiang pancang menembus lumpur sampai tanah keras (`clank`, `ding`).
-9. `09` (5 dtk) — **Masalah** (`3/4 selat + pilar`): kapal kontainer besar melaju mendekati pilar tengah (`womp`).
-10. `10` (6 dtk) — **Solusi** (`3/4 selat lebar`): pilar hilang, 2 menara tinggi + kabel miring muncul, kapal lewat mulus (`clank`).
-11. `11` (6 dtk) — **Masalah** (`3/4 selat penuh mobil`): mobil melaju padat, kabel dalam menyala kuning, menara ketarik miring (`rumble`).
-12. `12` (5 dtk) — **Solusi** (`3/4 selat`): kabel belakang muncul menyeimbangkan tarikan ala Suramadu (`clank`, `ding`).
-13. `13` (5 dtk) — **Masalah** (`close-up siar muai`): siang terik, baja memuai, ujung retak (`crack`).
-14. `14` (5 dtk) — **Solusi** (`close-up siar muai`): celah bergigi merenggang-merapat + bantalan karet (`clank`).
-15. `15` (6 dtk) — **Masalah -> Solusi** (`3/4 angin`): angin kencang memuntir dek + maskot oleng (`wind`) -> rangka pengaku segitiga mengunci (`clank`).
-16. `16` (6 dtk) — **Payoff & Kesimpulan** (`hero payoff 3/4`): kamera pull-back/orbit memperlihatkan jembatan kokoh dilalui mobil dan kapal (`ding`) + kesimpulan singkat + CTA terbuka.
+## 3. 3-Layer Depth, Props Lapangan, & Acting Maskot (9:16)
 
-## 4. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
+- **3 Lapis Kedalaman (FG / MG / BG):**
+  - **Foreground (10–15% tepi kiri/bawah dekat lensa):** taruh 1–2 prop ringan (`kerucut_proyek`, `pembatas_jalan`, pagar jembatan, batu tepi, atau bingkai potongan tanah) agar gerak kamera menghasilkan paralaks.
+  - **Midground (Hero):** struktur utama + maskot pembanding skala + aksi fisika.
+  - **Background:** bukit organik, gedung/rumah, dan `awan_gerak()` melayang pelan dari frame 0 sampai akhir.
+- **Zona Aman Shorts & Margin:**
+  - Subjek penting tidak boleh di kanan `>86%` (tombol Like/Komen), atas `<22%` (area `HeaderFase`), atau bawah `>74%` (subtitle *active-word*).
+  - Sisakan margin kiri/kanan minimal **10–12%** pada shot close-up agar maskot & alat peraga tidak terpotong.
+- **Palet Terang Interior & Detail Sekunder:**
+  - Interior cutaway wajib terang bersih (`#EAEFF5` / `#F3F1EA`), lapisan tanah cutaway bergradasi hangat bertingkat (bukan 1 blok abu polos).
+  - Tambahkan detail pemecah siluet (panel, baut/rivet, pipa penghubung, strip warna, `lampu_kerja()`, `papan_merek()` organik 1 buah di shot establishing).
+- **Acting Maskot Hidup (`aset/maskot.py`):**
+  - Jangan hanya mengulang `maskot_tunjuk` & `maskot_oleng`. Gunakan `maskot_lihat()` (antisipasi menoleh/mendongak 6–8 frame sebelum kejadian), `maskot_kaget()` saat ambruk/ambles, `maskot_angguk()` saat solusi klik, `maskot_sorak()` saat selebrasi, dan `maskot_idle()` agar tidak membeku seperti patung.
 
-- [ ] Tidak ada adegan permukaan yang didominasi blok abu-abu polos di bawah layar.
-- [ ] Aset `.glb` (maskot, kendaraan, kapal, rumah, pohon) tampak utuh dengan margin aman 10–12% dan tidak terpotong tepi layar.
-- [ ] Dinding interior/cutaway memakai warna terang bersih (bukan abu tua kusam) dan objek utama memiliki detail sekunder (panel, trim, baut, pipa, atau meteran).
-- [ ] Analogi (penggaris, huruf `I`, siar muai) terbaca langsung tanpa mendengar suara.
-- [ ] Header `• MASALAH` hanya muncul di scene kegagalan, `• SOLUSI` di scene solusi, `• SELESAI` di penutup.
-- [ ] Semua `callout` kontras tinggi dan garis penunjuknya mengenai objek 3D yang tepat.
-- [ ] **Kesesuaian Aktor–Verba:** Baca narasi tiap shot sambil memeriksa sel `scene-NN-uji.jpg`; aktor (`maskot`, kendaraan, angin, air) benar-benar melakukan kata kerja di narasi, bukan berdiri pasif di pinggir jalan.
-- [ ] **Orientasi & Kontak Fisik:** Aktor menghadap ke target (bukan membelakangi) dan tangan/kaki/roda menyentuh objek target tanpa celah jauh atau tembus badan.
-- [ ] **Perubahan Pose Antar-Frame:** Sel sebelum vs sesudah kata pemicu `di` memperlihatkan perubahan pose/posisi yang jelas (inspeksi frame PNG di `out/3d/<slug>/scene-NN/` bila sel `216px` kurang detail).
-- [ ] **Pratinjau Thumbnail (`<nama>-uji.png`):** Cek ruang langit atas 0%–28% bebas dari puncak subjek utama dan komposisi 3/4 terbaca dalam 1 detik.
-- [ ] **Bebas Koplanar / *Z-Fighting*:** Periksa batas tepi tanah–rumput (`blok_tebing()`), jalan–dek, dan pertemuan dua blok air (`BLENDED`) pada beberapa frame berurutan agar tidak muncul kedipan acak yang sering terlewat di sampling `frame_step=15`.
+---
+
+## 4. Disiplin Overlay Remotion (`HeaderFase` & `Callout`)
+
+1. **`HeaderFase` Berkelanjutan Per Babak (Anti "Ganti Slide Tiap 4 Detik"):**
+   - `HeaderFase` memakai gradasi krem tipis **20%** di atas. Jika 1 babak terdiri dari 2–3 shot berurutan (mis. Masalah → Close-Up Detail), **pakai `fase` yang identik** agar `ExplainerVideo.tsx` otomatis mengaktifkan `lanjut={true}` (header bertahan tenang tanpa *spring* berulang).
+   - Buat `fase.judul` super ringkas (**1–3 kata kunci**, contoh: `Pasang *pelengkung*`, `Belakang mesin *ambrol*`, `Dinding terowongan *bergaris*`).
+2. **Diet Ketat `Callout` (Maks. 3–5 per Episode):**
+   - Gunakan `callout` **hanya** untuk: (a) label komponen internal (`ULIR`, `GASKET`), (b) nama istilah teknik baru yang perlu diingat, atau (c) angka/fakta *wow* (`125 TAHUN`).
+   - **Hindari** callout peringatan merah redundan di setiap shot masalah (`✗ atap ambruk`, `✗ asap terjebak`) — biarkan visual 3D, `getar_kamera()`, mood `tegang`/`mendung`, dan reaksi maskot yang bercerita.
+
+---
+
+## 5. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
+
+- [ ] **Anti-Kembar:** tidak ada 2 shot berurutan dengan jarak, sudut, dan lensa yang sama persis.
+- [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
+- [ ] **Mood Cahaya:** pergeseran `suasana` (`siang`/`tegang`/`mendung`/`studio`/`emas`) terbaca jelas tanpa membuat adegan gelap kusam.
+- [ ] **Aset & Margin:** seluruh `.glb` dan maskot utuh dengan margin aman 10–12%, tidak terpotong tepi 9:16.
+- [ ] **Kesesuaian Aktor–Verba & Kontak Fisik:** aksi di narasi sesuai visual 3D; untuk verba tubuh langsung, maskot menghadap target dan menyentuhnya via helper sendi.
+- [ ] **Acting & Impact:** kepala maskot bereaksi (`maskot_lihat`/`maskot_kaget`/`maskot_sorak`), dan adegan runtuh/ambles memakai `getar_kamera()`.
+- [ ] **Payoff Kontras:** shot penutup menampilkan kontras visual/skala yang kuat (One-Point POV atau Extreme Scale Pull-Back) sesuai *Real-World Payoff*.
+- [ ] **Pratinjau Thumbnail (`<nama>-uji.png`):** ruang langit atas 0%–28% bebas judul & terbaca dalam 1 detik.
+- [ ] **Bebas Koplanar / *Z-Fighting*:** batas tanah–rumput (`blok_tebing()`), jalan–dek, dan material `BLENDED` (`bahan_air`/`bahan_tembus`) bersih di beberapa frame berurutan.

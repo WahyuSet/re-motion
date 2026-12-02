@@ -7,7 +7,14 @@ import random
 import bmesh
 import bpy
 
-from inti import bahan, bahan_logam, bola, ke_induk, kerucut, kosong, kotak, silinder, silinder_antara
+from aset.lookdev import bahan_stylized
+from inti import bahan, bahan_logam, bola, ke_induk, kerucut, kosong, kotak, rencana, silinder, silinder_antara, ubah
+
+
+def _bahan_prop(hexs, kasar=0.55, logam=0.0, emisi=0.0):
+    if rencana().get("lookdev") == "stylized":
+        return bahan_stylized(hexs, kasar=kasar, logam=logam, ao=0.30, emisi=emisi)
+    return bahan_logam(hexs, kasar=kasar, logam=logam) if logam > 0 else bahan(hexs, emisi)
 
 
 # ---------- struktur rekayasa ----------
@@ -294,3 +301,82 @@ def kerumunan(nama, daftar_posisi, palet=("#E53935", "#1E88E5", "#FDD835", "#43A
         ke_induk(k, induk)
         orang.append((b, k))
     return {"induk": induk, "orang": orang}
+
+
+# ---------- props lapangan proyek & micro-life ringan ----------
+
+
+def kerucut_proyek(nama, posisi, skala=1.0):
+    """Kerucut lalu lintas oranye-putih low-poly (<40 poli), alas di z=0."""
+    induk = kosong((0, 0, 0))
+    induk.name = nama
+    mat_oranye = _bahan_prop("#F97316", kasar=0.45)
+    mat_putih = _bahan_prop("#F8FAFC", kasar=0.40)
+    mat_alas = _bahan_prop("#1E293B", kasar=0.65)
+    ke_induk(kotak(f"{nama}-alas", (0, 0, 0.03), (0.42, 0.42, 0.06), "#1E293B", bevel=False, bahan_obj=mat_alas), induk)
+    ke_induk(kerucut(f"{nama}-badan", (0, 0, 0.36), 0.16, 0.62, "#F97316", bahan_obj=mat_oranye), induk)
+    ke_induk(silinder(f"{nama}-strip", (0, 0, 0.39), 0.105, 0.11, "#F8FAFC", sisi=10, bahan_obj=mat_putih), induk)
+    induk.location = posisi
+    induk.scale = (skala, skala, skala)
+    return induk
+
+
+def pembatas_jalan(nama, posisi, panjang=1.6, hadap=0.0, skala=1.0):
+    """Road barrier proyek merah-putih berkaki ringan, alas di z=0."""
+    induk = kosong((0, 0, 0))
+    induk.name = nama
+    mat_merah = _bahan_prop("#DC2626", kasar=0.45)
+    mat_putih = _bahan_prop("#F8FAFC", kasar=0.45)
+    mat_kaki = _bahan_prop("#334155", kasar=0.55, logam=0.4)
+    for idx, sx in enumerate((-panjang * 0.38, panjang * 0.38)):
+        ke_induk(kotak(f"{nama}-kaki-{idx}", (sx, 0, 0.38), (0.08, 0.36, 0.76), "#334155", bevel=False, bahan_obj=mat_kaki), induk)
+    seg = max(3, int(round(panjang / 0.38)))
+    lebar_seg = panjang / seg
+    for i in range(seg):
+        sx = -panjang * 0.5 + lebar_seg * (i + 0.5)
+        mat = mat_merah if i % 2 == 0 else mat_putih
+        hexs = "#DC2626" if i % 2 == 0 else "#F8FAFC"
+        ke_induk(kotak(f"{nama}-papan-{i}", (sx, 0, 0.62), (lebar_seg - 0.005, 0.08, 0.24), hexs, bevel=False, bahan_obj=mat), induk)
+    induk.location = posisi
+    induk.scale = (skala, skala, skala)
+    induk.rotation_euler = (0, 0, math.radians(hadap))
+    return induk
+
+
+def lampu_kerja(nama, posisi, hadap=0.0, skala=1.0, menyala=True):
+    """Tiang tripod lampu kerja proyek low-poly dengan kepala lampu beremisi hangat."""
+    induk = kosong((0, 0, 0))
+    induk.name = nama
+    mat_tiang = _bahan_prop("#F59E0B", kasar=0.42, logam=0.35)
+    mat_kepala = _bahan_prop("#1E293B", kasar=0.45, logam=0.5)
+    mat_cahaya = _bahan_prop("#FFFBEB", kasar=0.2, emisi=2.2 if menyala else 0.0)
+    ke_induk(silinder(f"{nama}-tiang", (0, 0, 0.78), 0.03, 1.56, "#F59E0B", sisi=8, bahan_obj=mat_tiang), induk)
+    for k in range(3):
+        a = math.radians(k * 120)
+        kaki = silinder_antara(f"{nama}-kaki-{k}", (0, 0, 0.42), (math.cos(a) * 0.34, math.sin(a) * 0.34, 0.0), 0.02, "#F59E0B", sisi=6, bahan_obj=mat_tiang)
+        ke_induk(kaki, induk)
+    ke_induk(kotak(f"{nama}-box", (0, 0, 1.62), (0.34, 0.14, 0.22), "#1E293B", bevel=False, bahan_obj=mat_kepala), induk)
+    ke_induk(kotak(f"{nama}-lensa", (0, -0.075, 1.62), (0.28, 0.02, 0.16), "#FFFBEB", bevel=False, bahan_obj=mat_cahaya), induk)
+    induk.location = posisi
+    induk.scale = (skala, skala, skala)
+    induk.rotation_euler = (0, 0, math.radians(hadap))
+    return induk
+
+
+def awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0):
+    """Klaster awan low-poly terang yang melayang pelan kontinu dari frame 0 sampai `frame_akhir`."""
+    mat = _bahan_prop("#FFFFFF", kasar=0.92, emisi=0.08)
+    awan = []
+    for idx, pos in enumerate(daftar_posisi):
+        induk = kosong((0, 0, 0))
+        induk.name = f"{nama}-{idx}"
+        for j, (ox, oy, oz, r) in enumerate(((0.0, 0.0, 0.0, 0.65), (-0.55, 0.08, -0.08, 0.48), (0.58, -0.05, -0.06, 0.50))):
+            b = bola(f"{nama}-{idx}-b-{j}", (ox, oy, oz), r, "#FFFFFF", subdivisi=1, bahan_obj=mat)
+            b.scale = (1.35, 0.9, 0.62)
+            ke_induk(b, induk)
+        induk.location = pos
+        s = skala * (0.88 + (idx % 3) * 0.14)
+        induk.scale = (s, s, s)
+        ubah(induk, "location", (pos[0] + geser_x, pos[1], pos[2]), 0, max(1, frame_akhir - 1))
+        awan.append(induk)
+    return awan

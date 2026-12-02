@@ -100,6 +100,10 @@ export const PEMBUKA_PENGHUBUNG = new Set([
   'nah',
 ]);
 
+/** Mode seri domino: "tapi" dan "jadi" sah sebagai rantai ritmis; pembuka gaya presentasi langsung ditandai. */
+const PEMBUKA_PRESENTASI_SERI = new Set(['solusinya', 'masalahnya', 'caranya']);
+const PEMBUKA_PENGHUBUNG_SERI = new Set(['makanya', 'maka', 'padahal', 'apalagi', 'nah']);
+
 const pembukaScene = (narasi) => {
   const m = polos(narasi ?? '').trim().match(/^[\p{L}]+/u);
   return m ? m[0].toLowerCase() : '';
@@ -138,6 +142,9 @@ export const cekNarasiVideo = (script, lapor, profil = null) => {
     }
 
     // N6: anti-penghubung formulaik di awal scene (beruntun >= 3 atau pembuka sama >= 2).
+    // Khusus mode seri: rantai domino "tapi"/"jadi" diizinkan, sementara pembuka presentasi ("solusinya", "masalahnya", "caranya") ditolak.
+    const seri = script?.mode === 'seri';
+    const daftarPenghubung = seri ? PEMBUKA_PENGHUBUNG_SERI : PEMBUKA_PENGHUBUNG;
     const hitungan = new Map();
     let beruntun = [];
     const laporBeruntun = () => {
@@ -155,7 +162,14 @@ export const cekNarasiVideo = (script, lapor, profil = null) => {
 
     for (const s of scenes) {
       const kata = pembukaScene(s.narasi);
-      if (PEMBUKA_PENGHUBUNG.has(kata)) {
+      if (seri && PEMBUKA_PRESENTASI_SERI.has(kata)) {
+        lapor.warn(
+          where,
+          `N6 pembuka presentasi "${kata}" di scene ${s.no} terasa kaku seperti slide.`,
+          'Langsung masuk ke kejadian atau pakai rantai lisan "Tapi..." / "Jadi, kamu...".',
+        );
+      }
+      if (daftarPenghubung.has(kata)) {
         beruntun.push({no: s.no, kata});
         hitungan.set(kata, (hitungan.get(kata) ?? 0) + 1);
       } else {
@@ -180,18 +194,21 @@ export const cekNarasiVideo = (script, lapor, profil = null) => {
 // 2,4 kata per detik (sama dengan scripts/narasi.mjs), plus jeda sekitar 0,5 detik per scene.
 const KATA_PER_DETIK = 2.4;
 const JEDA_SCENE = 0.5;
+const JEDA_SCENE_SERI = 0.3;
 /** Batas kalau profil tidak diberikan (= short). */
 const DURASI_SHORT = {min: 0, max: 60};
-/** Batas Extended Short untuk seri progresif "Bikin X dari Nol" (6-7 loop masalah -> solusi). */
-const DURASI_SERI = {min: 45, max: 120};
+/** Batas Extended Short untuk seri progresif "Bikin X dari Nol" (5-8 putaran domino). */
+const DURASI_SERI = {min: 45, max: 150};
 
 /** Perkiraan durasi tiap scene (detik), memakai kata.json kalau ada. */
-export const detikScene = (script, kataJson) =>
-  (script?.scenes ?? []).map((s, i) => {
+export const detikScene = (script, kataJson) => {
+  const jeda = script?.mode === 'seri' ? JEDA_SCENE_SERI : JEDA_SCENE;
+  return (script?.scenes ?? []).map((s, i) => {
     const kata = kataJson?.[i];
     const detik = Array.isArray(kata) && kata.length ? kata[kata.length - 1][1] : polos(s.narasi ?? '').split(/\s+/).filter(Boolean).length / KATA_PER_DETIK;
-    return detik + JEDA_SCENE;
+    return detik + jeda;
   });
+};
 
 export const perkiraanDurasi = (script, kataJson) => detikScene(script, kataJson).reduce((a, b) => a + b, 0);
 

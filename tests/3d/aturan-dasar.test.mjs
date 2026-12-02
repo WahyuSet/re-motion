@@ -19,6 +19,15 @@ test('klip scene 1 yang memenuhi syarat hook lolos', async () => {
   assert.deepEqual((await cek(klipHook())).errors, []);
 });
 
+test('C7 menerima preset suasana mood arc baru (tegang, mendung, studio, emas)', async () => {
+  for (const suasana of ['tegang', 'mendung', 'studio', 'emas']) {
+    const hasil = await cek((k) => {
+      klip(k).suasana = suasana;
+    });
+    assert.deepEqual(hasil.errors, [], suasana);
+  }
+});
+
 const kasus = [
   ['J1 JSON rusak menyebut baris dan kolom', (k) => { k.teks = '{\n  "slug": "x",\n  "klip": [}'; k.data = null; k.galatParse = (() => { try { JSON.parse(k.teks); } catch (e) { return e.message; } })(); }, ['J1', 'baris 3', 'kolom']],
   ['J1 file belum ada', (k) => { k.teks = null; k.data = null; }, ['J1', '3d:baru']],

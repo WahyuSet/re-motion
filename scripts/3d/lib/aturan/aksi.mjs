@@ -20,7 +20,7 @@ const AKSI_KAMU = [
 const NEGASI = /\b(?:tidak|tak|gak|ga|nggak|enggak|bukan|jangan)\b/i;
 const VERBA_SENDI = /(dorong|tarik|angkat|tekuk|tumpuk|tunjuk|pegang|jalan)/;
 const HELPER_SENDI =
-  /maskot_(?:dorong|tarik|tunjuk|angkat_tangan|jalan|oleng|jatuh|lompat|pegang_benda)\s*\(|["'](?:lengan_(?:kiri|kanan)|kaki_(?:kiri|kanan)|tangan_(?:kiri|kanan)|badan|kepala)["']/;
+  /maskot_(?:dorong|tarik|tunjuk|angkat_tangan|jalan|oleng|jatuh|lompat|pegang_benda|lihat|kaget|angguk|sorak|idle)\s*\(|["'](?:lengan_(?:kiri|kanan)|kaki_(?:kiri|kanan)|tangan_(?:kiri|kanan)|badan|kepala)["']/;
 
 const bacaOpsional = (jalur) => (fs.existsSync(jalur) ? fs.readFileSync(jalur, 'utf8') : null);
 

@@ -34,10 +34,12 @@ test('kamera dinamis, suasana, lookdev, dan dependensi (termasuk .glb) diteruska
     k.katalog.set.uji.lookdev = 'stylized';
     k.katalog.set.uji.dependensi = ['aset/maskot.py', 'assets/3d/mobil.glb'];
     k.katalog.set.uji.kamera.l.lihat_ke = [0, 0, -2];
+    k.katalog.set.uji.kamera.l.dof = 2.8;
     return k;
   });
   const r = rencanaKlip(ktxDinamis, entri);
   assert.deepEqual(r.kamera.lihat_ke, [0, 0, -2]);
+  assert.equal(r.kamera.dof, 2.8);
   assert.equal(r.suasana, 'malam');
   assert.equal(r.lookdev, 'stylized');
   assert.deepEqual(r.dependensi, ['aset/maskot.py', 'assets/3d/mobil.glb']);

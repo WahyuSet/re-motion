@@ -146,7 +146,7 @@ Tidak ada pilihan isi. Tulis `"isi": {}`.
 
 Cocok untuk: seri progresif stylized bikin jembatan dari nol: 3/4 parit bambu, close-up analogi penggaris & balok I, cutaway 3/4 tiang pancang, jembatan kabel 3/4, rangka pengaku.
 
-Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`).
+Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`, `tegang`, `mendung`, `studio`, `emas`).
 
 Syarat kalau dipakai di scene 1: `tahap`: `bambu`
 
@@ -192,7 +192,7 @@ Syarat kalau dipakai di scene 1: `tahap`: `bambu`
 
 Cocok untuk: seri progresif stylized bikin bendungan dari nol: 3/4 tanggul sungai, analogi tangki tekanan air, dinding miring gravitasi, cutaway rembesan & tirai kedap, luapan, saluran pelimpah, PLTA malam.
 
-Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`).
+Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`, `tegang`, `mendung`, `studio`, `emas`).
 
 Syarat kalau dipakai di scene 1: `tahap`: `tanggul`
 
@@ -230,3 +230,45 @@ Syarat kalau dipakai di scene 1: `tahap`: `tanggul`
 | `pintu-buka` | 1.3 | pintu air terpasang dan terangkat sehingga aliran keluar terkendali melalui saluran pelimpah bertangga | - | `tahap`: `pelimpah` | ya |
 | `turbin-listrik` | 1.5 | mobil melintas di puncak dan turbin pembangkit listrik berputar menyala | - | `tahap`: `selesai` | ya |
 | `malam-nyala` | 1.5 | suasana beralih ke malam hari dan lampu bendungan serta rumah warga menyala | - | `tahap`: `pelimpah` / `selesai` | tidak |
+
+## terowongan-nol
+
+Cocok untuk: seri progresif stylized bikin terowongan nembus gunung: 3/4 portal kotak, atap ambruk, close-up analogi cangkang telur, portal pelengkung, cutaway galian & TBM cincin beton, cutaway asap & kipas jet plafon, hero siang cerah.
+
+Suasana bawaan: `siang` (opsional di klip: `siang`, `sore`, `malam`, `tegang`, `mendung`, `studio`, `emas`).
+
+Syarat kalau dipakai di scene 1: `tahap`: `kotak`
+
+### Isi
+
+| Kunci | Pilihan | Bawaan |
+|---|---|---|
+| `tahap` | `kotak`, `analogi`, `lengkung`, `gali`, `tbm`, `asap`, `kipas`, `selesai` | `kotak` |
+
+### Kamera
+
+| Nama | Boleh di scene 1 | Area subjek (kiri, atas, kanan, bawah, persen layar) |
+|---|---|---|
+| `portal-awal` | ya | 10, 28, 86, 70 |
+| `portal-dekat` | tidak | 10, 26, 86, 70 |
+| `analogi-telur` | tidak | 14, 24, 86, 72 |
+| `portal-lengkung` | tidak | 10, 26, 86, 70 |
+| `cutaway-gali` | tidak | 10, 26, 86, 70 |
+| `cutaway-tbm` | tidak | 10, 26, 86, 70 |
+| `cutaway-asap` | tidak | 10, 26, 86, 70 |
+| `cutaway-kipas` | tidak | 10, 26, 86, 70 |
+| `hero-terowongan` | tidak | 8, 28, 86, 70 |
+
+### Gerak
+
+| Nama | Detik | Arti | Butuh | Syarat isi | Terus sampai akhir |
+|---|---|---|---|---|---|
+| `gali-kotak` | 1.3 | maskot menunjuk mulut lubang kotak saat ekskavator maju mengeruk kaki gunung | - | `tahap`: `kotak` | tidak |
+| `atap-ambruk` | 1.5 | atap kotak retak dan ambruk bersama batu runtuh sementara maskot oleng mundur | - | `tahap`: `kotak` | tidak |
+| `remas-telur` | 1.5 | maskot meremas ujung telur makro dengan kedua lengan dan panah gaya menyebar merata ke samping | - | `tahap`: `analogi` | tidak |
+| `bentuk-lengkung` | 1.3 | struktur pelengkung beton muncul kokoh dan panah beban mengalir ke tanah sementara maskot menunjuk | - | `tahap`: `lengkung` | tidak |
+| `gali-longsor` | 1.5 | ekskavator bergetar menggerus batu keras lalu bongkahan tanah atap ambrol longsor | - | `tahap`: `gali` | tidak |
+| `tbm-maju` | 1.5 | mesin bor TBM maju dengan kepala bor berputar dan cincin beton pracetak terpasang bertahap | - | `tahap`: `tbm` | tidak |
+| `asap-terjebak` | 1.4 | mobil, taksi, dan truk melintas ramai sementara asap knalpot terjebak di atap dan maskot oleng | - | `tahap`: `asap` | ya |
+| `kipas-nyala` | 1.4 | tiga kipas jet plafon muncul berputar mendorong asap keluar dengan panah udara segar sementara maskot menunjuk | - | `tahap`: `kipas` | ya |
+| `terowongan-lancar` | 1.5 | kendaraan melintas lancar di terowongan pelengkung dengan kipas jet berputar dan maskot menunjuk portal | - | `tahap`: `selesai` | ya |

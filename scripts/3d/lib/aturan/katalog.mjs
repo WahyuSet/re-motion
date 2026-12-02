@@ -2,7 +2,7 @@
 import {isiLengkap} from '../katalog.mjs';
 
 const pilihan = (obj) => Object.keys(obj).join(', ') || '(tidak ada)';
-const SUASANA_SAH = ['siang', 'sore', 'malam'];
+const SUASANA_SAH = ['siang', 'sore', 'malam', 'tegang', 'mendung', 'studio', 'emas'];
 
 const cekSuasana = (entri, where, lapor) => {
   if (entri.suasana === undefined) return true;

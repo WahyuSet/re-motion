@@ -50,10 +50,10 @@ const SudutSeleksi: React.FC<{posisi: React.CSSProperties; warna: string}> = ({p
  * Gradasi krem tipis di bagian atas memastikan teks gelap tetap memenuhi kontras tinggi
  * meskipun adegan 3D di bawahnya berubah ke malam atau langit gelap.
  */
-export const HeaderFase: React.FC<{fase: PhaseHeader}> = ({fase}) => {
+export const HeaderFase: React.FC<{fase: PhaseHeader; lanjut?: boolean}> = ({fase, lanjut = false}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const masuk = spring({frame, fps, config: {damping: 18, mass: 0.65}});
+  const masuk = lanjut ? 1 : spring({frame, fps, config: {damping: 18, mass: 0.65}});
   const aksen = WARNA_FASE[fase.warna ?? 'biru'];
   const segmen = kelompokkanJudul(fase.judul);
 
@@ -65,9 +65,9 @@ export const HeaderFase: React.FC<{fase: PhaseHeader}> = ({fase}) => {
           top: 0,
           left: 0,
           right: 0,
-          height: '30%',
+          height: '20%',
           background:
-            'linear-gradient(180deg, rgba(250, 248, 243, 0.96) 0%, rgba(250, 248, 243, 0.80) 54%, rgba(250, 248, 243, 0) 100%)',
+            'linear-gradient(180deg, rgba(250, 248, 243, 0.94) 0%, rgba(250, 248, 243, 0.72) 58%, rgba(250, 248, 243, 0) 100%)',
         }}
       />
       <div

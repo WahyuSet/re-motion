@@ -5,7 +5,7 @@ import random
 
 import bpy
 
-from inti import bahan, bola, engsel, kotak, panah, rencana, sembunyi, silinder, tampil, ubah, warna
+from inti import bahan, bola, engsel, kotak, panah, rencana, sembunyi, silinder, tampil, target_kamera, ubah, warna
 
 
 def aliran_panah(nama, titik, hexs, mulai, frame_akhir, jumlah=3, detik_siklus=2.0, skala=1.0):
@@ -94,6 +94,35 @@ def getar(o, mulai, selesai, amplitudo=0.06, langkah=3, seed=1):
         f += langkah
     o.location = (x0, y0, z0)
     o.keyframe_insert("location", frame=selesai)
+
+
+def getar_kamera(mulai, selesai, amplitudo=0.08, langkah=2, seed=3):
+    """Getarkan `target_kamera()` dengan peluruhan linear agar benturan/runtuh terasa tanpa merusak jalur kamera."""
+    target = target_kamera()
+    if target is None or selesai <= mulai:
+        return
+    step = max(1, langkah)
+    bingkai = list(range(mulai, selesai, step))
+    if bingkai[-1] != selesai:
+        bingkai.append(selesai)
+    posisi_asli = {}
+    for f in bingkai:
+        bpy.context.scene.frame_set(f)
+        posisi_asli[f] = tuple(target.location)
+    acak = random.Random(seed)
+    rentang = max(1, selesai - mulai)
+    for f in bingkai:
+        x0, y0, z0 = posisi_asli[f]
+        if f in (mulai, selesai):
+            target.location = (x0, y0, z0)
+        else:
+            amp = amplitudo * (1.0 - (f - mulai) / rentang)
+            target.location = (
+                x0 + acak.uniform(-amp, amp),
+                y0 + acak.uniform(-amp * 0.4, amp * 0.4),
+                z0 + acak.uniform(-amp, amp),
+            )
+        target.keyframe_insert("location", frame=f)
 
 
 def jatuh_roboh(o, pivot, sudut_derajat, sumbu, mulai, selesai):

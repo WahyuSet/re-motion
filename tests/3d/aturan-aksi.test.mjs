@@ -186,3 +186,14 @@ test('A3 tidak false-positive pada kalimat deskriptif non-fisik seperti melengku
   });
   assert.deepEqual(deskriptif, {errors: [], warnings: []});
 });
+
+test('A4 mengenali helper acting kepala dan reaksi maskot baru (maskot_lihat, maskot_kaget, maskot_sorak)', async () => {
+  for (const helper of ['maskot_lihat(obj["maskot"], 20, 15, mulai, selesai)', 'maskot_kaget(obj["maskot"], mulai, selesai)', 'maskot_sorak(obj["maskot"], mulai, selesai)']) {
+    const ok = await buatSeri((k) => {
+      k.pythonSet = {
+        'uji.py': `\n@gerak("dorong-mobil")\ndef dorong_mobil(obj, mulai, selesai, frame_akhir):\n    ${helper}\n`,
+      };
+    });
+    assert.deepEqual(ok, {errors: [], warnings: []}, helper);
+  }
+});

@@ -10,6 +10,7 @@ export const muatModulWaktu = () =>
   (modul ??= Promise.all([importTs('src/lib/kata.ts'), importTs('src/explainer/prep.ts')]).then(([kata, prep]) => ({
     kata,
     EKOR_EXPLAINER: prep.EKOR_EXPLAINER,
+    EKOR_SERI: prep.EKOR_SERI,
     TAHAN_AKHIR: prep.TAHAN_AKHIR,
   })));
 
@@ -35,7 +36,8 @@ export const durasiScene = (script, kataJson, i, modul, fps = 30) => {
   if (!kata?.length) return null;
   const berikut = terakhir ? 0 : modul.kata.transitionFrames(script.scenes[i + 1].transition ?? 'none');
   const akhir = kata[kata.length - 1][1];
-  return modul.kata.NARASI_DELAY + Math.ceil(akhir * fps) + modul.EKOR_EXPLAINER + (scene.tahan ?? 0) + berikut + tahanAkhir;
+  const ekor = script.mode === 'seri' ? modul.EKOR_SERI : modul.EKOR_EXPLAINER;
+  return modul.kata.NARASI_DELAY + Math.ceil(akhir * fps) + ekor + (scene.tahan ?? 0) + berikut + tahanAkhir;
 };
 
 /** Kemunculan ke-`ke` dari kata atau frasa `di`. `idx` -1 kalau tidak ada; `jumlah` = total kemunculan. */

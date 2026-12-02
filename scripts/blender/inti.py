@@ -12,12 +12,37 @@ GERAK = {}
 _rencana = {}
 _bahan = {}
 _skala_asli = {}
-_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None}
+_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None, "fill": None, "rim": None}
 
 SUASANA = {
-    "siang": {"rotasi": (50, 0, -30), "energi": 3.0, "warna": (1.0, 0.95, 0.88), "sudut": 8, "langit": 1.0},
-    "sore": {"rotasi": (72, 0, -45), "energi": 2.6, "warna": (1.0, 0.78, 0.52), "sudut": 10, "langit": 0.9},
-    "malam": {"rotasi": (40, 0, 25), "energi": 0.45, "warna": (0.45, 0.62, 0.95), "sudut": 14, "langit": 0.35},
+    "siang": {
+        "rotasi": (50, 0, -30), "energi": 3.0, "warna": (1.0, 0.95, 0.88), "sudut": 8, "langit": 1.0,
+        "fill_energi": 260.0, "fill_warna": (0.86, 0.94, 1.0), "rim_energi": 260.0, "rim_warna": (1.0, 0.95, 0.85),
+    },
+    "sore": {
+        "rotasi": (72, 0, -45), "energi": 2.6, "warna": (1.0, 0.78, 0.52), "sudut": 10, "langit": 0.9,
+        "fill_energi": 140.0, "fill_warna": (0.86, 0.94, 1.0), "rim_energi": 260.0, "rim_warna": (1.0, 0.95, 0.85),
+    },
+    "malam": {
+        "rotasi": (40, 0, 25), "energi": 0.45, "warna": (0.45, 0.62, 0.95), "sudut": 14, "langit": 0.35,
+        "fill_energi": 35.0, "fill_warna": (0.86, 0.94, 1.0), "rim_energi": 85.0, "rim_warna": (0.55, 0.72, 1.0),
+    },
+    "tegang": {
+        "rotasi": (58, 8, -18), "energi": 2.45, "warna": (0.88, 0.93, 1.0), "sudut": 5, "langit": 0.88,
+        "fill_energi": 170.0, "fill_warna": (0.76, 0.86, 1.0), "rim_energi": 210.0, "rim_warna": (0.90, 0.94, 1.0),
+    },
+    "mendung": {
+        "rotasi": (62, 6, -25), "energi": 1.65, "warna": (0.82, 0.88, 0.95), "sudut": 18, "langit": 0.82,
+        "fill_energi": 210.0, "fill_warna": (0.78, 0.85, 0.94), "rim_energi": 130.0, "rim_warna": (0.84, 0.90, 0.96),
+    },
+    "studio": {
+        "rotasi": (42, 10, -32), "energi": 2.9, "warna": (1.0, 0.99, 0.96), "sudut": 14, "langit": 1.30,
+        "fill_energi": 300.0, "fill_warna": (0.94, 0.97, 1.0), "rim_energi": 240.0, "rim_warna": (1.0, 0.98, 0.94),
+    },
+    "emas": {
+        "rotasi": (68, 10, -48), "energi": 3.6, "warna": (1.0, 0.83, 0.58), "sudut": 8, "langit": 1.15,
+        "fill_energi": 180.0, "fill_warna": (0.95, 0.88, 0.80), "rim_energi": 300.0, "rim_warna": (1.0, 0.88, 0.65),
+    },
 }
 
 
@@ -55,6 +80,11 @@ def kamera_aktif():
 
 def target_kamera():
     return _panggung["target"]
+
+
+def daftar_lampu_lookdev(fill, rim):
+    _panggung["fill"] = fill
+    _panggung["rim"] = rim
 
 
 def pakai_lingkungan():
@@ -386,7 +416,7 @@ def dunia(langit, kekuatan):
 
 
 def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
-    """Animasikan transisi matahari dan langit dari kondisi saat ini ke `suasana_akhir`."""
+    """Animasikan transisi matahari, 3-point lookdev (jika aktif), dan langit ke `suasana_akhir`."""
     spec = SUASANA[suasana_akhir]
     sun_obj = _panggung["sun"]
     if sun_obj is not None:
@@ -397,6 +427,19 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
         sun.color = spec["warna"]
         sun.keyframe_insert("energy", frame=selesai_f)
         sun.keyframe_insert("color", frame=selesai_f)
+    for kunci, k_energi, k_warna in (
+        ("fill", "fill_energi", "fill_warna"),
+        ("rim", "rim_energi", "rim_warna"),
+    ):
+        lampu_obj = _panggung.get(kunci)
+        if lampu_obj is not None and k_energi in spec:
+            ld = lampu_obj.data
+            ld.keyframe_insert("energy", frame=mulai_f)
+            ld.keyframe_insert("color", frame=mulai_f)
+            ld.energy = spec[k_energi]
+            ld.color = spec[k_warna]
+            ld.keyframe_insert("energy", frame=selesai_f)
+            ld.keyframe_insert("color", frame=selesai_f)
     d = _panggung["dunia"]
     if d is None:
         return
@@ -450,6 +493,11 @@ def kamera(spec, frame_akhir):
             target.keyframe_insert("location", frame=0)
             target.location = spec["lihat_ke"]
             target.keyframe_insert("location", frame=akhir)
+    dof = spec.get("dof")
+    if dof:
+        cam.data.dof.use_dof = True
+        cam.data.dof.focus_object = target
+        cam.data.dof.aperture_fstop = float(dof)
     bpy.context.scene.camera = cam
     _panggung["kamera"] = cam
     _panggung["target"] = target

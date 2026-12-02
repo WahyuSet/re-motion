@@ -16,6 +16,8 @@ export const TAHAN_AKHIR = 30;
  * panjang file audio, jadi hening sisa potongan TTS tidak ikut memperlambat.
  */
 export const EKOR_EXPLAINER = 6;
+/** Ekor lebih rapat untuk mode seri 3D agar transisi antar-shot mengalir satu napas. */
+export const EKOR_SERI = 2;
 
 const TRANSISI_BAB = 'whip' as const;
 
@@ -36,11 +38,11 @@ export const getExplainerDuration = (script: ExplainerScript) =>
  * `duration` di naskah diabaikan untuk scene bernarasi: angka itu cuma perkiraan sebelum audio ada, dan
  * dulu membuat hening sampai 2 detik di antara scene. Jeda yang disengaja ditulis lewat `tahan`.
  */
-const durasiNarasi = (scene: ExplainerScene, fps: number, nextTransition: number) => {
+const durasiNarasi = (scene: ExplainerScene, fps: number, nextTransition: number, ekor = EKOR_EXPLAINER) => {
   const kata = scene.kata as WordTiming[] | undefined;
   const last = kata?.[kata.length - 1];
   const akhir = Array.isArray(last) ? last[1] : estimateSeconds(scene.narasi ?? '');
-  return NARASI_DELAY + Math.ceil(akhir * fps) + EKOR_EXPLAINER + (scene.tahan ?? 0) + nextTransition;
+  return NARASI_DELAY + Math.ceil(akhir * fps) + ekor + (scene.tahan ?? 0) + nextTransition;
 };
 
 export const prepareExplainerScript = async (
@@ -71,8 +73,9 @@ export const prepareExplainerScript = async (
     scenes = res.scenes as unknown as ExplainerScene[];
   }
 
+  const ekor = script.mode === 'seri' ? EKOR_SERI : EKOR_EXPLAINER;
   const rapat = scenes.map((scene, i) =>
-    scene.narasi ? {...scene, duration: durasiNarasi(scene, fps, nextTransition(i))} : scene,
+    scene.narasi ? {...scene, duration: durasiNarasi(scene, fps, nextTransition(i), ekor)} : scene,
   );
   return {...script, scenes: tahanAkhir(rapat)};
 };

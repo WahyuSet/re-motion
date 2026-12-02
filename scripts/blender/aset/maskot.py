@@ -275,6 +275,77 @@ def maskot_tunjuk(m, mulai, selesai, sisi="kanan", sudut_x=-78, sudut_z=0):
     m[f"lengan_{sisi}"].keyframe_insert("rotation_euler", frame=selesai)
 
 
+def maskot_lihat(m, yaw_derajat, pitch_derajat, mulai, selesai, balik_di=None):
+    """Putar poros kepala maskot untuk menoleh/mendongak (pitch positif = mendongak, yaw positif = menoleh ke +X)."""
+    kepala = m["kepala"]
+    siap = min(selesai, mulai + 6)
+    ubah(kepala, "rotation_euler", (math.radians(-pitch_derajat), 0.0, math.radians(yaw_derajat)), mulai, siap)
+    kepala.keyframe_insert("rotation_euler", frame=selesai)
+    if balik_di is not None and balik_di > selesai:
+        ubah(kepala, "rotation_euler", (0.0, 0.0, 0.0), selesai, balik_di)
+
+
+def maskot_angguk(m, mulai, selesai, jumlah=2, sudut=16):
+    """Maskot menganggukkan kepala dengan ritme natural."""
+    kepala = m["kepala"]
+    bpy.context.scene.frame_set(mulai)
+    r0 = tuple(kepala.rotation_euler)
+    kepala.keyframe_insert("rotation_euler", frame=mulai)
+    rentang = max(4, (selesai - mulai) // max(1, jumlah))
+    for i in range(jumlah):
+        f0 = mulai + i * rentang
+        f1 = f0 + rentang // 2
+        f2 = min(selesai, f0 + rentang)
+        kepala.rotation_euler = r0
+        kepala.keyframe_insert("rotation_euler", frame=f0)
+        kepala.rotation_euler = (r0[0] + math.radians(sudut), r0[1], r0[2])
+        kepala.keyframe_insert("rotation_euler", frame=f1)
+        kepala.rotation_euler = r0
+        kepala.keyframe_insert("rotation_euler", frame=f2)
+
+
+def maskot_kaget(m, mulai, selesai, mundur=0.35):
+    """Reaksi terkejut: lengan naik defensif, badan condong mundur, kepala mendongak, langkah mundur pendek."""
+    siap = min(selesai, mulai + 7)
+    induk = m["induk"]
+    bpy.context.scene.frame_set(mulai)
+    x0, y0, z0 = induk.location
+    hadap = induk.rotation_euler.z
+    # Arah hadap lokal maskot adalah -Y, jadi mundur sepanjang +Y lokal = (-sin(z), cos(z)).
+    bx = x0 - math.sin(hadap) * mundur
+    by = y0 + math.cos(hadap) * mundur
+    ubah(induk, "location", (bx, by, z0), mulai, selesai)
+    ubah(m["badan"], "rotation_euler", (math.radians(-10), 0.0, 0.0), mulai, siap)
+    ubah(m["kepala"], "rotation_euler", (math.radians(-12), 0.0, 0.0), mulai, siap)
+    ubah(m["lengan_kiri"], "rotation_euler", (math.radians(-115), math.radians(18), 0.0), mulai, siap)
+    ubah(m["lengan_kanan"], "rotation_euler", (math.radians(-115), math.radians(-18), 0.0), mulai, siap)
+
+
+def maskot_sorak(m, mulai, selesai):
+    """Pose selebrasi kedua lengan terangkat tinggi dan kepala mendongak senang."""
+    siap = min(selesai, mulai + 8)
+    ubah(m["lengan_kiri"], "rotation_euler", (math.radians(-152), math.radians(14), 0.0), mulai, siap)
+    ubah(m["lengan_kanan"], "rotation_euler", (math.radians(-152), math.radians(-14), 0.0), mulai, siap)
+    ubah(m["kepala"], "rotation_euler", (math.radians(-10), 0.0, 0.0), mulai, siap)
+    m["lengan_kiri"].keyframe_insert("rotation_euler", frame=selesai)
+    m["lengan_kanan"].keyframe_insert("rotation_euler", frame=selesai)
+
+
+def maskot_idle(m, mulai, frame_akhir, siklus=45, sudut=1.8):
+    """Gerak napas/ayun badan super halus agar maskot tidak membeku seperti patung."""
+    badan = m["badan"]
+    setengah = max(8, siklus // 2)
+    bpy.context.scene.frame_set(mulai)
+    r0 = tuple(badan.rotation_euler)
+    badan.keyframe_insert("rotation_euler", frame=mulai)
+    f, arah = mulai + setengah, 1
+    while f <= frame_akhir:
+        badan.rotation_euler = (r0[0] + math.radians(sudut * arah), r0[1], r0[2])
+        badan.keyframe_insert("rotation_euler", frame=f)
+        f += setengah
+        arah = -arah
+
+
 def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_di=None, posisi_lepas=None, durasi_lepas=6):
     """Menempelkan benda ke tangan maskot memakai constraint CHILD_OF agar tidak melayang sendiri.
 

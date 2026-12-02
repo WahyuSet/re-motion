@@ -30,7 +30,7 @@ const bagianSet = (nama, set) => {
     `## ${nama}`,
     '',
     `Cocok untuk: ${set.cocok_untuk}.`,
-    ...(set.suasana ? ['', `Suasana bawaan: ${kode(set.suasana)} (opsional di klip: \`siang\`, \`sore\`, \`malam\`).`] : []),
+    ...(set.suasana ? ['', `Suasana bawaan: ${kode(set.suasana)} (opsional di klip: \`siang\`, \`sore\`, \`malam\`, \`tegang\`, \`mendung\`, \`studio\`, \`emas\`).`] : []),
     '',
     `Syarat kalau dipakai di scene 1: ${syarat(set.syarat_hook)}`,
     '',

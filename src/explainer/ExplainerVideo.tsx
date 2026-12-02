@@ -23,7 +23,7 @@ import {nomorBab, tampilBanner} from './bab';
 import {BabBanner} from './BabBanner';
 import {explainerTheme} from './theme';
 import {profilDari, type FormatExplainer} from './format';
-import type {ExplainerScene, ExplainerScript} from './types';
+import type {ExplainerScene, ExplainerScript, PhaseHeader} from './types';
 
 export {explainerTransitionFrames, getExplainerDuration, prepareExplainerScript};
 
@@ -57,18 +57,22 @@ const FullSceneBackdrop: React.FC<{scene: ExplainerScene; index: number; format:
   );
 };
 
+const faseSama = (a?: PhaseHeader, b?: PhaseHeader) =>
+  Boolean(a && b && a.label === b.label && a.judul === b.judul && (a.warna ?? 'biru') === (b.warna ?? 'biru'));
+
 const renderExplainerScene = (
   scene: ExplainerScene,
   fps: number,
   index: number,
   format: FormatExplainer,
   gayaSubtitle: 'kotak' | 'aktif',
+  prevFase?: PhaseHeader,
 ) => {
   const words = sceneWords(scene, fps);
   return (
     <AbsoluteFill>
       <FullSceneBackdrop scene={scene} index={index} format={format} />
-      {scene.fase ? <HeaderFase fase={scene.fase} /> : null}
+      {scene.fase ? <HeaderFase fase={scene.fase} lanjut={faseSama(scene.fase, prevFase)} /> : null}
       {scene.type === 'hook' ? <HookSceneView scene={scene} words={words} /> : null}
       {scene.type === 'beat' ? <BeatSceneView scene={scene} words={words} /> : null}
       {scene.type === 'stage' ? <StageSceneView scene={scene} words={words} /> : null}
@@ -166,7 +170,7 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     return [
       i === 0 ? null : renderTransition(trans, `t-${i}`),
       <TransitionSeries.Sequence key={`s-${i}`} durationInFrames={scene.duration}>
-        {renderExplainerScene(scene, fps, i, profil.format, gayaSubtitle)}
+        {renderExplainerScene(scene, fps, i, profil.format, gayaSubtitle, i > 0 ? script.scenes[i - 1]?.fase : undefined)}
         {tampilBanner(i, scene, profil.format) ? <BabBanner nomor={nomorBab(script.scenes, i) ?? 0} judul={scene.bab ?? ''} /> : null}
         {i > 0 && trans !== 'none' ? <Sfx name="whoosh" at={0} /> : null}
         {narasi ? (

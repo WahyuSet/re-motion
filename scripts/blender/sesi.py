@@ -42,7 +42,7 @@ def jalankan_satu(file_rencana, folder, uji):
     interior = getattr(modul, "INTERIOR", False)
     suasana = rencana.get("suasana", "siang")
     inti.lampu(interior, suasana)
-    kekuatan = 0.6 if interior else (0.35 if suasana == "malam" else 1.0)
+    kekuatan = 0.6 if interior else inti.SUASANA.get(suasana, inti.SUASANA["siang"])["langit"]
     inti.dunia(rencana["langit"], kekuatan)
     inti.kamera(rencana["kamera"], akhir)
 
