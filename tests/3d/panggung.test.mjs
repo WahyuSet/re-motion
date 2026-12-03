@@ -49,7 +49,13 @@ import bpy
 sys.path[:0] = [os.path.abspath("scripts/blender"), os.path.abspath("scripts/blender/aset")]
 import inti
 from aset.impor import impor_glb
-from aset.lookdev import aktifkan_panggung_stylized, bahan_stylized
+from aset.lookdev import (
+    aktifkan_panggung_stylized,
+    bahan_dinding_plaster,
+    bahan_kayu_papan,
+    bahan_rumput,
+    bahan_stylized,
+)
 from aset.panggung import (
     batas_dunia,
     duduk_di,
@@ -158,6 +164,10 @@ inti.kotak("hero-out", (0, 0, 1.0), (1.0, 1.0, 2.0), "#E59866", bahan_obj=mat_uj
 inti.ubah_suasana("malam", 5, 20)
 inti.atur_render(tmp, uji=True)
 assert alam["air"] is not None and len(alam["bukit"]) >= 3 and len(alam["props"]) > 0
+assert any(n.type == "BUMP" for n in alam["tanah"].data.materials[0].node_tree.nodes), "Tekstur rumput alam kehilangan bump"
+assert any(n.type == "SHADERTORGB" for n in alam["tanah"].data.materials[0].node_tree.nodes), "Material rumput alam tidak terkonversi ke Soft-Anime"
+diff_tanah = next(n for n in alam["tanah"].data.materials[0].node_tree.nodes if n.type == "BSDF_DIFFUSE")
+assert diff_tanah.inputs["Normal"].is_linked, "Normal/Bump tidak tersambung ke Diffuse pada mode anime"
 for p in alam["props"]:
     assert p.location.z >= -0.08 + 0.015, f"Prop darat tergenang air rawa: {p.name} z={p.location.z}"
 cam_nodes = [n for n in mat_uji_out.node_tree.nodes if n.type == "CAMERA"]
@@ -212,6 +222,13 @@ pv = bpy.data.objects["ruangan-jendela-palang-v"]
 ph = bpy.data.objects["ruangan-jendela-palang-h"]
 assert abs(pv.scale.y - ph.scale.y) > 0.002, "palang-v dan palang-h koplanar"
 assert tuple(round(v, 3) for v in ruang["lantai"].scale) == (1.0, 1.0, 1.0), f"Scale lantai belum dibakar: {ruang['lantai'].scale}"
+mat_db = ruang["dinding_belakang"].data.materials[0]
+mat_meja = bpy.data.objects["ruangan-meja-atas"].data.materials[0]
+assert any(n.type == "SHADERTORGB" for n in mat_db.node_tree.nodes), "Dinding plaster tidak terkonversi ke Soft-Anime"
+assert any(n.type == "TEX_BRICK" for n in mat_meja.node_tree.nodes) and any(n.type == "TEX_WAVE" for n in mat_meja.node_tree.nodes), "Tekstur papan/serat kayu meja hilang"
+assert bahan_rumput("cek") is bahan_rumput("cek"), "Cache bahan_rumput tidak aktif"
+assert bahan_kayu_papan("cek") is bahan_kayu_papan("cek"), "Cache bahan_kayu_papan tidak aktif"
+assert bahan_dinding_plaster("cek") is bahan_dinding_plaster("cek"), "Cache bahan_dinding_plaster tidak aktif"
 
 print(json.dumps({"ok": True, "alam_props": len(alam["props"]), "laut_buih": len(laut["buih"])}))
 `;

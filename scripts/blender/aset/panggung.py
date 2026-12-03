@@ -10,7 +10,15 @@ import bpy
 from mathutils import Matrix, Vector
 
 from aset.impor import impor_glb
-from aset.lookdev import bahan_air, bahan_stylized, bukit_organik, tanpa_garis
+from aset.lookdev import (
+    bahan_air,
+    bahan_dinding_plaster,
+    bahan_kayu_papan,
+    bahan_rumput,
+    bahan_stylized,
+    bukit_organik,
+    tanpa_garis,
+)
 from aset.properti import awan_gerak, buih_air, pulau_cakrawala
 from inti import ke_induk, kosong, kotak, silinder, warna
 
@@ -196,7 +204,7 @@ def _tinggi_kontur(x, y, z_perm, zona_larang, amplitudo, rawa, seed):
     return z_perm + halus * (abs(gel) * amplitudo)
 
 
-def _tanah_berkontur(nama, lebar, dalam, z_perm, zona_larang, hexs, amplitudo=0.65, rawa=False, seed=1, sub=28):
+def _tanah_berkontur(nama, lebar, dalam, z_perm, zona_larang, hexs, amplitudo=0.65, rawa=False, seed=1, sub=28, mat_obj=None):
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=sub, y_segments=sub, size=0.5)
     for v in bm.verts:
@@ -210,7 +218,7 @@ def _tanah_berkontur(nama, lebar, dalam, z_perm, zona_larang, hexs, amplitudo=0.
     for p in mesh.polygons:
         p.use_smooth = True
     o = bpy.data.objects.new(nama, mesh)
-    o.data.materials.append(bahan_stylized(hexs, kasar=0.86, ao=0.30, noise=9.0, bump=0.04))
+    o.data.materials.append(mat_obj if mat_obj is not None else bahan_stylized(hexs, kasar=0.86, ao=0.30, noise=9.0, bump=0.04))
     bpy.context.collection.objects.link(o)
     tanpa_garis(o)
     return o
@@ -258,16 +266,31 @@ def panggung_alam(
     zona = tuple(zona_larang)
     hw, hd = lebar * 0.5, dalam * 0.5
     sx, sy = lebar / 42.0, dalam / 42.0
+    z_air = z_perm - 0.08
     hexs_tanah = "#5E8547" if rawa else "#689F42"
+    mat_tanah = bahan_rumput(
+        nama,
+        warna_teduh="#4A7A3A" if rawa else "#4E8539",
+        warna_cerah="#6CA348" if rawa else "#7ABA48",
+        z_tepi_air=z_air if rawa else None,
+    )
     tanah = _tanah_berkontur(
-        f"{nama}-tanah", lebar, dalam, z_perm, zona, hexs_tanah, amplitudo=0.55 if rawa else 0.72, rawa=rawa, seed=seed
+        f"{nama}-tanah",
+        lebar,
+        dalam,
+        z_perm,
+        zona,
+        hexs_tanah,
+        amplitudo=0.55 if rawa else 0.72,
+        rawa=rawa,
+        seed=seed,
+        mat_obj=mat_tanah,
     )
 
     def elevasi(x, y):
         return _tinggi_kontur(x, y, z_perm, zona, 0.55 if rawa else 0.72, rawa, seed)
 
     air_rawa = None
-    z_air = z_perm - 0.08
     teratai = []
     if rawa:
         mat_rawa = bahan_air("#2D89A3", alfa=0.76, riak=12.0, kekuatan=0.06)
@@ -511,8 +534,8 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     tanpa_garis(lantai)
     ke_induk(lantai, induk)
 
-    mat_db = bahan_stylized(w_db, kasar=0.82, ao=0.25, noise=6.0, bump=0.015)
-    mat_dk = bahan_stylized(w_dk, kasar=0.82, ao=0.25, noise=6.0, bump=0.015)
+    mat_db = bahan_dinding_plaster(f"{nama}-db-{gaya}", w_dk, w_db, tinggi_grad=min(3.0, tinggi * 0.55))
+    mat_dk = bahan_dinding_plaster(f"{nama}-dk-{gaya}", w_nat, w_dk, tinggi_grad=min(3.0, tinggi * 0.55))
     dinding_b = kotak(
         f"{nama}-dinding-belakang",
         (0.0, hd + tebal_d * 0.5, z_lantai + tinggi * 0.5),
@@ -576,7 +599,7 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     meja_induk.name = f"{nama}-meja"
     mx, my = hw - 1.95, hd - 0.46
     mw, md, mh = 2.50, 0.84, 0.90
-    mat_kayu = bahan_stylized(w_kayu, kasar=0.52, ao=0.30, noise=10.0, bump=0.02)
+    mat_kayu = bahan_kayu_papan(f"{nama}-kayu-{gaya}", w_kayu, "#A87447", "#6B4425", skala=1.85)
     mat_kab = bahan_stylized("#FAF7F2" if gaya != "bengkel" else "#334155", kasar=0.46, ao=0.30)
     mat_logam = bahan_stylized("#64748B", kasar=0.35, logam=0.65, ao=0.25)
 
