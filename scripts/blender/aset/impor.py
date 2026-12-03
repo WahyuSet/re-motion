@@ -10,6 +10,25 @@ from mathutils import Vector
 
 ROOT_ASET = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "assets", "3d"))
 
+# Tinggi target dunia nyata (meter) mengacu maskot.glb = 1.74 m untuk aset legacy berskala campuran.
+TINGGI_NYATA = {
+    "kucing.glb": 0.35,
+    "mobil.glb": 1.50,
+    "taksi.glb": 1.55,
+    "motor.glb": 1.45,
+    "ambulans.glb": 2.35,
+    "truk.glb": 2.65,
+    "ekskavator.glb": 2.90,
+    "rumah.glb": 4.40,
+    "kafe.glb": 5.60,
+    "pohon.glb": 5.00,
+    "pohon-cemara.glb": 5.60,
+    "pohon-kelapa.glb": 6.00,
+    "gedung-sedang.glb": 9.50,
+    "rumah-sakit.glb": 9.00,
+    "gedung.glb": 16.00,
+}
+
 
 def _jalur(berkas):
     jalur = berkas if os.path.isabs(berkas) else os.path.join(ROOT_ASET, berkas)
@@ -176,10 +195,48 @@ def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
     return induk, baru
 
 
-def impor_glb(nama, berkas, posisi=(0, 0, 0), skala=1.0, rotasi=(0, 0, 0), alas_nol=True, ao=0.32, warna_bodi=None):
-    induk, _ = _muat_glb_terpusat(nama, berkas, ao=ao, warna_bodi=warna_bodi, alas_nol=alas_nol)
+def _tinggi_mesh(objek_baru):
+    mesh_obj = [o for o in objek_baru if o.type == "MESH"]
+    if not mesh_obj:
+        return 0.0
+    bpy.context.view_layer.update()
+    pakai_eval = any(o.type == "ARMATURE" for o in objek_baru)
+    deps = bpy.context.evaluated_depsgraph_get() if pakai_eval else None
+    zs = []
+    for o in mesh_obj:
+        oe = o.evaluated_get(deps) if deps else o
+        for b in oe.bound_box:
+            zs.append((oe.matrix_world @ Vector(b)).z)
+    return (max(zs) - min(zs)) if zs else 0.0
+
+
+def impor_glb(
+    nama,
+    berkas,
+    posisi=(0, 0, 0),
+    skala=1.0,
+    rotasi=(0, 0, 0),
+    alas_nol=True,
+    ao=0.32,
+    warna_bodi=None,
+    skala_nyata=False,
+    tinggi_target=None,
+):
+    induk, baru = _muat_glb_terpusat(nama, berkas, ao=ao, warna_bodi=warna_bodi, alas_nol=alas_nol)
+    target = tinggi_target if tinggi_target is not None else (
+        TINGGI_NYATA.get(os.path.basename(berkas)) if skala_nyata else None
+    )
+    faktor = 1.0
+    if target is not None and target > 0:
+        dz = _tinggi_mesh(baru)
+        if dz > 1e-5:
+            faktor = float(target) / dz
     induk.location = posisi
-    induk.scale = (skala, skala, skala) if isinstance(skala, (int, float)) else skala
+    if isinstance(skala, (int, float)):
+        s = skala * faktor
+        induk.scale = (s, s, s)
+    else:
+        induk.scale = tuple(v * faktor for v in skala)
     induk.rotation_euler = tuple(math.radians(r) for r in rotasi)
     return induk
 

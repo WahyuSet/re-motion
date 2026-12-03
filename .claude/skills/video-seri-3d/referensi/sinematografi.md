@@ -48,6 +48,10 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 - **Zona Aman Shorts & Margin:**
   - Subjek penting tidak boleh di kanan `>86%` (tombol Like/Komen), atas `<22%` (area `HeaderFase`), atau bawah `>74%` (subtitle *active-word*).
   - Sisakan margin kiri/kanan minimal **10–12%** pada shot close-up agar maskot & alat peraga tidak terpotong.
+- **Proporsi Dunia Nyata 1:1 (*Door Test*) & Anti-Floating-Stage (`aset/panggung.py`):**
+  - Gunakan `maskot.glb` (`1.74 m`) sebagai penggaris mutlak: pintu rumah ~`2.1 m`, tinggi rumah 1 lantai `4.4–4.6 m`, meja/counter dapur `0.85–0.90 m`, kulkas ~`1.80 m`, mobil `1.50 m`, pohon `5.0–6.0 m`, kucing `0.35 m`. Wajib gunakan 24 aset lingkungan 1:1 atau `impor_glb(..., skala_nyata=True)`.
+  - **Anti-Floating-Stage:** dilarang menaruh mesin/kulkas/eksperimen sendirian di atas papan lantai hampa. Wajib bungkus dengan `panggung_ruangan(gaya="dapur"|"bengkel"|"studio")`, `panggung_alam()`, atau `panggung_laut()`.
+  - **Kontak & Pengelompokan Alami:** pakai `duduk_di(prop, meja)` agar nol benda melayang/tembus permukaan, `klaster_props()` untuk klaster *Rule of Odds* (1 pohon + 2–3 semak/batu), dan `sebar_props(..., zona_larang=...)` agar prop tidak menabrak maskot/bangunan.
 - **Palet Terang Interior & Detail Sekunder:**
   - Interior cutaway wajib terang bersih (`#EAEFF5` / `#F3F1EA`), lapisan tanah cutaway bergradasi hangat bertingkat (bukan 1 blok abu polos).
   - Tambahkan detail pemecah siluet (panel, baut/rivet, pipa penghubung, strip warna, `lampu_kerja()`, `papan_merek()` organik 1 buah di shot establishing).
@@ -69,7 +73,8 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 
 ## 5. Checklist Visual Gate & Self-Critique (`3d:uji`) Sebelum CHECKPOINT 2
 
-- [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
+- [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`panggung_alam`/`panggung_laut`/`panggung_ruangan` atau `pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
+- [ ] **Proporsi 1:1 (*Door Test*), Kontak & Anti-Floating-Stage:** skala rumah/pintu/meja/pohon/kendaraan proporsional terhadap maskot `1.74 m` (`skala_nyata=True` / aset 1:1), semua prop menapak presisi (`duduk_di()`), tidak ada objek sendirian di papan kosong, dan tidak ada prop menembus bangunan/maskot.
 - [ ] **Soft-Anime & Line Shading Bersih:** `"lookdev": "anime"` aktif, bayangan berwarna terbaca tanpa *overexposure*, dan garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
 - [ ] **Anti-Kembar:** tidak ada 2 shot berurutan dengan jarak, sudut, dan lensa yang sama persis.
 - [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
