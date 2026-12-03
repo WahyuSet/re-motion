@@ -380,15 +380,166 @@ def buat_pohon():
     ekspor("pohon.glb")
 
 
+# 8. PESAWAT PENUMPANG STYLIZED (menghadap +X, alas roda di z=0, sayap swept bmesh + winglet menyatu, 2 mesin turbin, ekor, kokpit)
+def buat_pesawat():
+    reset()
+    m_putih = mat("badan-putih", "#F8FAFC", kasar=0.28, logam=0.08)
+    m_perut = mat("perut-abu", "#E2E8F0", kasar=0.36, logam=0.14)
+    m_aksen = mat("bodi", "#1565C0", kasar=0.32, logam=0.14)
+    m_aksen2 = mat("strip-emas", "#F59E0B", kasar=0.32, logam=0.22)
+    m_kaca = mat("kaca", "#1E293B", kasar=0.10, logam=0.30)
+    m_sayap = mat("sayap", "#E2E8F0", kasar=0.34, logam=0.18)
+    m_mesin = mat("mesin", "#94A3B8", kasar=0.32, logam=0.48)
+    m_lubang = mat("lubang", "#0F172A", kasar=0.55)
+    m_ban = mat("ban", "#1F2429", kasar=0.82)
+    m_velg = mat("velg", "#CFD8DC", kasar=0.28, logam=0.75)
+
+    def buat_sayap_trapesium(nama, pts_root, pts_tip, m, halus=False):
+        """Bangun sayap swept-back trapesium mulus dari 4 titik root (y0) ke 4 titik tip (y1)."""
+        bm = bmesh.new()
+        v0 = [bm.verts.new(p) for p in pts_root]
+        v1 = [bm.verts.new(p) for p in pts_tip]
+        bm.faces.new(v0)
+        bm.faces.new(list(reversed(v1)))
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new([v0[i], v1[i], v1[j], v0[j]])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new(nama)
+        bm.to_mesh(mesh)
+        bm.free()
+        o = bpy.data.objects.new(nama, mesh)
+        bpy.context.collection.objects.link(o)
+        bevel_obj(o, 0.022, 2, halus=halus)
+        o.data.materials.append(m)
+        return o
+
+    # Fuselage utama (silinder halus + hidung aerodinamis + ekor meruncing)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.47, depth=4.4, location=(0.0, 0.0, 1.06), rotation=(0, math.radians(90), 0))
+    badan = bpy.context.active_object
+    badan.name = "fuselage"
+    for p in badan.data.polygons:
+        p.use_smooth = True
+    badan.data.materials.append(m_putih)
+
+    # Fairing perut sayap (belly fairing)
+    kotak("belly-fairing", (-0.15, 0.0, 0.72), (2.25, 0.86, 0.24), m_perut, bevel=0.08, seg=2, halus=True)
+
+    # Hidung aerodinamis (+X)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=0.47, location=(2.2, 0.0, 1.06))
+    hidung = bpy.context.active_object
+    hidung.name = "hidung"
+    hidung.scale = (2.15, 1.0, 0.96)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    for p in hidung.data.polygons:
+        p.use_smooth = True
+    hidung.data.materials.append(m_putih)
+
+    # Kerucut ekor (-X)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.47, radius2=0.11, depth=1.75, location=(-3.05, 0.0, 1.14), rotation=(0, math.radians(-90), 0))
+    ekor_b = bpy.context.active_object
+    ekor_b.name = "ekor-badan"
+    for p in ekor_b.data.polygons:
+        p.use_smooth = True
+    ekor_b.data.materials.append(m_putih)
+
+    # Strip livery 2 warna + kokpit wrap + jendela penumpang berjajar rapi
+    kotak("strip-livery-1", (-0.08, 0.0, 0.96), (4.58, 0.945, 0.10), m_aksen, bevel=0.015)
+    kotak("strip-livery-2", (-0.08, 0.0, 0.89), (4.50, 0.938, 0.045), m_aksen2, bevel=0.008)
+    kotak("kokpit", (2.46, 0.0, 1.21), (0.62, 0.68, 0.22), m_kaca, bevel=0.06, seg=2, halus=True)
+    for jx in (-1.7, -1.25, -0.8, -0.35, 0.1, 0.55, 1.0, 1.45, 1.88):
+        kotak(f"jendela-{jx}", (jx, 0.0, 1.19), (0.19, 0.95, 0.14), m_kaca, bevel=0.025)
+
+    # Sayap utama swept-back + winglet MENYATU persis di ujung sayap + mesin turbin + stabilizer ekor
+    for sisi in (-1, 1):
+        # Root di y = sisi * 0.42, tip di y = sisi * 3.85 (swept ke belakang dari x=0.55..-0.85 ke x=-0.75..-1.40)
+        y0, y1 = sisi * 0.40, sisi * 3.82
+        buat_sayap_trapesium(
+            f"sayap-{sisi}",
+            [(0.58, y0, 0.82), (-0.86, y0, 0.82), (-0.86, y0, 0.96), (0.58, y0, 0.96)],
+            [(-0.72, y1, 0.96), (-1.38, y1, 0.96), (-1.38, y1, 1.03), (-0.72, y1, 1.03)],
+            m_sayap,
+        )
+        # Winglet menempel langsung pada tepi tip sayap (y1 -> y1 + 0.18, naik z = 0.98 -> 1.50)
+        y2 = sisi * 4.02
+        buat_sayap_trapesium(
+            f"winglet-{sisi}",
+            [(-0.74, y1, 0.96), (-1.36, y1, 0.96), (-1.36, y1, 1.04), (-0.74, y1, 1.04)],
+            [(-1.05, y2, 1.48), (-1.48, y2, 1.48), (-1.48, y2, 1.52), (-1.05, y2, 1.52)],
+            m_aksen,
+        )
+
+        # Mesin turbin (nacelle + cowling depan + nozzle belakang + pylon menyatu ke sayap)
+        ey = sisi * 1.48
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.23, depth=1.02, location=(0.24, ey, 0.60), rotation=(0, math.radians(90), 0))
+        eng = bpy.context.active_object
+        eng.name = f"mesin-{sisi}"
+        for p in eng.data.polygons:
+            p.use_smooth = True
+        eng.data.materials.append(m_mesin)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.245, depth=0.14, location=(0.72, ey, 0.60), rotation=(0, math.radians(90), 0))
+        cowl = bpy.context.active_object
+        cowl.name = f"cowl-{sisi}"
+        for p in cowl.data.polygons:
+            p.use_smooth = True
+        cowl.data.materials.append(m_aksen)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.18, depth=0.08, location=(0.78, ey, 0.60), rotation=(0, math.radians(90), 0))
+        inlet = bpy.context.active_object
+        inlet.name = f"inlet-{sisi}"
+        inlet.data.materials.append(m_lubang)
+        bpy.ops.mesh.primitive_cone_add(vertices=18, radius1=0.21, radius2=0.13, depth=0.28, location=(-0.38, ey, 0.60), rotation=(0, math.radians(-90), 0))
+        noz = bpy.context.active_object
+        noz.name = f"nozzle-{sisi}"
+        for p in noz.data.polygons:
+            p.use_smooth = True
+        noz.data.materials.append(m_lubang)
+        kotak(f"pylon-{sisi}", (0.14, ey, 0.78), (0.68, 0.12, 0.28), m_sayap, bevel=0.02)
+
+        # Stabilizer ekor horizontal swept-back
+        ey0, ey1 = sisi * 0.16, sisi * 1.62
+        buat_sayap_trapesium(
+            f"ekor-h-{sisi}",
+            [(-2.82, ey0, 1.20), (-3.58, ey0, 1.20), (-3.58, ey0, 1.28), (-2.82, ey0, 1.28)],
+            [(-3.36, ey1, 1.26), (-3.82, ey1, 1.26), (-3.82, ey1, 1.31), (-3.36, ey1, 1.31)],
+            m_sayap,
+        )
+
+    # Sirip ekor vertikal swept-back
+    profil_ekor = [(-3.72, 1.22), (-2.42, 1.22), (-3.18, 2.58), (-3.82, 2.58)]
+    profil_ekstrusi("sirip-ekor", profil_ekor, 0.12, (0, 0, 0), m_aksen, bevel=0.025)
+
+    # Roda pendarat (hidung + 2 bogie utama 4-roda) tepat di z = 0
+    kotak("tiang-roda-d", (2.02, 0.0, 0.42), (0.09, 0.09, 0.56), m_mesin, bevel=0.015)
+    roda("roda-depan", (2.02, 0.0, 0.16), 0.16, 0.14, m_ban, m_velg)
+    for sisi in (-1, 1):
+        kotak(f"tiang-roda-{sisi}", (-0.18, sisi * 0.72, 0.45), (0.11, 0.11, 0.62), m_mesin, bevel=0.015)
+        for dx in (-0.18, 0.18):
+            roda(f"roda-{sisi}-{dx}", (-0.18 + dx, sisi * 0.72, 0.18), 0.18, 0.16, m_ban, m_velg)
+    ekspor("pesawat.glb")
+
+
 def main():
-    print("Membuat 7 aset starter GLB ke assets/3d/ ...")
-    buat_mobil()
-    buat_truk()
-    buat_motor()
-    buat_kapal()
-    buat_maskot()
-    buat_rumah()
-    buat_pohon()
+    import sys
+
+    builder = {
+        "mobil": buat_mobil,
+        "truk": buat_truk,
+        "motor": buat_motor,
+        "kapal": buat_kapal,
+        "maskot": buat_maskot,
+        "rumah": buat_rumah,
+        "pohon": buat_pohon,
+        "pesawat": buat_pesawat,
+    }
+    hanya = None
+    if "--hanya" in sys.argv:
+        idx = sys.argv.index("--hanya")
+        if idx + 1 < len(sys.argv):
+            hanya = [n.strip() for n in sys.argv[idx + 1].split(",") if n.strip()]
+    target = hanya or list(builder.keys())
+    print(f"Membuat {len(target)} aset starter GLB ke assets/3d/ ...")
+    for nama in target:
+        builder[nama]()
     print("Selesai.")
 
 

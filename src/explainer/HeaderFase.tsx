@@ -65,9 +65,9 @@ export const HeaderFase: React.FC<{fase: PhaseHeader; lanjut?: boolean}> = ({fas
           top: 0,
           left: 0,
           right: 0,
-          height: '20%',
+          height: '26%',
           background:
-            'linear-gradient(180deg, rgba(250, 248, 243, 0.94) 0%, rgba(250, 248, 243, 0.72) 58%, rgba(250, 248, 243, 0) 100%)',
+            'linear-gradient(180deg, rgba(250, 248, 243, 0.96) 0%, rgba(250, 248, 243, 0.90) 68%, rgba(250, 248, 243, 0.62) 84%, rgba(250, 248, 243, 0) 100%)',
         }}
       />
       <div
