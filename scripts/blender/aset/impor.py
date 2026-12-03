@@ -13,6 +13,8 @@ ROOT_ASET = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", 
 # Tinggi target dunia nyata (meter) mengacu maskot.glb = 1.74 m untuk aset legacy berskala campuran.
 TINGGI_NYATA = {
     "kucing.glb": 0.35,
+    "batu.glb": 0.75,
+    "perahu.glb": 1.35,
     "mobil.glb": 1.50,
     "taksi.glb": 1.55,
     "motor.glb": 1.45,
@@ -24,10 +26,19 @@ TINGGI_NYATA = {
     "pohon.glb": 5.00,
     "pohon-cemara.glb": 5.60,
     "pohon-kelapa.glb": 6.00,
+    "kapal.glb": 6.50,
+    "kapal-layar.glb": 6.80,
     "gedung-sedang.glb": 9.50,
     "rumah-sakit.glb": 9.00,
+    "kapal-pesiar.glb": 12.00,
     "gedung.glb": 16.00,
 }
+
+_cache_glb = {}
+
+
+def mulai_impor():
+    _cache_glb.clear()
 
 
 def _jalur(berkas):
@@ -179,8 +190,30 @@ def _siapkan_idle_armature(objek_baru):
 
 
 def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
+    jalur = _jalur(berkas)
+    kunci = (os.path.abspath(jalur), round(float(ao), 4), warna_bodi, bool(alas_nol))
+    entri = _cache_glb.get(kunci)
+    if entri is not None:
+        try:
+            if all(m.name in bpy.data.meshes for m, _ in entri):
+                bpy.ops.object.empty_add(location=(0, 0, 0))
+                induk = bpy.context.active_object
+                induk.name = nama
+                koleksi = bpy.context.collection
+                baru = []
+                for idx, (mesh_data, rel_mat) in enumerate(entri):
+                    o = bpy.data.objects.new(f"{nama}-m{idx}", mesh_data)
+                    koleksi.objects.link(o)
+                    o.parent = induk
+                    o.matrix_basis = rel_mat.copy()
+                    baru.append(o)
+                return induk, baru
+        except ReferenceError:
+            pass
+        _cache_glb.pop(kunci, None)
+
     sebelum = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=_jalur(berkas))
+    bpy.ops.import_scene.gltf(filepath=jalur)
     # Buang objek utilitas glTF (mis. bone shape Icosphere) agar tidak ikut terbungkus atau mengacaukan BBox.
     baru = [
         o
@@ -192,6 +225,11 @@ def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
     _pasang_ao_ke_objek(baru, ao=ao)
     _siapkan_idle_armature(baru)
     induk = _bungkus_dan_normalkan(nama, baru, (0, 0, 0), 1.0, (0, 0, 0), alas_nol=alas_nol)
+    if not any(o.type == "ARMATURE" for o in baru):
+        bpy.context.view_layer.update()
+        meshes = [(o.data, o.matrix_world.copy()) for o in baru if o.type == "MESH" and o.data is not None]
+        if meshes:
+            _cache_glb[kunci] = meshes
     return induk, baru
 
 

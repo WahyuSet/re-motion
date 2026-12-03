@@ -7,7 +7,7 @@ import random
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from aset.impor import impor_glb
 from aset.lookdev import bahan_air, bahan_stylized, bukit_organik, tanpa_garis
@@ -48,7 +48,7 @@ def duduk_di(obj, target, offset_z=0.0):
     """Dudukkan alas `obj` tepat di atas permukaan `target` (objek Blender atau tinggi float `z`)."""
     z_target = float(target) if isinstance(target, (int, float)) else batas_dunia(target)[5]
     min_z = batas_dunia(obj)[4]
-    obj.location.z += (z_target + offset_z) - min_z
+    obj.matrix_world.translation.z += (z_target + offset_z) - min_z
     bpy.context.view_layer.update()
     return obj
 
@@ -73,6 +73,7 @@ def sebar_props(
     putar_acak=True,
     seed=1,
     tanpa_garis_obj=False,
+    syarat=None,
 ):
     """Sebar aset `.glb` secara deterministik dengan cek jarak minimum & bebas zona larang."""
     berkas_list = (daftar_glb,) if isinstance(daftar_glb, str) else tuple(daftar_glb)
@@ -95,6 +96,8 @@ def sebar_props(
             continue
 
         z_val = z_perm(x, y) if callable(z_perm) else float(z_perm)
+        if syarat is not None and not syarat(x, y, z_val):
+            continue
         berkas = berkas_list[acak.randrange(len(berkas_list))]
         sk = acak.uniform(skala_rentang[0], skala_rentang[1])
         rz = acak.uniform(0.0, 360.0) if putar_acak else 0.0
@@ -253,6 +256,8 @@ def panggung_alam(
 ):
     """Panggung alam/pedesaan/rawa kaya: tanah berkontur, bukit berkabut, klaster pohon, semak, rumput, & awan."""
     zona = tuple(zona_larang)
+    hw, hd = lebar * 0.5, dalam * 0.5
+    sx, sy = lebar / 42.0, dalam / 42.0
     hexs_tanah = "#5E8547" if rawa else "#689F42"
     tanah = _tanah_berkontur(
         f"{nama}-tanah", lebar, dalam, z_perm, zona, hexs_tanah, amplitudo=0.55 if rawa else 0.72, rawa=rawa, seed=seed
@@ -262,20 +267,22 @@ def panggung_alam(
         return _tinggi_kontur(x, y, z_perm, zona, 0.55 if rawa else 0.72, rawa, seed)
 
     air_rawa = None
+    z_air = z_perm - 0.08
     teratai = []
     if rawa:
-        z_air = z_perm - 0.08
         mat_rawa = bahan_air("#2D89A3", alfa=0.76, riak=12.0, kekuatan=0.06)
         air_rawa = kotak(f"{nama}-air-rawa", (0.0, 0.0, z_air - 0.03), (lebar * 0.96, dalam * 0.96, 0.06), "#2D89A3", bevel=False, bahan_obj=mat_rawa)
         tanpa_garis(air_rawa)
         # Sebar daun teratai di titik cekungan yang tergenang air rawa.
         acak_t = random.Random(seed + 77)
         titik_t = []
+        tx_lim = min(12.0, max(1.0, hw - 1.0))
+        ty_min, ty_max = -min(6.0, max(1.0, hd - 1.0)), min(11.0, max(1.0, hd - 1.0))
         for _ in range(180):
             if len(titik_t) >= 10:
                 break
-            tx = acak_t.uniform(-12.0, 12.0)
-            ty = acak_t.uniform(-6.0, 11.0)
+            tx = acak_t.uniform(-tx_lim, tx_lim)
+            ty = acak_t.uniform(ty_min, ty_max)
             if _di_zona_larang(tx, ty, zona):
                 continue
             if elevasi(tx, ty) > z_air - 0.03:
@@ -303,7 +310,15 @@ def panggung_alam(
         (24.5, 14.5, 9.5, 8.0, 3.9, "#609446"),
     )
     bukit = [
-        bukit_organik(f"{nama}-bukit-{i}", (bx, by, z_perm - 0.4), radius_x=rx, radius_y=ry, tinggi=tg, hexs=hx, seed=seed + i)
+        bukit_organik(
+            f"{nama}-bukit-{i}",
+            (bx * sx, by * sy, z_perm - 0.4),
+            radius_x=rx * sx,
+            radius_y=ry * sy,
+            tinggi=tg,
+            hexs=hx,
+            seed=seed + i,
+        )
         for i, (bx, by, rx, ry, tg, hx) in enumerate(spek_bukit)
     ]
 
@@ -319,27 +334,32 @@ def panggung_alam(
     klaster = []
     zona_props = list(zona)
     for idx, (kx, ky, glbs) in enumerate(titik_klaster):
-        if _di_zona_larang(kx, ky, zona):
+        kx_s, ky_s = kx * sx, ky * sy
+        if abs(kx_s) > hw - 1.0 or abs(ky_s) > hd - 1.0 or _di_zona_larang(kx_s, ky_s, zona):
+            continue
+        if rawa and elevasi(kx_s, ky_s) < z_air + 0.02:
             continue
         klaster.extend(
             klaster_props(
                 f"{nama}-klaster-{idx}",
-                (kx, ky),
+                (kx_s, ky_s),
                 daftar_glb=glbs,
                 z_perm=elevasi,
                 radius=1.35,
                 seed=seed + idx * 11,
-                tanpa_garis_obj=(ky > 11.5),
+                tanpa_garis_obj=(ky_s > 11.5 * sy),
             )
         )
-        zona_props.append((kx, ky, 2.2))
+        zona_props.append((kx_s, ky_s, 2.2))
 
-    # Sebaran vegetasi rendah (rumput, semak, bunga, batu kecil) di midground.
+    # Sebaran vegetasi rendah (rumput, semak, bunga, batu kecil) di midground (hindari titik tergenang saat rawa=True).
+    px_lim = min(10.5, max(1.0, hw - 1.0))
+    py_min, py_max = -min(5.5, max(1.0, hd - 1.0)), min(11.0, max(1.0, hd - 1.0))
     props = sebar_props(
         f"{nama}-tumbuh",
         ("rumput.glb", "rumput-daun.glb", "semak.glb", "bunga.glb", "batu-kecil.glb"),
-        area_x=(-10.5, 10.5),
-        area_y=(-5.5, 11.0),
+        area_x=(-px_lim, px_lim),
+        area_y=(py_min, py_max),
         z_perm=elevasi,
         jumlah=20,
         jarak_min=1.45,
@@ -347,6 +367,7 @@ def panggung_alam(
         skala_rentang=(0.85, 1.20),
         seed=seed + 31,
         tanpa_garis_obj=True,
+        syarat=(lambda _x, _y, z: z >= z_air + 0.02) if rawa else None,
     )
 
     awan_list = []
@@ -389,15 +410,20 @@ def panggung_laut(
     tanpa_garis(air)
 
     if cutaway:
+        zona_dasar = ((0.0, 0.0, 4.0),)
         dasar = _tanah_berkontur(
-            f"{nama}-dasar", lebar * 0.7, dalam * 0.7, z_dasar, ((0.0, 0.0, 4.0),), "#C7A774", amplitudo=0.45, seed=seed, sub=20
+            f"{nama}-dasar", lebar * 0.7, dalam * 0.7, z_dasar, zona_dasar, "#C7A774", amplitudo=0.45, seed=seed, sub=20
         )
+
+        def elevasi_dasar(x, y):
+            return _tinggi_kontur(x, y, z_dasar, zona_dasar, 0.45, False, seed)
+
         batu_dasar = sebar_props(
             f"{nama}-batu-dasar",
             ("batu-kecil.glb", "batu-besar.glb"),
             area_x=(-10.0, 10.0),
             area_y=(-5.0, 8.0),
-            z_perm=z_dasar,
+            z_perm=elevasi_dasar,
             jumlah=6,
             jarak_min=2.4,
             zona_larang=((0.0, 0.0, 3.2),),
@@ -416,6 +442,7 @@ def panggung_laut(
             f"{nama}-pulau",
             ((-22.0, 36.0, 11.0, 3.6), (-3.5, 42.0, 14.5, 4.8), (19.0, 35.0, 10.5, 3.2)),
             hexs="#6A9AD0",
+            z_dasar=z_air - 0.2,
         )
 
     props = []
@@ -469,8 +496,8 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     hd = dalam * 0.5
     tebal_d = 0.16
 
-    # Lantai ubin (permukaan atas tepat di z_lantai, dipanjangkan ke depan -Y agar bebas tepi kosong).
-    mat_lantai = _bahan_lantai_ubin(f"{nama}-mat-lantai", w_u1, w_u2, w_nat, skala=5.5 if gaya != "bengkel" else 4.0)
+    # Lantai ubin (permukaan atas tepat di z_lantai; bakar scale ke mesh agar rasio ubin selalu bujur sangkar 1:1).
+    mat_lantai = _bahan_lantai_ubin(f"{nama}-mat-lantai", w_u1, w_u2, w_nat, skala=0.72 if gaya != "bengkel" else 0.55)
     lantai = kotak(
         f"{nama}-lantai",
         (0.0, -0.5, z_lantai - 0.08),
@@ -479,6 +506,8 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
         bevel=False,
         bahan_obj=mat_lantai,
     )
+    lantai.data.transform(Matrix.Diagonal((*lantai.scale, 1.0)))
+    lantai.scale = (1.0, 1.0, 1.0)
     tanpa_garis(lantai)
     ke_induk(lantai, induk)
 
@@ -492,10 +521,12 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
         bevel=False,
         bahan_obj=mat_db,
     )
+    # Dinding kiri berhenti tepat di y = hd (sisi dalam dinding belakang), dipanjangkan ke depan -Y.
+    panjang_dk = dalam + 1.6
     dinding_k = kotak(
         f"{nama}-dinding-kiri",
-        (-hw - tebal_d * 0.5, 0.0, z_lantai + tinggi * 0.5),
-        (tebal_d, dalam + 1.6, tinggi),
+        (-hw - tebal_d * 0.5, hd - panjang_dk * 0.5, z_lantai + tinggi * 0.5),
+        (tebal_d, panjang_dk, tinggi),
         w_dk,
         bevel=False,
         bahan_obj=mat_dk,
@@ -505,10 +536,18 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     ke_induk(dinding_b, induk)
     ke_induk(dinding_k, induk)
 
-    # Lis bawah (baseboard) rapi menempel di kedua dinding tanpa Z-fighting.
+    # Lis bawah (baseboard) rapi menempel di kedua dinding; lis_k berhenti di sisi depan lis_b (nol tumpang-tindih koplanar).
     mat_lis = bahan_stylized(w_lis, kasar=0.48, ao=0.28)
     lis_b = kotak(f"{nama}-lis-b", (0.0, hd - 0.025, z_lantai + 0.065), (lebar, 0.04, 0.13), w_lis, bevel=False, bahan_obj=mat_lis)
-    lis_k = kotak(f"{nama}-lis-k", (-hw + 0.025, 0.0, z_lantai + 0.065), (0.04, dalam + 1.4, 0.13), w_lis, bevel=False, bahan_obj=mat_lis)
+    panjang_lk = dalam + 1.4 - 0.045
+    lis_k = kotak(
+        f"{nama}-lis-k",
+        (-hw + 0.025, (hd - 0.045) - panjang_lk * 0.5, z_lantai + 0.065),
+        (0.04, panjang_lk, 0.13),
+        w_lis,
+        bevel=False,
+        bahan_obj=mat_lis,
+    )
     ke_induk(lis_b, induk)
     ke_induk(lis_k, induk)
 
@@ -524,7 +563,7 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
         ("kiri", (j_x - j_lebar * 0.5 - 0.035, hd - 0.045, j_z), (0.07, 0.07, j_tinggi)),
         ("kanan", (j_x + j_lebar * 0.5 + 0.035, hd - 0.045, j_z), (0.07, 0.07, j_tinggi)),
         ("palang-v", (j_x, hd - 0.042, j_z), (0.045, 0.045, j_tinggi)),
-        ("palang-h", (j_x, hd - 0.042, j_z), (j_lebar, 0.045, 0.045)),
+        ("palang-h", (j_x, hd - 0.042, j_z), (j_lebar, 0.039, 0.045)),
     )
     jendela_parts = [kaca]
     for suf, pos, uk in bingkai_sp:

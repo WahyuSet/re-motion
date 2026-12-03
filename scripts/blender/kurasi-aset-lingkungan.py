@@ -8,6 +8,7 @@ Jalankan lewat Blender headless:
     blender --background --python scripts/blender/kurasi-aset-lingkungan.py
 """
 
+import os
 from pathlib import Path
 import sys
 
@@ -15,7 +16,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 AKAR = Path(__file__).resolve().parents[2]
-FOLDER_SUMBER = Path(r"G:\asset 3D")
+FOLDER_SUMBER = Path(os.environ.get("ASET_3D_SUMBER", r"G:\asset 3D"))
 FOLDER_TUJUAN = AKAR / "assets" / "3d"
 
 # (nama_output, path_relatif_kenney, sumbu_acuan, ukuran_target_meter)

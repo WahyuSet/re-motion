@@ -47,11 +47,11 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 - **Template panggung siap pakai (Anti-Floating-Stage):**
   - `panggung_alam(nama="alam", lebar=42, dalam=42, z_perm=0, zona_larang=((0,0,5),), frame_akhir=150, rawa=False, awan=True, seed=1)` — tanah berkontur rata di `zona_larang`, bukit berkabut, klaster pohon/semak/batu, rumput, awan Ghibli (plus genangan air & `teratai.glb` bila `rawa=True`).
   - `panggung_laut(nama="laut", lebar=64, dalam=64, z_air=0, z_dasar=-4.5, cutaway=False, frame_akhir=150, pulau=True, awan=True, pelampung=True, seed=1)` — air 4D reflektif, dasar pasir/karang (`cutaway=True`), `pulau_cakrawala()`, pelampung/perahu proporsional + `buih_air()`, dan awan Ghibli.
-  - `panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=4.2, gaya="dapur", z_lantai=0)` — sudut ruangan 2 dinding + lantai ubin + lis bawah + jendela terang + meja ergonomis (`0.90 m`, `gaya="dapur"|"bengkel"|"studio"`) + `pot-tanaman.glb`.
+  - `panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dapur", z_lantai=0)` — sudut ruangan 2 dinding + lantai ubin bujur sangkar 1:1 + lis bawah + jendela terang + meja ergonomis (`0.90 m`, `gaya="dapur"|"bengkel"|"studio"`) + `pot-tanaman.glb`.
 - **Helper kontak & sebaran anti-tabrakan:**
   - `batas_dunia(obj)` — `(min_x, max_x, min_y, max_y, min_z, max_z)` mencakup seluruh anak mesh.
-  - `duduk_di(obj, target, offset_z=0.0)` — mendudukkan alas `obj` tepat di `max_z` target (atau float `z`), nol prop melayang/tenggelam.
-  - `sebar_props(nama, daftar_glb, area_x, area_y, z_perm=0.0, jumlah=12, jarak_min=1.2, zona_larang=(), ...)` — sebar prop deterministik berskala nyata, bebas zona larang & jarak aman antar-prop.
+  - `duduk_di(obj, target, offset_z=0.0)` — mendudukkan alas `obj` tepat di `max_z` target (atau float `z`) di ruang dunia, nol prop melayang/tenggelam.
+  - `sebar_props(nama, daftar_glb, area_x, area_y, z_perm=0.0, jumlah=12, jarak_min=1.2, zona_larang=(), ..., syarat=None)` — sebar prop deterministik berskala nyata, bebas zona larang, jarak aman antar-prop, & predikat saringan opsional `(x, y, z) -> bool`.
   - `klaster_props(nama, pusat, daftar_glb=("pohon-rindang.glb", "semak.glb", "batu-kecil.glb"), ...)` — klaster alami *Rule of Odds* (1 utama + 2–3 pendamping).
 - Daftarkan `"aset/panggung.py"` di `dependensi` katalog bila memakainya.
 

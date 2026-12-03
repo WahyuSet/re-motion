@@ -103,6 +103,26 @@ assert abs(batas_dunia(pot)[4] - batas_dunia(meja)[5]) < 0.01, "duduk_di(obj, ta
 duduk_di(pot, 1.35)
 assert abs(batas_dunia(pot)[4] - 1.35) < 0.01, "duduk_di(obj, float) meleset"
 
+# H2: duduk_di harus akurat pada objek dengan parent berskala & berotasi.
+induk_skala = inti.kosong((1.0, 0.0, 2.0))
+induk_skala.scale = (2.0, 2.0, 2.0)
+induk_skala.rotation_euler = (0.0, 0.0, math.radians(35))
+anak_kubus = inti.kotak("anak-skala", (1.0, 0.0, 4.5), (0.5, 0.5, 0.5), "#F59E0B")
+inti.ke_induk(anak_kubus, induk_skala)
+duduk_di(anak_kubus, 1.0)
+assert abs(batas_dunia(anak_kubus)[4] - 1.0) < 0.01, f"duduk_di parent berskala salah: {batas_dunia(anak_kubus)[4]}"
+
+# M1: cache instancing GLB statis berbagi mesh data-block tanpa duplikasi.
+rmp1 = impor_glb("rmp-cache-1", "rumput.glb", posisi=(12.0, 0.0, 0.0))
+rmp2 = impor_glb("rmp-cache-2", "rumput.glb", posisi=(13.5, 0.0, 0.0))
+m1 = [o for o in rmp1.children_recursive if o.type == "MESH"]
+m2 = [o for o in rmp2.children_recursive if o.type == "MESH"]
+assert m1 and m2 and m1[0].data is m2[0].data, "Cache GLB statis tidak berbagi mesh data-block"
+
+# L3: aset legacy kapal/batu ikut terkalibrasi oleh skala_nyata=True.
+perahu_nyata = impor_glb("perahu-nyata", "perahu.glb", skala_nyata=True)
+assert abs(tinggi(perahu_nyata) - 1.35) < 0.06, f"perahu skala_nyata salah: {tinggi(perahu_nyata)}"
+
 sebaran = sebar_props(
     "sebar-uji",
     ("rumput.glb", "batu-kecil.glb"),
@@ -124,45 +144,74 @@ for i, (px, py) in enumerate(pos_sebar):
 kl = klaster_props("kl-uji", (-10.0, 5.0), seed=3)
 assert len(kl) >= 3, f"klaster_props minimal 3 objek, dapat {len(kl)}"
 
-# 2. Uji panggung_alam (rawa=True) + Anime Depth Fog aktif di outdoor.
+# 2. Uji panggung_alam (rawa=True, M2 bebas tergenang, L4 ukuran kecil) + H1 Depth Fog ikut ubah_suasana().
 bpy.ops.wm.read_factory_settings(use_empty=True)
-inti.mulai(renc)
+renc_trans = {**renc, "frame_akhir": 25}
+inti.mulai(renc_trans)
 inti.lampu(False, "siang")
-inti.dunia(renc["langit"], 1.0)
-inti.kamera({"dari": (0, -10, 2.5), "ke": (0, -9, 2.5), "lihat": (0, 2, 1.5), "lensa": 32}, 12)
+inti.dunia(renc_trans["langit"], 1.0)
+inti.kamera({"dari": (0, -10, 2.5), "ke": (0, -9, 2.5), "lihat": (0, 2, 1.5), "lensa": 32}, 25)
 aktifkan_panggung_stylized("siang")
-alam = panggung_alam(rawa=True, frame_akhir=12, seed=2)
+alam = panggung_alam(rawa=True, frame_akhir=25, seed=2)
 mat_uji_out = bahan_stylized("#E59866", unik=True)
 inti.kotak("hero-out", (0, 0, 1.0), (1.0, 1.0, 2.0), "#E59866", bahan_obj=mat_uji_out)
+inti.ubah_suasana("malam", 5, 20)
 inti.atur_render(tmp, uji=True)
 assert alam["air"] is not None and len(alam["bukit"]) >= 3 and len(alam["props"]) > 0
-assert any(n.type == "CAMERA" for n in mat_uji_out.node_tree.nodes), "Depth Fog tidak terpasang di outdoor anime"
+for p in alam["props"]:
+    assert p.location.z >= -0.08 + 0.015, f"Prop darat tergenang air rawa: {p.name} z={p.location.z}"
+cam_nodes = [n for n in mat_uji_out.node_tree.nodes if n.type == "CAMERA"]
+assert cam_nodes, "Depth Fog tidak terpasang di outdoor anime"
+mix_fog = next(n for n in mat_uji_out.node_tree.nodes if n.type == "MIX" and n.blend_type == "MIX")
+fog_col_in = [i for i in mix_fog.inputs if i.type == "RGBA"][1]
+bpy.context.scene.frame_set(5)
+c_siang = tuple(fog_col_in.default_value[:3])
+bpy.context.scene.frame_set(20)
+c_malam = tuple(fog_col_in.default_value[:3])
+assert c_siang[0] > 0.7 and c_malam[0] < 0.05, f"Warna Depth Fog tidak ikut ubah_suasana: siang={c_siang}, malam={c_malam}"
 
-# 3. Uji panggung_laut (cutaway=True).
+# L4: panggung_alam ukuran kecil (20x20) menjaga sebaran tetap di dalam bidang tanah.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai(renc)
+alam_kecil = panggung_alam(nama="kecil", lebar=20.0, dalam=20.0, zona_larang=((0.0, 0.0, 3.0),), awan=False, seed=3)
+for p in alam_kecil["props"]:
+    assert abs(p.location.x) <= 10.0 and abs(p.location.y) <= 10.0, f"Prop keluar bidang 20x20: {p.location}"
+
+# 3. Uji panggung_laut (H3: z_air != 0 -> pulau ikut z_air, batu_dasar mengikuti elevasi kontur).
 bpy.ops.wm.read_factory_settings(use_empty=True)
 inti.mulai(renc)
 inti.lampu(False, "siang")
 inti.dunia(renc["langit"], 1.0)
-inti.kamera({"dari": (0, -12, 3.0), "ke": (0, -11, 3.0), "lihat": (0, 4, 0.0), "lensa": 30}, 12)
+inti.kamera({"dari": (0, -12, 5.0), "ke": (0, -11, 5.0), "lihat": (0, 4, 2.0), "lensa": 30}, 12)
 aktifkan_panggung_stylized("siang")
-laut = panggung_laut(cutaway=True, frame_akhir=12, seed=4)
+laut = panggung_laut(z_air=2.0, z_dasar=-2.5, cutaway=True, frame_akhir=12, seed=4)
 inti.atur_render(tmp, uji=True)
 assert len(laut["pulau"]) >= 3 and len(laut["buih"]) >= 3 and len(laut["batu_dasar"]) > 0
+assert abs(laut["pulau"][0].location.z - 1.8) < 0.01, f"Pulau tidak mengikuti z_air=2.0: {laut['pulau'][0].location.z}"
+assert any(b.location.z > -2.5 + 0.02 for b in laut["batu_dasar"]), "batu_dasar masih datar di z_dasar"
 
-# 4. Uji panggung_ruangan (interior=True -> Depth Fog HARUS nonaktif).
+# 4. Uji panggung_ruangan (interior=True -> Depth Fog nonaktif; H4 bebas penetrasi/koplanar; L1 skala lantai baked).
 bpy.ops.wm.read_factory_settings(use_empty=True)
 inti.mulai(renc)
 inti.lampu(True, "studio")
 inti.dunia(renc["langit"], 0.6)
 inti.kamera({"dari": (1.5, -5.2, 1.5), "ke": (1.5, -5.2, 1.5), "lihat": (0, 1.0, 1.0), "lensa": 35}, 12)
 aktifkan_panggung_stylized("studio")
-ruang = panggung_ruangan(gaya="dapur")
+ruang = panggung_ruangan(lebar=12.0, dalam=5.0, gaya="dapur")
 mat_uji_int = bahan_stylized("#38BDF8", unik=True)
-kubus_meja = inti.kotak("gelas-uji", (2.2, 2.6, 5.0), (0.2, 0.2, 0.3), "#38BDF8", bahan_obj=mat_uji_int)
+kubus_meja = inti.kotak("gelas-uji", (2.2, 2.0, 5.0), (0.2, 0.2, 0.3), "#38BDF8", bahan_obj=mat_uji_int)
 duduk_di(kubus_meja, ruang["meja"])
 inti.atur_render(tmp, uji=True)
+hd = 2.5
 assert abs(batas_dunia(kubus_meja)[4] - batas_dunia(ruang["meja"])[5]) < 0.01, "Prop tidak menapak meja ruangan"
 assert not any(n.type == "CAMERA" for n in mat_uji_int.node_tree.nodes), "Depth Fog seharusnya nonaktif di interior"
+assert batas_dunia(ruang["dinding_kiri"])[3] <= hd + 0.002, f"dinding_kiri menembus dinding belakang: {batas_dunia(ruang['dinding_kiri'])[3]}"
+lis_k = bpy.data.objects["ruangan-lis-k"]
+assert batas_dunia(lis_k)[3] <= hd - 0.044, f"lis_k bertumpuk dengan lis_b: {batas_dunia(lis_k)[3]}"
+pv = bpy.data.objects["ruangan-jendela-palang-v"]
+ph = bpy.data.objects["ruangan-jendela-palang-h"]
+assert abs(pv.scale.y - ph.scale.y) > 0.002, "palang-v dan palang-h koplanar"
+assert tuple(round(v, 3) for v in ruang["lantai"].scale) == (1.0, 1.0, 1.0), f"Scale lantai belum dibakar: {ruang['lantai'].scale}"
 
 print(json.dumps({"ok": True, "alam_props": len(alam["props"]), "laut_buih": len(laut["buih"])}))
 `;
