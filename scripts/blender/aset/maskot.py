@@ -8,7 +8,7 @@ from mathutils import Euler, Vector
 
 from aset.impor import siapkan_idle_armature
 from aset.lookdev import bahan_stylized
-from inti import bahan, ke_induk, kosong, kotak, rencana, ubah
+from inti import bahan, ke_induk, kosong, kotak, pakai_stylized, ubah
 
 _PETA_LENGAN_ARM = {
     "kiri": ("LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand"),
@@ -17,7 +17,7 @@ _PETA_LENGAN_ARM = {
 
 
 def _bahan_maskot(hexs, kasar=0.65):
-    if rencana().get("lookdev") == "stylized":
+    if pakai_stylized():
         return bahan_stylized(hexs, kasar=kasar, ao=0.35)
     return bahan(hexs)
 

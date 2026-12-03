@@ -48,14 +48,18 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 - `kerucut_proyek(nama, posisi, skala=1.0)` — kerucut proyek oranye-putih (<40 poli), cocok untuk *foreground framing*.
 - `pembatas_jalan(nama, posisi, panjang=1.6, hadap=0.0, skala=1.0)` — *road barrier* merah-putih berkaki.
 - `lampu_kerja(nama, posisi, hadap=0.0, skala=1.0, menyala=True)` — tiang tripod lampu kerja proyek beremisi hangat.
-- `awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0)` — klaster awan low-poly melayang kontinu sepanjang shot.
+- `awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0)` — klaster awan melayang kontinu sepanjang shot (otomatis bergaya Ghibli 7-gumpalan halus pada `"lookdev": "anime"`).
+- `buih_air(nama, posisi, radius=0.65, lebar=0.14, z_offset=0.03, seed=1)` — pita buih putih bergelombang organik untuk objek yang menyentuh air (`tanpa_garis`).
+- `pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8")` — siluet pulau/bukit cakrawala jauh agar horizon laut/darat tidak hampa (`tanpa_garis`).
 - Daftarkan `"aset/properti.py"` di `dependensi` katalog bila memakainya.
 
 ---
 
-## 2. Look-Dev Stylized, Kamera & Efek (`inti.py`, `lookdev.py`, `efek.py`)
+## 2. Look-Dev Soft-Anime, Motion & Efek (`inti.py`, `lookdev.py`, `efek.py`)
 
-Aktifkan `"lookdev": "stylized"` di `scripts/blender/katalog.json`, lalu panggil di awal `bangun(isi)`:
+Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `scripts/blender/katalog.json`:
+- **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** konversi Soft-Anime `ShaderToRGB` (bayangan biru-hangat bervolume + AO kontak + rim light), *Fine Grease Pencil Line Art* (`radius 0.00095`, otomatis mengecualikan air/awan/latar jauh via `tanpa_garis()`), langit 3-stop `Is Camera Ray`, air 4D beranimasi (`bahan_air()`), *camera breathing* tipis otomatis, **Motion Blur (`0.35`)**, serta `silinder()`/`bola()` halus otomatis.
+- **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk analogi makro/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
 - **Kamera `inti.kamera()`:** mendukung `dari`/`ke`/`lihat`/`lihat_ke`, multi-waypoint **`jalur`**, dan **`"dof": 2.8`** (angka f-stop, fokus otomatis ke `target_kamera()`).
@@ -63,7 +67,7 @@ Aktifkan `"lookdev": "stylized"` di `scripts/blender/katalog.json`, lalu panggil
   - `getar_kamera(mulai, selesai, amplitudo=0.08, langkah=2, seed=3)` — *impact shake* meluruh pada `target_kamera()`, aman dipakai bersama `jalur`.
   - `aliran_panah`, `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `hujan`, `tetes_meresap`, `angin`, `sorot_bahan`.
 - **Material & Lingkungan (`scripts/blender/aset/lookdev.py` & `inti.py`):**
-  - `aktifkan_panggung_stylized(suasana)`, `bahan_stylized(...)`, `bahan_air(...)`, `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
+  - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
 
 ---
 
