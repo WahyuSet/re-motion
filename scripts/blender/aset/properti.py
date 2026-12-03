@@ -473,7 +473,7 @@ def buih_air(nama, posisi=(0.0, 0.0, 0.0), radius=0.65, lebar=0.14, z_offset=0.0
     return tanpa_garis(o)
 
 
-def pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8"):
+def pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8", z_dasar=-0.2):
     """Siluet pulau/bukit cakrawala jauh dengan perspektif atmosferik lembut (menghilangkan horizon hampa)."""
     kunci_mat = f"anime_pulau_{hexs}"
     mat = bpy.data.materials.get(kunci_mat)
@@ -490,7 +490,7 @@ def pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8"):
 
     hasil = []
     for idx, (ix, iy, rx, rz) in enumerate(daftar_pulau):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(ix, iy, -0.2))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(ix, iy, z_dasar))
         o = bpy.context.active_object
         o.name = f"{nama}-{idx}"
         o.scale = (rx, max(2.0, rx * 0.4), rz)

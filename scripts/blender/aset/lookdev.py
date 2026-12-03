@@ -21,6 +21,7 @@ from inti import (
     pakai_anime,
     pakai_lingkungan,
     rencana,
+    transisi_kabut,
     warna,
 )
 
@@ -514,8 +515,8 @@ def _adalah_bahan_dilewati_anime(mat):
     return False
 
 
-def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6):
-    """Konversi material solid Principled BSDF ke Soft-Anime (bayangan berwarna + painterly + rim light)."""
+def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transisi=()):
+    """Konversi material solid Principled BSDF ke Soft-Anime (bayangan berwarna + painterly + rim light + depth fog)."""
     if _adalah_bahan_dilewati_anime(mat):
         return
     nt = mat.node_tree
@@ -639,9 +640,33 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6):
     nt.links.new(m_str.outputs["Value"], mix_rim.inputs[0])
     nt.links.new(lit_out, r_in[0])
 
+    hasil_akhir = r_out
+    if kabut_jarak is not None and not any(n.type == "CAMERA" for n in nt.nodes):
+        mulai, akhir, maks = kabut_jarak
+        cam = nt.nodes.new("ShaderNodeCameraData")
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.clamp = True
+        mr.inputs["From Min"].default_value = mulai
+        mr.inputs["From Max"].default_value = akhir
+        mr.inputs["To Min"].default_value = 0.0
+        mr.inputs["To Max"].default_value = maks
+        mix_fog = nt.nodes.new("ShaderNodeMix")
+        mix_fog.data_type = "RGBA"
+        fog_in = [i for i in mix_fog.inputs if i.type == "RGBA"]
+        fog_out = next(o for o in mix_fog.outputs if o.type == "RGBA")
+        fog_in[1].default_value = warna(palet["langit"][0])
+        for f0, f1, hex_t in transisi:
+            fog_in[1].keyframe_insert("default_value", frame=f0)
+            fog_in[1].default_value = warna(hex_t)
+            fog_in[1].keyframe_insert("default_value", frame=f1)
+        nt.links.new(cam.outputs["View Z Depth"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], mix_fog.inputs[0])
+        nt.links.new(r_out, fog_in[0])
+        hasil_akhir = fog_out
+
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 1.0
-    nt.links.new(r_out, em.inputs["Color"])
+    nt.links.new(hasil_akhir, em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
 
 
@@ -689,6 +714,8 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
 
     # Konversi seluruh material solid + jaga air tetap cerah berkilau & kecualikan utilitas dari Line Art.
     ao_sampel = 2 if uji else 6
+    kabut_jarak = (18.0, 58.0, 0.68) if (not interior and pakai_lingkungan()) else None
+    daftar_transisi = transisi_kabut() if kabut_jarak is not None else ()
     diproses = set()
     for o in bpy.data.objects:
         if o.type != "MESH" or not o.data:
@@ -714,7 +741,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
             semua_transparan = False
             if mat.name not in diproses:
                 diproses.add(mat.name)
-                _konversi_bahan_soft_anime(mat, palet, ao_sampel=ao_sampel)
+                _konversi_bahan_soft_anime(mat, palet, ao_sampel=ao_sampel, kabut_jarak=kabut_jarak, transisi=daftar_transisi)
         if (kecuali or semua_transparan) and hasattr(o, "lineart"):
             o.lineart.usage = "EXCLUDE"
 

@@ -2,7 +2,7 @@
 
 ## 1. Katalog Aset 3D `assets/3d/` (Starter + Pack CC0 Kenney)
 
-Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/impor.py` (`impor_glb` / `impor_blend`) dan otomatis mendapat shading AO + normalisasi alas di `z = 0`. **Khusus maskot, wajib gunakan `impor_maskot()`** (bukan `impor_glb()` kaku) agar engsel bahu/badan/kepala/kaki terpasang otomatis dan siap dianimasikan oleh `aset/maskot.py`.
+Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/impor.py` (`impor_glb` / `impor_blend`) dan otomatis mendapat shading AO + normalisasi alas di `z = 0`. Untuk set baru, pasang **`skala_nyata=True`** (atau `tinggi_target=...`) pada `impor_glb()` agar aset legacy (`rumah.glb` 4.4 m, `mobil.glb` 1.5 m, `pohon.glb` 5.0 m, `kucing.glb` 0.35 m, dll.) otomatis proporsional 1:1 terhadap `maskot.glb` (`1.74 m`). **Khusus maskot, wajib gunakan `impor_maskot()`** (bukan `impor_glb()` kaku) agar engsel bahu/badan/kepala/kaki terpasang otomatis dan siap dianimasikan oleh `aset/maskot.py`.
 
 | File | Arah Hadap | Ukuran BBox (`skala = 1.0`) | Kegunaan & Catatan Kontak |
 |---|---|---|---|
@@ -27,7 +27,33 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 | `assets/3d/pohon-cemara.glb` | Simetris | Lebar `1.40`, Tinggi `3.10` | Pohon cemara bertingkat stylized. |
 | `assets/3d/pohon-kelapa.glb` | Simetris | Lebar `2.62`, Tinggi `3.60` | Pohon kelapa tropis. |
 | `assets/3d/batu.glb` | Simetris | Lebar `1.60`, Dalam `2.07`, Tinggi `0.53` | Batu alam stylized untuk tepi sungai, tebing, atau foreground. |
-| `assets/3d/kucing.glb` | **`-Y`** | Lebar `0.48`, Dalam `0.69`, Tinggi `0.65` | Kucing kubus lucu untuk *easter egg* / prop pendamping. |
+| `assets/3d/kucing.glb` | **`-Y`** | Lebar `0.48`, Dalam `0.69`, Tinggi `0.65` | Kucing kubus lucu untuk *easter egg* / prop pendamping (`skala_nyata=True` -> tinggi `0.35 m`). |
+
+### Katalog 24 Aset Lingkungan Berskala Nyata 1:1 (`assets/3d/`, `skala = 1.0` langsung pas terhadap `maskot.glb` `1.74 m`)
+
+| Kategori | File (`assets/3d/`) | Ukuran Nyata (`skala = 1.0`) | Kegunaan |
+|---|---|---|---|
+| **Vegetasi & Rawa** | `rumput.glb`, `rumput-daun.glb`, `bunga.glb` | Tinggi `0.45 m`, `0.55 m`, `0.38 m` | Penutup tanah organik anti-papan polos |
+| | `semak.glb`, `semak-besar.glb`, `teratai.glb` | Tinggi `0.78 m`, `1.15 m`, lebar `0.72 m` | Pangkal pohon/bangunan & permukaan air rawa |
+| **Batu & Tebing** | `batu-kecil.glb`, `batu-besar.glb`, `batu-tinggi.glb` | Tinggi `0.42 m`, `0.95 m`, `1.65 m` | Klaster alam, tepi sungai, dan dasar laut cutaway |
+| | `kayu-gelondong.glb`, `tebing-batu.glb` | Tinggi `0.72 m`, `3.20 m` | Dekorasi tepi hutan/proyek & dinding tebing |
+| **Variasi Pohon** | `pohon-rindang.glb`, `pohon-pinus.glb`, `pohon-palem-miring.glb` | Tinggi `5.20 m`, `5.80 m`, `5.60 m` | Variasi siluet pohon agar tidak kembar |
+| **Permukiman & Teras** | `rumah-modern.glb`, `rumah-tingkat.glb` | Tinggi `5.40 m`, `6.50 m` | Rumah 1 & 2 lantai lolos *Door Test* terhadap maskot |
+| | `pagar-kayu.glb`, `pot-tanaman.glb`, `kanopi-toko.glb` | Tinggi `0.95 m`, `0.68 m`, `0.85 m` | Pagar halaman, sudut interior/teras, & detail fasad |
+| **Laut & Pelabuhan** | `pelampung.glb`, `pelampung-bendera.glb`, `kontainer.glb` | Tinggi `2.10 m`, `2.40 m`, `2.55 m` | Pelampung laut + peti kemas dermaga 1:1 |
+| | `perahu-nelayan.glb`, `kapal-tunda.glb` | Panjang `4.80 m`, `8.00 m` | Perahu pesisir & kapal tunda pelabuhan |
+
+### Kit Panggung Kaya & Peletakan Proporsional (`scripts/blender/aset/panggung.py`)
+- **Template panggung siap pakai (Anti-Floating-Stage):**
+  - `panggung_alam(nama="alam", lebar=42, dalam=42, z_perm=0, zona_larang=((0,0,5),), frame_akhir=150, rawa=False, awan=True, seed=1)` — tanah berkontur rata di `zona_larang`, bukit berkabut, klaster pohon/semak/batu, rumput, awan Ghibli (plus genangan air & `teratai.glb` bila `rawa=True`).
+  - `panggung_laut(nama="laut", lebar=64, dalam=64, z_air=0, z_dasar=-4.5, cutaway=False, frame_akhir=150, pulau=True, awan=True, pelampung=True, seed=1)` — air 4D reflektif, dasar pasir/karang (`cutaway=True`), `pulau_cakrawala()`, pelampung/perahu proporsional + `buih_air()`, dan awan Ghibli.
+  - `panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dapur", z_lantai=0)` — sudut ruangan 2 dinding + lantai ubin bujur sangkar 1:1 + lis bawah + jendela terang + meja ergonomis (`0.90 m`, `gaya="dapur"|"bengkel"|"studio"`) + `pot-tanaman.glb`.
+- **Helper kontak & sebaran anti-tabrakan:**
+  - `batas_dunia(obj)` — `(min_x, max_x, min_y, max_y, min_z, max_z)` mencakup seluruh anak mesh.
+  - `duduk_di(obj, target, offset_z=0.0)` — mendudukkan alas `obj` tepat di `max_z` target (atau float `z`) di ruang dunia, nol prop melayang/tenggelam.
+  - `sebar_props(nama, daftar_glb, area_x, area_y, z_perm=0.0, jumlah=12, jarak_min=1.2, zona_larang=(), ..., syarat=None)` — sebar prop deterministik berskala nyata, bebas zona larang, jarak aman antar-prop, & predikat saringan opsional `(x, y, z) -> bool`.
+  - `klaster_props(nama, pusat, daftar_glb=("pohon-rindang.glb", "semak.glb", "batu-kecil.glb"), ...)` — klaster alami *Rule of Odds* (1 utama + 2–3 pendamping).
+- Daftarkan `"aset/panggung.py"` di `dependensi` katalog bila memakainya.
 
 ### Helper Pose & Acting Maskot (`scripts/blender/aset/maskot.py`)
 - **Kontak fisik & aksi:**
@@ -58,7 +84,7 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 ## 2. Look-Dev Soft-Anime, Motion & Efek (`inti.py`, `lookdev.py`, `efek.py`)
 
 Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `scripts/blender/katalog.json`:
-- **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** konversi Soft-Anime `ShaderToRGB` (bayangan biru-hangat bervolume + AO kontak + rim light), *Fine Grease Pencil Line Art* (`radius 0.00095`, otomatis mengecualikan air/awan/latar jauh via `tanpa_garis()`), langit 3-stop `Is Camera Ray`, air 4D beranimasi (`bahan_air()`), *camera breathing* tipis otomatis, **Motion Blur (`0.35`)**, serta `silinder()`/`bola()` halus otomatis.
+- **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** konversi Soft-Anime `ShaderToRGB` (bayangan biru-hangat bervolume + AO kontak + rim light + **Anime Atmospheric Depth Fog** outdoor `18–58 m` ke warna horizon langit, otomatis nonaktif di interior/transparan), *Fine Grease Pencil Line Art* (`radius 0.00095`, otomatis mengecualikan air/awan/latar jauh via `tanpa_garis()`), langit 3-stop `Is Camera Ray`, air 4D beranimasi (`bahan_air()`), *camera breathing* tipis otomatis, **Motion Blur (`0.35`)**, serta `silinder()`/`bola()` halus otomatis.
 - **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk analogi makro/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.

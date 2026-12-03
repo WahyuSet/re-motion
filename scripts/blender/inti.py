@@ -13,7 +13,7 @@ GERAK = {}
 _rencana = {}
 _bahan = {}
 _skala_asli = {}
-_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None, "fill": None, "rim": None, "interior": False, "suasana": "siang"}
+_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None, "fill": None, "rim": None, "interior": False, "suasana": "siang", "transisi_kabut": []}
 
 SUASANA = {
     "siang": {
@@ -64,11 +64,23 @@ def mulai(rencana_baru):
     _skala_asli.clear()
     GERAK.clear()
     for k in _panggung:
-        _panggung[k] = False if k == "interior" else ("siang" if k == "suasana" else None)
-    for nama_mod in ("aset.lookdev", "lookdev"):
+        if k == "interior":
+            _panggung[k] = False
+        elif k == "suasana":
+            _panggung[k] = "siang"
+        elif k == "transisi_kabut":
+            _panggung[k] = []
+        else:
+            _panggung[k] = None
+    for nama_mod, nama_fn in (
+        ("aset.lookdev", "mulai_lookdev"),
+        ("lookdev", "mulai_lookdev"),
+        ("aset.impor", "mulai_impor"),
+        ("impor", "mulai_impor"),
+    ):
         mod = sys.modules.get(nama_mod)
-        if mod is not None and hasattr(mod, "mulai_lookdev"):
-            mod.mulai_lookdev()
+        if mod is not None and hasattr(mod, nama_fn):
+            getattr(mod, nama_fn)()
 
 
 def rencana():
@@ -98,6 +110,10 @@ def target_kamera():
 def daftar_lampu_lookdev(fill, rim):
     _panggung["fill"] = fill
     _panggung["rim"] = rim
+
+
+def transisi_kabut():
+    return list(_panggung.get("transisi_kabut") or ())
 
 
 def pakai_lingkungan():
@@ -557,6 +573,7 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
             el.keyframe_insert("color", frame=mulai_f)
             el.color = warna(hex_w)
             el.keyframe_insert("color", frame=selesai_f)
+        _panggung["transisi_kabut"].append((mulai_f, selesai_f, target_langit[0]))
         return
     kuat = d["bg"].inputs["Strength"]
     kuat.keyframe_insert("default_value", frame=mulai_f)
