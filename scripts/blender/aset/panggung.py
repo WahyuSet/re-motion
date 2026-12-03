@@ -534,8 +534,8 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     tanpa_garis(lantai)
     ke_induk(lantai, induk)
 
-    mat_db = bahan_dinding_plaster(f"{nama}-db-{gaya}", w_dk, w_db, tinggi_grad=min(3.0, tinggi * 0.55))
-    mat_dk = bahan_dinding_plaster(f"{nama}-dk-{gaya}", w_nat, w_dk, tinggi_grad=min(3.0, tinggi * 0.55))
+    mat_db = bahan_dinding_plaster(f"{nama}-db-{gaya}", w_dk, w_db, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
+    mat_dk = bahan_dinding_plaster(f"{nama}-dk-{gaya}", w_nat, w_dk, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
     dinding_b = kotak(
         f"{nama}-dinding-belakang",
         (0.0, hd + tebal_d * 0.5, z_lantai + tinggi * 0.5),
@@ -599,7 +599,7 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     meja_induk.name = f"{nama}-meja"
     mx, my = hw - 1.95, hd - 0.46
     mw, md, mh = 2.50, 0.84, 0.90
-    mat_kayu = bahan_kayu_papan(f"{nama}-kayu-{gaya}", w_kayu, "#A87447", "#6B4425", skala=1.85)
+    mat_kayu = bahan_kayu_papan(f"{nama}-kayu-{gaya}", w_kayu, skala=1.85)
     mat_kab = bahan_stylized("#FAF7F2" if gaya != "bengkel" else "#334155", kasar=0.46, ao=0.30)
     mat_logam = bahan_stylized("#64748B", kasar=0.35, logam=0.65, ao=0.25)
 

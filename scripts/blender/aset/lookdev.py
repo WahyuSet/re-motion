@@ -337,6 +337,25 @@ def _mulai_mat(nama, kasar=0.80):
     return m, nt, bsdf
 
 
+def _pasang_ao(nt, base_sock, bsdf, ao=0.25):
+    """Kalikan AO kontak ke socket Base Color agar mode `stylized` tetap ber-AO dan `anime` memakainya ulang."""
+    if ao <= 0:
+        nt.links.new(base_sock, bsdf.inputs["Base Color"])
+        return
+    ao_node = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao_node.samples = 4
+    ao_node.inputs["Distance"].default_value = 0.75
+    mix_ao = nt.nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.inputs[0].default_value = ao
+    ai = [i for i in mix_ao.inputs if i.type == "RGBA"]
+    ao_out = next(o for o in mix_ao.outputs if o.type == "RGBA")
+    nt.links.new(base_sock, ai[0])
+    nt.links.new(ao_node.outputs["Color"], ai[1])
+    nt.links.new(ao_out, bsdf.inputs["Base Color"])
+
+
 def _tambah_bump(nt, bsdf, height_sock, kuat=0.18, jarak=0.06):
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = kuat
@@ -415,7 +434,7 @@ def bahan_rumput(
         nt.links.new(hasil, ti[0])
         hasil = to
 
-    nt.links.new(hasil, bsdf.inputs["Base Color"])
+    _pasang_ao(nt, hasil, bsdf, ao=0.28)
     _tambah_bump(nt, bsdf, n_helai.outputs["Fac"], kuat=0.22, jarak=0.08)
     _cache[kunci] = m
     return m
@@ -424,14 +443,18 @@ def bahan_rumput(
 def bahan_kayu_papan(
     nama="kayu",
     warna_a="#B37D4E",
-    warna_b="#96653C",
-    warna_nat="#54361E",
+    warna_b=None,
+    warna_nat=None,
     skala=1.65,
 ):
-    """Material papan kayu bersusun + serat kayu prosedural (cocok untuk dermaga, meja, dek kayu)."""
+    """Material papan kayu bersusun + serat kayu untuk permukaan horizontal XY (dermaga, meja, dek kayu)."""
     kunci = ("tex_kayu", nama, warna_a, warna_b, warna_nat, skala)
     if kunci in _cache:
         return _cache[kunci]
+
+    ca = warna(warna_a)
+    cb = warna(warna_b) if warna_b is not None else (ca[0] * 0.80, ca[1] * 0.80, ca[2] * 0.80, 1.0)
+    cn = warna(warna_nat) if warna_nat is not None else (ca[0] * 0.34, ca[1] * 0.34, ca[2] * 0.34, 1.0)
 
     m, nt, bsdf = _mulai_mat(f"tex_kayu_{nama}", kasar=0.68)
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -443,9 +466,9 @@ def bahan_kayu_papan(
     brick.inputs["Mortar Smooth"].default_value = 0.15
     brick.inputs["Brick Width"].default_value = 2.4
     brick.inputs["Row Height"].default_value = 0.42
-    brick.inputs["Color1"].default_value = warna(warna_a)
-    brick.inputs["Color2"].default_value = warna(warna_b)
-    brick.inputs["Mortar"].default_value = warna(warna_nat)
+    brick.inputs["Color1"].default_value = ca
+    brick.inputs["Color2"].default_value = cb
+    brick.inputs["Mortar"].default_value = cn
     nt.links.new(geo.outputs["Position"], brick.inputs["Vector"])
 
     wave = nt.nodes.new("ShaderNodeTexWave")
@@ -471,17 +494,20 @@ def bahan_kayu_papan(
     mo = next(o for o in mix.outputs if o.type == "RGBA")
     nt.links.new(brick.outputs["Color"], mi[0])
     nt.links.new(rw.outputs["Color"], mi[1])
-    nt.links.new(mo, bsdf.inputs["Base Color"])
+    _pasang_ao(nt, mo, bsdf, ao=0.28)
+
+    # TexBrick.Fac = 1.0 di nat/mortar dan 0.0 di papan -> balik dengan -0.75 * Fac + 0.75 agar nat cekung ke dalam.
+    inv_nat = nt.nodes.new("ShaderNodeMath")
+    inv_nat.operation = "MULTIPLY_ADD"
+    inv_nat.inputs[1].default_value = -0.75
+    inv_nat.inputs[2].default_value = 0.75
+    nt.links.new(brick.outputs["Fac"], inv_nat.inputs[0])
 
     mix_h = nt.nodes.new("ShaderNodeMath")
     mix_h.operation = "MULTIPLY_ADD"
-    mix_h.inputs[1].default_value = 0.75
-    nt.links.new(brick.outputs["Fac"], mix_h.inputs[0])
-    mul_w = nt.nodes.new("ShaderNodeMath")
-    mul_w.operation = "MULTIPLY"
-    mul_w.inputs[1].default_value = 0.25
-    nt.links.new(wave.outputs["Fac"], mul_w.inputs[0])
-    nt.links.new(mul_w.outputs["Value"], mix_h.inputs[2])
+    mix_h.inputs[1].default_value = 0.25
+    nt.links.new(wave.outputs["Fac"], mix_h.inputs[0])
+    nt.links.new(inv_nat.outputs["Value"], mix_h.inputs[2])
     _tambah_bump(nt, bsdf, mix_h.outputs["Value"], kuat=0.24, jarak=0.05)
 
     _cache[kunci] = m
@@ -493,9 +519,10 @@ def bahan_dinding_plaster(
     warna_bawah="#E5DAC8",
     warna_atas="#F9F4EA",
     tinggi_grad=2.6,
+    z_dasar=0.0,
 ):
     """Material dinding interior gradien hangat vertikal + tekstur plester halus anti-papan polos."""
-    kunci = ("tex_plaster", nama, warna_bawah, warna_atas, tinggi_grad)
+    kunci = ("tex_plaster", nama, warna_bawah, warna_atas, tinggi_grad, z_dasar)
     if kunci in _cache:
         return _cache[kunci]
 
@@ -506,8 +533,8 @@ def bahan_dinding_plaster(
 
     mr = nt.nodes.new("ShaderNodeMapRange")
     mr.clamp = True
-    mr.inputs["From Min"].default_value = 0.0
-    mr.inputs["From Max"].default_value = max(0.5, float(tinggi_grad))
+    mr.inputs["From Min"].default_value = float(z_dasar)
+    mr.inputs["From Max"].default_value = float(z_dasar) + max(0.5, float(tinggi_grad))
     nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
 
     mix_g = nt.nodes.new("ShaderNodeMix")
@@ -539,7 +566,7 @@ def bahan_dinding_plaster(
     mo = next(o for o in mp.outputs if o.type == "RGBA")
     nt.links.new(go, mi[0])
     nt.links.new(rp.outputs["Color"], mi[1])
-    nt.links.new(mo, bsdf.inputs["Base Color"])
+    _pasang_ao(nt, mo, bsdf, ao=0.25)
 
     _tambah_bump(nt, bsdf, noise_p.outputs["Fac"], kuat=0.06, jarak=0.03)
     _cache[kunci] = m
@@ -760,20 +787,20 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
         rgb.outputs[0].default_value = base_col
         albedo_sock = rgb.outputs[0]
 
-    # Variasi painterly multi-skala berbasis posisi dunia pada material solid (lewatkan mesh ber-TEX_IMAGE).
+    # Variasi painterly multi-skala berbasis koordinat Object (tidak bergeser saat objek bergerak/beranimasi).
     if not any(n.type == "TEX_IMAGE" for n in nt.nodes):
-        geo_p = nt.nodes.new("ShaderNodeNewGeometry")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
         n_besar = nt.nodes.new("ShaderNodeTexNoise")
-        n_besar.inputs["Scale"].default_value = 0.65
+        n_besar.inputs["Scale"].default_value = 1.4
         n_besar.inputs["Detail"].default_value = 2.5
         n_besar.inputs["Roughness"].default_value = 0.55
-        nt.links.new(geo_p.outputs["Position"], n_besar.inputs["Vector"])
+        nt.links.new(tc.outputs["Object"], n_besar.inputs["Vector"])
 
         n_detail = nt.nodes.new("ShaderNodeTexNoise")
-        n_detail.inputs["Scale"].default_value = 3.4
+        n_detail.inputs["Scale"].default_value = 4.2
         n_detail.inputs["Detail"].default_value = 4.0
         n_detail.inputs["Roughness"].default_value = 0.60
-        nt.links.new(geo_p.outputs["Position"], n_detail.inputs["Vector"])
+        nt.links.new(tc.outputs["Object"], n_detail.inputs["Vector"])
 
         mix_n = nt.nodes.new("ShaderNodeMath")
         mix_n.operation = "MULTIPLY_ADD"
@@ -788,15 +815,15 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
 
         rp = nt.nodes.new("ShaderNodeValToRGB")
         rp.color_ramp.elements[0].position = 0.25
-        rp.color_ramp.elements[0].color = (0.83, 0.87, 0.94, 1.0)
+        rp.color_ramp.elements[0].color = (0.85, 0.88, 0.94, 1.0)
         rp.color_ramp.elements[1].position = 0.78
-        rp.color_ramp.elements[1].color = (1.07, 1.05, 0.98, 1.0)
+        rp.color_ramp.elements[1].color = (1.06, 1.04, 0.98, 1.0)
         nt.links.new(mix_n.outputs["Value"], rp.inputs["Fac"])
 
         mp = nt.nodes.new("ShaderNodeMix")
         mp.data_type = "RGBA"
         mp.blend_type = "MULTIPLY"
-        mp.inputs[0].default_value = 0.65
+        mp.inputs[0].default_value = 0.60
         pin = [i for i in mp.inputs if i.type == "RGBA"]
         pout = next(o for o in mp.outputs if o.type == "RGBA")
         nt.links.new(albedo_sock, pin[0])

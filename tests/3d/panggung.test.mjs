@@ -226,7 +226,40 @@ mat_db = ruang["dinding_belakang"].data.materials[0]
 mat_meja = bpy.data.objects["ruangan-meja-atas"].data.materials[0]
 assert any(n.type == "SHADERTORGB" for n in mat_db.node_tree.nodes), "Dinding plaster tidak terkonversi ke Soft-Anime"
 assert any(n.type == "TEX_BRICK" for n in mat_meja.node_tree.nodes) and any(n.type == "TEX_WAVE" for n in mat_meja.node_tree.nodes), "Tekstur papan/serat kayu meja hilang"
-assert bahan_rumput("cek") is bahan_rumput("cek"), "Cache bahan_rumput tidak aktif"
+
+# M1: painterly wash pada _konversi_bahan_soft_anime memakai TexCoord -> Object (anti-swimming saat objek bergerak).
+assert any(
+    l.from_node.type == "TEX_COORD" and l.from_socket.name == "Object" and l.to_node.type == "TEX_NOISE"
+    for l in mat_uji_int.node_tree.links
+), "Painterly wash tidak memakai TexCoord.Object"
+
+# M2: nat bahan_kayu_papan dibalik agar celah cekung ke dalam (MULTIPLY_ADD bertanda negatif pada brick.Fac).
+inv_node = next(
+    (
+        l.to_node
+        for l in mat_meja.node_tree.links
+        if l.from_node.type == "TEX_BRICK" and l.from_socket.name in ("Fac", "Factor") and l.to_node.type == "MATH"
+    ),
+    None,
+)
+assert inv_node is not None and inv_node.operation == "MULTIPLY_ADD" and inv_node.inputs[1].default_value < 0, "Bump nat papan kayu masih terbalik"
+
+# M3, L1, L2: panggung_ruangan z_lantai != 0 meneruskan z_dasar plaster, menjaga AO di mode stylized, & mewarnai papan sesuai tema.
+bengkel = panggung_ruangan(nama="bengkel-z", gaya="bengkel", z_lantai=3.0)
+mat_bk_db = bengkel["dinding_belakang"].data.materials[0]
+mr_z = next(n for n in mat_bk_db.node_tree.nodes if n.type == "MAP_RANGE")
+assert abs(mr_z.inputs["From Min"].default_value - 3.0) < 0.01, f"z_dasar plaster ter-clamp saat z_lantai=3.0: {mr_z.inputs['From Min'].default_value}"
+assert mr_z.inputs["From Max"].default_value > 3.5, "From Max plaster tidak bergeser mengikuti z_lantai"
+assert any(n.type == "AMBIENT_OCCLUSION" for n in mat_bk_db.node_tree.nodes), "Dinding plaster tanpa AO untuk mode stylized"
+mat_bk_kayu = bpy.data.objects["bengkel-z-meja-atas"].data.materials[0]
+assert any(n.type == "AMBIENT_OCCLUSION" for n in mat_bk_kayu.node_tree.nodes), "Kayu papan tanpa AO untuk mode stylized"
+brick_bk = next(n for n in mat_bk_kayu.node_tree.nodes if n.type == "TEX_BRICK")
+c1, c2 = tuple(brick_bk.inputs["Color1"].default_value[:3]), tuple(brick_bk.inputs["Color2"].default_value[:3])
+assert c2[0] < c1[0] and c2[1] < c1[1], f"Color2 papan bengkel tidak mengikuti tema warna_a: {c1} vs {c2}"
+
+mat_r_raw = bahan_rumput("cek")
+assert any(n.type == "AMBIENT_OCCLUSION" for n in mat_r_raw.node_tree.nodes), "bahan_rumput tanpa AO untuk mode stylized"
+assert mat_r_raw is bahan_rumput("cek"), "Cache bahan_rumput tidak aktif"
 assert bahan_kayu_papan("cek") is bahan_kayu_papan("cek"), "Cache bahan_kayu_papan tidak aktif"
 assert bahan_dinding_plaster("cek") is bahan_dinding_plaster("cek"), "Cache bahan_dinding_plaster tidak aktif"
 
