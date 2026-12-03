@@ -28,13 +28,19 @@ inti.dunia(renc["langit"], 1.0)
 inti.kamera({"dari": (0, -6, 2), "ke": (0, -5, 2), "lihat": (0, 0, 1), "lensa": 35}, 30)
 aktifkan_panggung_stylized("emas")
 
-mat_solid = bahan_stylized("#F59E0B", unik=True)
+mat_solid = bahan_stylized("#F59E0B")
 mat_sorot = bahan_stylized("#38BDF8", unik=True)
 mat_air = bahan_air("#1E88C8", alfa=0.72)
+mat_hair = bahan_stylized("#7C2D12", unik=True)
+mat_hair.name = "HairMat"
+mat_kaca = inti.bahan_tembus("#BFE3F5", alfa=0.35, unik=True)
 
 b_solid = inti.kotak("rumah-uji", (0, 0, 1), (1, 1, 1), "#F59E0B", bahan_obj=mat_solid)
 b_sorot = inti.silinder("tiang-sorot", (1.5, 0, 1), 0.3, 1.5, "#38BDF8", sisi=12, bahan_obj=mat_sorot)
 b_air = inti.bidang("laut-uji", (0, 0, 0), (10, 10), "#1E88C8", bahan_obj=mat_air)
+b_chair = inti.kotak("chair-kayu", (-2, 0, 1), (0.6, 0.6, 0.8), "#7C2D12", bahan_obj=mat_hair)
+b_campur = inti.kotak("mobil-kaca", (2.5, 0, 1), (1.2, 0.8, 0.7), "#F59E0B", bahan_obj=mat_solid)
+b_campur.data.materials.append(mat_kaca)
 awan = awan_gerak("awan-uji", [(0, 8, 4)], 30)
 buih = buih_air("buih-uji", (0, 0, 0), radius=0.6)
 pulau = pulau_cakrawala("pulau-uji", [(5, 14, 4, 1.5)])
@@ -46,7 +52,15 @@ inti.atur_render(tmp, uji=False)
 assert bpy.data.objects.get("AnimeLineArt") is not None, "AnimeLineArt tidak terpasang"
 assert any(n.type == "LIGHT_PATH" for n in bpy.context.scene.world.node_tree.nodes), "World Light Path hilang"
 assert any(n.type == "SHADERTORGB" for n in mat_solid.node_tree.nodes), "Material solid tidak dikonversi ke Soft-Anime"
+assert sum(1 for n in mat_solid.node_tree.nodes if n.type == "AMBIENT_OCCLUSION") == 1, "AO terpasang ganda pada bahan_stylized"
 assert not any(n.type == "SHADERTORGB" for n in mat_sorot.node_tree.nodes), "Material sorot_bahan ikut tertimpa"
+assert any(n.type == "SHADERTORGB" for n in mat_hair.node_tree.nodes), "HairMat salah terdeteksi sebagai air"
+assert b_chair.lineart.usage != "EXCLUDE", "chair-kayu salah dikecualikan dari Line Art"
+assert b_campur.lineart.usage != "EXCLUDE", "Mesh campuran solid+kaca tidak boleh kehilangan Line Art"
+assert not any(n.type == "SHADERTORGB" for n in mat_kaca.node_tree.nodes), "Material kaca ikut dikonversi ke Soft-Anime"
+mat_awan = bpy.data.materials.get("anime_awan")
+mr_awan = next((n for n in mat_awan.node_tree.nodes if n.type == "MAP_RANGE"), None)
+assert mr_awan is not None and abs(mr_awan.inputs["From Min"].default_value - (-0.35)) < 1e-4, "MapRange awan -0.35 hilang"
 noise_air = next(n for n in mat_air.node_tree.nodes if n.type == "TEX_NOISE")
 assert noise_air.noise_dimensions == "4D" and len(inti.fcurves_objek(mat_air.node_tree)) > 0, "Air 4D tidak beranimasi"
 assert bpy.context.scene.render.use_motion_blur is True, "Motion Blur tidak aktif"
@@ -56,18 +70,40 @@ kps = [kp for fc in inti.fcurves_objek(b_solid) if fc.data_path == "location" fo
 assert kps and kps[0].interpolation == "BACK", f"Easing membal gagal: {[k.interpolation for k in kps]}"
 assert any(p.use_smooth for p in b_sorot.data.polygons) and any(not p.use_smooth for p in b_sorot.data.polygons), "Smooth cylinder cap/side salah"
 
-# 2. Interior mode lookdev='anime': ambient otomatis terangkat ke 0.45.
+# 2. Interior + reset lookdev._cache tanpa aktifkan_panggung_stylized().
 bpy.ops.wm.read_factory_settings(use_empty=True)
 inti.mulai(renc)
 inti.lampu(True, "studio")
 inti.dunia(renc["langit"], 0.6)
 inti.kamera({"dari": (0, -4, 1.5), "ke": (0, -4, 1.5), "lihat": (0, 0, 1), "lensa": 35}, 10)
-inti.kotak("dinding-int", (0, 0, 1), (2, 2, 2), "#EAEFF5")
+mat_ulang = bahan_stylized("#F59E0B")
+mat_air_ulang = bahan_air("#1E88C8", alfa=0.72)
+assert mat_ulang.name and mat_air_ulang.name, "Cache lookdev basi setelah read_factory_settings"
+inti.kotak("dinding-int", (0, 0, 1), (2, 2, 2), "#EAEFF5", bahan_obj=mat_ulang)
 inti.atur_render(tmp, uji=True)
 bg_nodes = [n for n in bpy.context.scene.world.node_tree.nodes if n.type == "BACKGROUND"]
 amb_vals = sorted(n.inputs["Strength"].default_value for n in bg_nodes)
 assert abs(amb_vals[0] - 0.45) < 0.02, f"Ambient interior seharusnya ~0.45, dapat {amb_vals}"
 assert bpy.context.scene.render.use_motion_blur is False, "Motion Blur seharusnya mati saat mode uji"
+
+# 3. ubah_suasana() pada mode anime menjaga World Light Path split dan skala lampu PALET_ANIME.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai(renc)
+inti.lampu(False, "siang")
+inti.dunia(renc["langit"], 1.0)
+inti.kamera({"dari": (0, -5, 2), "ke": (0, -5, 2), "lihat": (0, 0, 1), "lensa": 35}, 25)
+lampu_ld = aktifkan_panggung_stylized("siang")
+inti.kotak("obj-transisi", (0, 0, 1), (1, 1, 1), "#F59E0B")
+inti.ubah_suasana("malam", 5, 20)
+inti.atur_render(tmp, uji=True)
+assert any(n.type == "LIGHT_PATH" for n in bpy.context.scene.world.node_tree.nodes), "World Light Path hilang saat ubah_suasana"
+bpy.context.scene.frame_set(5)
+assert abs(inti.matahari().data.energy - 2.7) < 0.05, f"Sun awal siang salah: {inti.matahari().data.energy}"
+assert lampu_ld["fill"].data.energy <= 20.0, f"Fill awal anime over-fill: {lampu_ld['fill'].data.energy}"
+bpy.context.scene.frame_set(20)
+assert abs(inti.matahari().data.energy - 0.95) < 0.05, f"Sun akhir malam salah: {inti.matahari().data.energy}"
+bg_malam = sorted(n.inputs["Strength"].default_value for n in bpy.context.scene.world.node_tree.nodes if n.type == "BACKGROUND")
+assert abs(bg_malam[0] - 0.32) < 0.02, f"Ambient malam seharusnya ~0.32, dapat {bg_malam}"
 
 print(json.dumps({"ok": True, "amb_interior": round(amb_vals[0], 3), "clouds": len(awan)}))
 `;

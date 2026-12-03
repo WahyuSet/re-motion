@@ -390,14 +390,19 @@ def _bahan_awan_anime():
     em = nt.nodes.new("ShaderNodeEmission")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value = -0.35
+    mr.inputs["From Max"].default_value = 0.35
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "EASE"
-    ramp.color_ramp.elements[0].position = -0.35
+    ramp.color_ramp.elements[0].position = 0.0
     ramp.color_ramp.elements[0].color = (0.58, 0.72, 0.92, 1.0)
-    ramp.color_ramp.elements[1].position = 0.35
+    ramp.color_ramp.elements[1].position = 1.0
     ramp.color_ramp.elements[1].color = (1.0, 0.98, 0.94, 1.0)
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
-    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     return mat

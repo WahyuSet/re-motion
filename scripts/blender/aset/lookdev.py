@@ -3,6 +3,7 @@
 
 import math
 import os
+import re
 
 import bmesh
 import bpy
@@ -173,37 +174,39 @@ def aktifkan_panggung_stylized(suasana="siang"):
     # Daftarkan sekali per sesi render (terpicu setelah inti.atur_render, jadi tidak menyentuh video standar).
     if _optimasi_render_stylized not in bpy.app.handlers.render_init:
         bpy.app.handlers.render_init.append(_optimasi_render_stylized)
+    anime = pakai_anime()
     spec = SUASANA.get(suasana, SUASANA["siang"])
-    sun_obj = matahari()
-    if sun_obj is not None and suasana == "siang":
-        sun_obj.rotation_euler = (math.radians(46), math.radians(12), math.radians(-38))
-        sun_obj.data.energy = 3.8
-        sun_obj.data.color = (1.0, 0.97, 0.91)
-        sun_obj.data.angle = math.radians(6.5)
+    if not anime:
+        sun_obj = matahari()
+        if sun_obj is not None and suasana == "siang":
+            sun_obj.rotation_euler = (math.radians(46), math.radians(12), math.radians(-38))
+            sun_obj.data.energy = 3.8
+            sun_obj.data.color = (1.0, 0.97, 0.91)
+            sun_obj.data.angle = math.radians(6.5)
 
-    # Naikkan ambient dunia di suasana terang agar ruang interior/cutaway tidak gelap kusam tanpa GI berat.
-    w = bpy.context.scene.world
-    if w and w.use_nodes and suasana != "malam":
-        bg = w.node_tree.nodes.get("Background")
-        min_bg = 1.35 if suasana == "siang" else (1.15 if suasana == "sore" else spec["langit"])
-        if bg and bg.inputs["Strength"].default_value < min_bg:
-            bg.inputs["Strength"].default_value = min_bg
+        # Naikkan ambient dunia di suasana terang agar ruang interior/cutaway tidak gelap kusam tanpa GI berat.
+        w = bpy.context.scene.world
+        if w and w.use_nodes and suasana != "malam":
+            bg = w.node_tree.nodes.get("Background")
+            min_bg = 1.35 if suasana == "siang" else (1.15 if suasana == "sore" else spec["langit"])
+            if bg and bg.inputs["Strength"].default_value < min_bg:
+                bg.inputs["Strength"].default_value = min_bg
 
     # Sky Fill cerah dari sisi berlawanan agar bayangan lembut & bersih (gaya miniatur studio).
     bpy.ops.object.light_add(type="AREA", location=(-14.0, -10.0, 12.0), rotation=(math.radians(52), 0, math.radians(-48)))
     fill = bpy.context.active_object
     fill.name = "lookdev-fill"
-    fill.data.energy = spec["fill_energi"]
+    fill.data.energy = (10.0 if suasana == "malam" else 18.0) if anime else spec["fill_energi"]
     fill.data.size = 18.0
-    fill.data.color = spec["fill_warna"]
+    fill.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["amb_warna"] if anime else spec["fill_warna"]
 
     # Rim Light tipis dari belakang-atas agar tepi objek & maskot terpisah tajam dari latar.
     bpy.ops.object.light_add(type="AREA", location=(10.0, 16.0, 11.0), rotation=(math.radians(-125), 0, math.radians(-28)))
     rim = bpy.context.active_object
     rim.name = "lookdev-rim"
-    rim.data.energy = spec["rim_energi"]
+    rim.data.energy = (40.0 if suasana == "malam" else 85.0) if anime else spec["rim_energi"]
     rim.data.size = 12.0
-    rim.data.color = spec["rim_warna"]
+    rim.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["sun_warna"] if anime else spec["rim_warna"]
     daftar_lampu_lookdev(fill, rim)
     return {"fill": fill, "rim": rim}
 
@@ -423,7 +426,54 @@ def bukit_organik(nama, posisi, radius_x=10.0, radius_y=8.0, tinggi=3.8, hexs="#
 # ---------- panggung Soft-Anime (Opsi B v2: ShaderToRGB + Fine Line Art) ----------
 
 
-_KATA_TANPA_GARIS = ("air", "laut", "awan", "buih", "pulau", "bukit", "hujan", "angin", "tetes", "ombak", "riak", "gelombang")
+_KATA_TANPA_GARIS = frozenset(
+    ("air", "laut", "awan", "buih", "pulau", "bukit", "hujan", "angin", "tetes", "ombak", "riak", "gelombang")
+)
+_KATA_TRANSPARAN = frozenset(("air", "tembus", "kaca"))
+_KATA_AIR = frozenset(("air", "laut"))
+_RE_TOKEN = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[^a-zA-Z]|$)|[A-Z]?[a-z]+|[0-9]+")
+
+
+def _cocok_kata(teks, kata_set):
+    return any(tok.lower() in kata_set for tok in _RE_TOKEN.findall(teks))
+
+
+def bangun_dunia_anime(w, suasana="siang", interior=False):
+    """Bangun langit 3-stop (kamera) vs ambient lembut (cahaya) lewat `Is Camera Ray`."""
+    palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
+    nt = w.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+
+    bg_cam = nt.nodes.new("ShaderNodeBackground")
+    bg_cam.inputs["Strength"].default_value = 1.02
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "EASE"
+    e0, e1 = ramp.color_ramp.elements[0], ramp.color_ramp.elements[1]
+    e0.position = 0.0
+    e0.color = warna(palet["langit"][0])
+    e1.position = 0.16
+    e1.color = warna(palet["langit"][1])
+    e2 = ramp.color_ramp.elements.new(0.46)
+    e2.color = warna(palet["langit"][2])
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bg_cam.inputs["Color"])
+
+    amb_w = palet["amb_warna"]
+    bg_amb = nt.nodes.new("ShaderNodeBackground")
+    bg_amb.inputs["Color"].default_value = (amb_w[0], amb_w[1], amb_w[2], 1.0)
+    bg_amb.inputs["Strength"].default_value = 0.45 if interior else palet["amb_kuat"]
+
+    nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
+    nt.links.new(bg_amb.outputs["Background"], mix_sh.inputs[1])
+    nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+    return {"bg": bg_amb, "bg_cam": bg_cam, "ramp": ramp}
 
 
 def tanpa_garis(o):
@@ -440,8 +490,7 @@ def tanpa_garis(o):
 def _adalah_bahan_transparan(mat):
     if mat is None or mat.node_tree is None:
         return False
-    nm = mat.name.lower()
-    if any(k in nm for k in ("air", "tembus", "kaca")):
+    if _cocok_kata(mat.name, _KATA_TRANSPARAN):
         return True
     if getattr(mat, "surface_render_method", "") == "BLENDED":
         return True
@@ -536,17 +585,22 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6):
     e3.color = (sor[0], sor[1], sor[2], 1.0)
     nt.links.new(rgb2bw.outputs["Val"], ramp.inputs["Fac"])
 
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = ao_sampel
-    ao.inputs["Distance"].default_value = 0.78
-    mix_ao = nt.nodes.new("ShaderNodeMix")
-    mix_ao.data_type = "RGBA"
-    mix_ao.blend_type = "MULTIPLY"
-    mix_ao.inputs[0].default_value = 0.38
-    ao_in = [i for i in mix_ao.inputs if i.type == "RGBA"]
-    ao_out = next(o for o in mix_ao.outputs if o.type == "RGBA")
-    nt.links.new(albedo_sock, ao_in[0])
-    nt.links.new(ao.outputs["Color"], ao_in[1])
+    ao_ada = next((n for n in nt.nodes if n.type == "AMBIENT_OCCLUSION"), None)
+    if ao_ada is not None:
+        ao_ada.samples = ao_sampel
+        ao_out = albedo_sock
+    else:
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = ao_sampel
+        ao.inputs["Distance"].default_value = 0.78
+        mix_ao = nt.nodes.new("ShaderNodeMix")
+        mix_ao.data_type = "RGBA"
+        mix_ao.blend_type = "MULTIPLY"
+        mix_ao.inputs[0].default_value = 0.38
+        ao_in = [i for i in mix_ao.inputs if i.type == "RGBA"]
+        ao_out = next(o for o in mix_ao.outputs if o.type == "RGBA")
+        nt.links.new(albedo_sock, ao_in[0])
+        nt.links.new(ao.outputs["Color"], ao_in[1])
 
     mix_lit = nt.nodes.new("ShaderNodeMix")
     mix_lit.data_type = "RGBA"
@@ -580,13 +634,14 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6):
     mix_rim.data_type = "RGBA"
     mix_rim.blend_type = "SCREEN"
     r_in = [i for i in mix_rim.inputs if i.type == "RGBA"]
+    r_out = next(o for o in mix_rim.outputs if o.type == "RGBA")
     r_in[1].default_value = (1.0, 0.93, 0.78, 1.0)
     nt.links.new(m_str.outputs["Value"], mix_rim.inputs[0])
     nt.links.new(lit_out, r_in[0])
 
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 1.0
-    nt.links.new(mix_rim.outputs["Result"], em.inputs["Color"])
+    nt.links.new(r_out, em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
 
 
@@ -629,39 +684,8 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
     w = scene.world
     if w and w.node_tree and pakai_lingkungan():
         nt = w.node_tree
-        amb_kuat = 0.45 if interior else palet["amb_kuat"]
-        amb_w = palet["amb_warna"]
         if not (nt.animation_data and nt.animation_data.action):
-            nt.nodes.clear()
-            out = nt.nodes.new("ShaderNodeOutputWorld")
-            lp = nt.nodes.new("ShaderNodeLightPath")
-            mix_sh = nt.nodes.new("ShaderNodeMixShader")
-
-            bg_cam = nt.nodes.new("ShaderNodeBackground")
-            bg_cam.inputs["Strength"].default_value = 1.02
-            tc = nt.nodes.new("ShaderNodeTexCoord")
-            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-            ramp = nt.nodes.new("ShaderNodeValToRGB")
-            ramp.color_ramp.interpolation = "EASE"
-            e0, e1 = ramp.color_ramp.elements[0], ramp.color_ramp.elements[1]
-            e0.position = 0.0
-            e0.color = warna(palet["langit"][0])
-            e1.position = 0.16
-            e1.color = warna(palet["langit"][1])
-            e2 = ramp.color_ramp.elements.new(0.46)
-            e2.color = warna(palet["langit"][2])
-            nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-            nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-            nt.links.new(ramp.outputs["Color"], bg_cam.inputs["Color"])
-
-            bg_amb = nt.nodes.new("ShaderNodeBackground")
-            bg_amb.inputs["Color"].default_value = (amb_w[0], amb_w[1], amb_w[2], 1.0)
-            bg_amb.inputs["Strength"].default_value = amb_kuat
-
-            nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
-            nt.links.new(bg_amb.outputs["Background"], mix_sh.inputs[1])
-            nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
-            nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+            bangun_dunia_anime(w, suasana=suasana, interior=interior)
 
     # Konversi seluruh material solid + jaga air tetap cerah berkilau & kecualikan utilitas dari Line Art.
     ao_sampel = 2 if uji else 6
@@ -669,14 +693,12 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
     for o in bpy.data.objects:
         if o.type != "MESH" or not o.data:
             continue
-        nm = o.name.lower()
-        kecuali = bool(o.get("tanpa_garis")) or any(k in nm for k in _KATA_TANPA_GARIS)
-        for mat in o.data.materials:
-            if mat is None:
-                continue
+        kecuali = bool(o.get("tanpa_garis")) or _cocok_kata(o.name, _KATA_TANPA_GARIS)
+        mats = [m for m in o.data.materials if m is not None]
+        semua_transparan = bool(mats)
+        for mat in mats:
             if _adalah_bahan_transparan(mat):
-                kecuali = True
-                if mat.name not in diproses and any(k in (mat.name.lower() + nm) for k in ("air", "laut")):
+                if mat.name not in diproses and (_cocok_kata(mat.name, _KATA_AIR) or _cocok_kata(o.name, _KATA_AIR)):
                     diproses.add(mat.name)
                     bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
                     if bsdf and bsdf.inputs["Emission Strength"].default_value < 0.05:
@@ -689,10 +711,11 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
                             bsdf.inputs[nama_em].default_value = tuple(base_in.default_value)
                         bsdf.inputs["Emission Strength"].default_value = 0.24
                 continue
+            semua_transparan = False
             if mat.name not in diproses:
                 diproses.add(mat.name)
                 _konversi_bahan_soft_anime(mat, palet, ao_sampel=ao_sampel)
-        if kecuali and hasattr(o, "lineart"):
+        if (kecuali or semua_transparan) and hasattr(o, "lineart"):
             o.lineart.usage = "EXCLUDE"
 
     # Pasang Grease Pencil Fine Line Art sekali per scene.

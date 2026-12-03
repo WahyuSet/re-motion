@@ -3,6 +3,7 @@
 
 import math
 import os
+import sys
 
 import bmesh
 import bpy
@@ -64,6 +65,10 @@ def mulai(rencana_baru):
     GERAK.clear()
     for k in _panggung:
         _panggung[k] = False if k == "interior" else ("siang" if k == "suasana" else None)
+    for nama_mod in ("aset.lookdev", "lookdev"):
+        mod = sys.modules.get(nama_mod)
+        if mod is not None and hasattr(mod, "mulai_lookdev"):
+            mod.mulai_lookdev()
 
 
 def rencana():
@@ -389,14 +394,22 @@ def sembunyi_di(o, frame):
 
 
 def lampu(interior, suasana="siang"):
-    spec = SUASANA.get(suasana, SUASANA["siang"])
-    rot = tuple(math.radians(r) for r in spec["rotasi"])
+    if pakai_anime():
+        from aset.lookdev import PALET_ANIME
+
+        palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
+        rot = tuple(math.radians(r) for r in palet["sun_rot"])
+        energi, w_sun, sudut = palet["sun_energi"], palet["sun_warna"], 4.5
+    else:
+        spec = SUASANA.get(suasana, SUASANA["siang"])
+        rot = tuple(math.radians(r) for r in spec["rotasi"])
+        energi, w_sun, sudut = spec["energi"], spec["warna"], spec["sudut"]
     bpy.ops.object.light_add(type="SUN", rotation=rot)
     sun_obj = bpy.context.active_object
     sun = sun_obj.data
-    sun.energy = spec["energi"]
-    sun.color = spec["warna"]
-    sun.angle = math.radians(spec["sudut"])
+    sun.energy = energi
+    sun.color = w_sun
+    sun.angle = math.radians(sudut)
     _panggung["sun"] = sun_obj
     _panggung["interior"] = bool(interior)
     _panggung["suasana"] = suasana
@@ -430,6 +443,16 @@ def lampu_sorot(nama, posisi, lihat, energi=400, hexs="#FFF8E7", sudut=55, lembu
 def dunia(langit, kekuatan):
     w = bpy.data.worlds.new("dunia")
     w.use_nodes = True
+    bpy.context.scene.world = w
+    if pakai_anime() and pakai_lingkungan():
+        from aset.lookdev import bangun_dunia_anime
+
+        _panggung["dunia"] = bangun_dunia_anime(
+            w,
+            suasana=_panggung.get("suasana") or _rencana.get("suasana", "siang"),
+            interior=bool(_panggung.get("interior", False)),
+        )
+        return
     nt = w.node_tree
     bg = nt.nodes["Background"]
     bg.inputs["Strength"].default_value = kekuatan
@@ -454,36 +477,86 @@ def dunia(langit, kekuatan):
     else:
         bg.inputs["Color"].default_value = warna(langit)
         _panggung["dunia"] = {"bg": bg}
-    bpy.context.scene.world = w
 
 
 def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
     """Animasikan transisi matahari, 3-point lookdev (jika aktif), dan langit ke `suasana_akhir`."""
-    spec = SUASANA[suasana_akhir]
+    anime = pakai_anime()
+    if anime:
+        from aset.lookdev import PALET_ANIME
+
+        palet = PALET_ANIME.get(suasana_akhir, PALET_ANIME["siang"])
+        energi_sun, warna_sun = palet["sun_energi"], palet["sun_warna"]
+    else:
+        spec = SUASANA[suasana_akhir]
+        energi_sun, warna_sun = spec["energi"], spec["warna"]
     sun_obj = _panggung["sun"]
     if sun_obj is not None:
         sun = sun_obj.data
         sun.keyframe_insert("energy", frame=mulai_f)
         sun.keyframe_insert("color", frame=mulai_f)
-        sun.energy = spec["energi"]
-        sun.color = spec["warna"]
+        sun.energy = energi_sun
+        sun.color = warna_sun
         sun.keyframe_insert("energy", frame=selesai_f)
         sun.keyframe_insert("color", frame=selesai_f)
-    for kunci, k_energi, k_warna in (
-        ("fill", "fill_energi", "fill_warna"),
-        ("rim", "rim_energi", "rim_warna"),
-    ):
-        lampu_obj = _panggung.get(kunci)
-        if lampu_obj is not None and k_energi in spec:
-            ld = lampu_obj.data
-            ld.keyframe_insert("energy", frame=mulai_f)
-            ld.keyframe_insert("color", frame=mulai_f)
-            ld.energy = spec[k_energi]
-            ld.color = spec[k_warna]
-            ld.keyframe_insert("energy", frame=selesai_f)
-            ld.keyframe_insert("color", frame=selesai_f)
+    if anime:
+        interior = bool(_panggung.get("interior", False))
+        spec_lampu = {
+            "fill": (10.0 if suasana_akhir == "malam" else (55.0 if interior else 18.0), palet["amb_warna"]),
+            "rim": (40.0 if suasana_akhir == "malam" else 85.0, palet["sun_warna"]),
+        }
+        for kunci, (en_baru, wr_baru) in spec_lampu.items():
+            lampu_obj = _panggung.get(kunci)
+            if lampu_obj is not None:
+                ld = lampu_obj.data
+                ld.keyframe_insert("energy", frame=mulai_f)
+                ld.keyframe_insert("color", frame=mulai_f)
+                ld.energy = en_baru
+                ld.color = wr_baru
+                ld.keyframe_insert("energy", frame=selesai_f)
+                ld.keyframe_insert("color", frame=selesai_f)
+    else:
+        for kunci, k_energi, k_warna in (
+            ("fill", "fill_energi", "fill_warna"),
+            ("rim", "rim_energi", "rim_warna"),
+        ):
+            lampu_obj = _panggung.get(kunci)
+            if lampu_obj is not None and k_energi in spec:
+                ld = lampu_obj.data
+                ld.keyframe_insert("energy", frame=mulai_f)
+                ld.keyframe_insert("color", frame=mulai_f)
+                ld.energy = spec[k_energi]
+                ld.color = spec[k_warna]
+                ld.keyframe_insert("energy", frame=selesai_f)
+                ld.keyframe_insert("color", frame=selesai_f)
     d = _panggung["dunia"]
     if d is None:
+        return
+    if anime:
+        if "ramp" not in d:
+            return
+        amb_kuat = 0.45 if _panggung.get("interior", False) else palet["amb_kuat"]
+        amb_w = palet["amb_warna"]
+        kuat = d["bg"].inputs["Strength"]
+        col = d["bg"].inputs["Color"]
+        kuat.keyframe_insert("default_value", frame=mulai_f)
+        col.keyframe_insert("default_value", frame=mulai_f)
+        kuat.default_value = amb_kuat
+        col.default_value = (amb_w[0], amb_w[1], amb_w[2], 1.0)
+        kuat.keyframe_insert("default_value", frame=selesai_f)
+        col.keyframe_insert("default_value", frame=selesai_f)
+        if isinstance(langit_akhir, (list, tuple)) and len(langit_akhir) == 3:
+            target_langit = langit_akhir
+        elif isinstance(langit_akhir, (list, tuple)) and len(langit_akhir) == 2:
+            target_langit = (langit_akhir[0], langit_akhir[0], langit_akhir[1])
+        elif isinstance(langit_akhir, str):
+            target_langit = (langit_akhir, langit_akhir, langit_akhir)
+        else:
+            target_langit = palet["langit"]
+        for el, hex_w in zip(d["ramp"].color_ramp.elements, target_langit):
+            el.keyframe_insert("color", frame=mulai_f)
+            el.color = warna(hex_w)
+            el.keyframe_insert("color", frame=selesai_f)
         return
     kuat = d["bg"].inputs["Strength"]
     kuat.keyframe_insert("default_value", frame=mulai_f)
