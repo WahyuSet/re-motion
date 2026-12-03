@@ -20,18 +20,18 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
    - Dilarang menembak seluruh video dari satu sudut 3/4 `28–30mm` linear yang seragam. Dua shot berurutan wajib mengubah minimal 2 dari 3 parameter (framing/jarak, tinggi sudut, atau lensa).
    - Padukan 5 pola: **Diorama 3/4 & Low-Angle Scale (`22–30mm`)**, **Cutaway Vertikal Atas-Bawah (`40–50mm`)** untuk sebab-akibat permukaan + bawah tanah, **Extreme Close-Up + `dof` (`50–65mm`, `"dof": 2.8`)** untuk analogi/sambungan, **X-Ray Transparan (`bahan_tembus()`)** untuk mekanisme internal, dan **One-Point POV / Extreme Scale Pull-Back (`22–26mm`, `jalur`)** untuk *payoff*.
    - Gunakan `jalur` multi-waypoint untuk *push-in* penyambung antar shot dan `getar_kamera()` dari `aset/efek.py` untuk *impact* runtuh/ambles/bor.
-4. **Hybrid Asset, Lighting Mood Arc & 3-Layer Depth (Ringan di EEVEE 8 Sampel):**
-   - Pakai `"lookdev": "stylized"` di `katalog.json` (`AgX - Punchy` + `exposure +0.32`, 3-point lighting, Shader AO `0.22` 4 sampel, 8 sampel TAA / env `SAMPLES_3D`, half-res RT selektif, shadow `0.5x`).
+4. **Look-Dev Soft-Anime, Lighting Mood Arc & 4-Layer Detail Sejak Draf Pertama:**
+   - Default wajib episode baru: **`"lookdev": "anime"`** di `katalog.json` (Soft-Anime `ShaderToRGB` dengan bayangan biru-hangat bervolume, *Fine Grease Pencil Line Art* `0.00095`, langit 3-stop `Is Camera Ray`, air 4D beranimasi, *camera breathing* halus, easing `ubah(..., gaya="snappy"|"membal"|"berat")`, dan **Motion Blur**; `"stylized"` tetap didukung hanya untuk set lama).
    - Geser **Lighting Mood Arc** mengikuti emosi babak lewat `entri.suasana` / `ubah_suasana()`: `siang` (setup cerah) → `tegang` / `mendung` (krisis struktur / badai hujan) → `studio` (analogi makro / interior terang) → `emas` (solusi berhasil / finale *golden hour*).
-   - Terapkan **3-Layer Depth (FG/MG/BG)** di setiap shot luar/cutaway dengan props ringan (`kerucut_proyek`, `pembatas_jalan`, `lampu_kerja`, `awan_gerak` di `aset/properti.py`).
-   - Impor objek hero/kendaraan/bangunan/pohon dari `assets/3d/*.glb` atau `.blend` via `impor_glb()`/`impor_blend()`; khusus maskot wajib memakai `impor_maskot()` (rig bersendi) + aktifkan *acting* kepala/badan (`maskot_lihat`, `maskot_kaget`, `maskot_angguk`, `maskot_sorak`, `maskot_idle`, `maskot_dorong`, dll.).
+   - **Standar Kepadatan Detail Sejak Draf Pertama (Anti-Kosong):** setiap shot luar/cutaway **wajib** langsung punya 4 lapis sejak iterasi pertama — **Hero berdetail** (bukan balok polos), **Contact Detail** (`buih_air()` untuk objek di air, baut/flange, kerikil/rumput), **Midground Props** (`kerucut_proyek`, `pembatas_jalan`, `lampu_kerja`, perahu/kendaraan `.glb`), dan **Horizon Silhouette** (`pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli) agar tidak pernah ada latar hampa.
+   - Impor objek hero/kendaraan/bangunan/pohon dari `assets/3d/*.glb` atau `.blend` via `impor_glb()`/`impor_blend()`; khusus maskot wajib memakai `impor_maskot()` (rig bersendi 45-tulang) + aktifkan *acting* kepala/badan (`maskot_lihat`, `maskot_kaget`, `maskot_angguk`, `maskot_sorak`, `maskot_idle`, `maskot_dorong`, dll.).
 5. **Aksi Fisik Nyata & Micro-Life Kontinu:**
    - Saat benda patah/runtuh, belah benar-benar menjadi segmen terpisah + `getar_kamera()` + cipratan/reruntuhan; kendaraan, awan, kipas, dan `maskot_idle()` bergerak kontinu sejak frame 0.
 6. **Audio Fisika, Pacing Rapat & Diet Callout:**
    - Pasang `scene.sfx[]` (`crack`, `splash`, `wind`, `clank`, `rumble`, `switch`) tepat di kata pemicu aksi 3D, plus `music` BGM upbeat (`musicVolume: 0.14`, auto-ducking aktif). Mode `seri` memakai ekor rapat (`EKOR_SERI = 2` frame) agar narasi mengalir satu napas.
    - Pakai `callout` secara hemat (maks. 3–5 per episode: hanya untuk istilah baru, label komponen dalam, atau angka *wow* — hindari callout peringatan merah di setiap shot).
-7. **Thumbnail Full-Bleed Gaya 3D Blender Cerah (`gaya: 'cerah'`):**
-   - Utamakan ilustrasi AI 9:16 bergaya **3D Blender stylized full-bleed** (langit biru cerah di 36% atas, tanpa teks/panah/kubus melayang -> simpan ke `public/latar/<slug>-thumb.png`), lalu pasang `thumbnail: {baris1, baris2, latar, gaya: 'cerah', panah}` di `<slug>.ts` (fallback: still Blender `"penuh": true` di `<slug>.3d.json`). Lihat `referensi/thumbnail-3d.md`.
+7. **Thumbnail Full-Bleed Ilustrasi AI Gaya 3D Blender Cerah (`gaya: 'cerah'`, Default Keras):**
+   - **Wajib** selalu membuat ilustrasi AI 9:16 bergaya **3D Blender stylized full-bleed** (langit biru cerah di 36% atas, tanpa teks/panah/kubus melayang → simpan ke `public/latar/<slug>-thumb.png`), lalu pasang `thumbnail: {baris1, baris2, latar, gaya: 'cerah', panah}` di `<slug>.ts`. **Dilarang menanyakan atau menawarkan pilihan still scene Blender** kepada user (still `"penuh": true` hanya dipakai jika user sendiri yang memintanya). Lihat `referensi/thumbnail-3d.md`.
 8. **Keselarasan Aktor–Verba & POV `"Kamu"` Perakit:**
    - POV `"kamu"` aktif sebagai **perakit diorama** (*"kamu pasang..."*, *"kamu tutup..."*, *"kamu rakit..."*, *"kamu suntik..."*) **sah** sepanjang di set 3D komponen tersebut benar-benar terpasang/beraksi sesuai `arti` gerak di `katalog.json` (`A3`).
    - Untuk verba kontak tubuh langsung (*mendorong, menarik, mengangkat, menekuk, menumpuk, memegang*), aktor `maskot` **wajib** memperagakannya lewat `impor_maskot()` + helper sendi (`maskot_dorong`, `maskot_tarik`, `maskot_pegang_benda`, dll., lolos `A4`) dengan arah hadap & kontak fisik akurat.
@@ -49,17 +49,17 @@ Kerjakan 6 langkah secara berurutan. Jangan pernah menulis kode set Blender sebe
      - `judul`: ≤ 100 huruf, memancing penasaran konkret.
      - `deskripsi`: **2–4 paragraf teknis ringkas** yang melengkapi detail mekanisme & variasi dunia nyata + 1 kalimat *disclaimer* (*"Urutan masalah di video disusun bertahap untuk menjelaskan fungsi tiap bagian."*) + CTA komentar.
      - `tags`: 6–10 kata kunci relevan (3 tag pertama otomatis menjadi hashtag di `youtube.txt`).
-   - **CHECKPOINT 1 (WAJIB BERHENTI — Sebelum VO & Sebelum Coding Set Blender):** Tampilkan ringkasan rantai domino + daftar shot + `Peta Aksi` + isi `narasi/<slug>/naskah-full.txt` + estimasi durasi ke user. **Berhenti dan tunggu** konfirmasi naskah serta file audio VO dari user.
+   - **CHECKPOINT 1 (WAJIB BERHENTI — Sebelum VO & Sebelum Coding Set Blender):** Tampilkan ringkasan rantai domino + daftar shot + `Peta Aksi` + isi `narasi/<slug>/naskah-full.txt` + estimasi durasi ke user. **Berhenti dan tunggu** konfirmasi naskah serta **file audio VO eksternal dari user** — **dilarang menanyakan atau menawarkan `edge-tts`** kecuali user sendiri yang memintanya.
 2. **Sinkronisasi Kata VO (`kata.json` Wajib Ada):**
-   - Setelah file audio masuk (atau user menyetujui prototipe `edge-tts`), jalankan `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
+   - Setelah file audio VO eksternal dari user masuk, jalankan `node scripts/potong-narasi.mjs <slug> "<file-audio>"`.
    - Wajib pastikan metode `whisper` berhasil dan `public/audio/<slug>/kata.json` terbentuk.
 3. **Siapkan Aset, Set Blender & Rencana `<slug>.3d.json`:**
-   - Cek `assets/3d/` (`referensi/aset-dan-audio.md`) dan `referensi/katalog.md`. Buat/update set Python di `scripts/blender/set/`, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "stylized"`, variasi kamera (`jalur`, `dof`), dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
+   - Cek `assets/3d/` (`referensi/aset-dan-audio.md`) dan `referensi/katalog.md`. Buat/update set Python di `scripts/blender/set/`, daftarkan di `scripts/blender/katalog.json` dengan `"lookdev": "anime"`, variasi kamera (`jalur`, `dof`), dan `dependensi` lengkap, lalu jalankan `npm run 3d:katalog`.
    - Tulis `src/explainer/data/<slug>.3d.json` (termasuk `suasana` per klip untuk *Lighting Mood Arc*), lalu jalankan `npm run cek:3d -- <slug>` hingga **0 error, 0 peringatan**.
-4. **Visual Gate Klip + Thumbnail (Wajib Cek Mata):**
+4. **Visual Gate & Self-Critique Wajib (Sebelum CHECKPOINT 2):**
    - Jalankan `npm run 3d:uji -- <slug>` (1 sesi batch Blender cepat).
-   - Buka semua lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` **dan** pratinjau thumbnail `out/3d/<slug>/<nama>-uji.png` — cek variasi sudut, 3-layer depth, pergeseran mood cahaya, anti-spoiler, margin 10–12%, bebas *Z-fighting*, dan uji aktor–verba.
-   - **CHECKPOINT 2 (Wajib untuk Set/Topik 3D Baru — Sebelum Render Penuh):** Tampilkan hasil Visual Gate ke user dulu sebelum render penuh 1080×1920.
+   - **Self-Critique Pass (Wajib sebelum melapor ke user):** Buka semua lembar kontak `out/3d/<slug>/scene-NN-uji.jpg` — audit sendiri kepadatan detail (apakah langit/laut/horizon masih hampa? subjek terlalu kecil/jauh? buih air/kontak kurang? garis *Line Art* bersih? variasi sudut, anti-spoiler, margin 10–12%, bebas *Z-fighting*, aktor–verba). Jika ada shot yang masih polos/sepi, **langsung poles dan jalankan ulang `3d:uji` dulu** sebelum menunjukkannya ke user.
+   - **CHECKPOINT 2 (Wajib untuk Set/Topik 3D Baru — Sebelum Render Penuh):** Tampilkan hasil Visual Gate yang sudah lolos *self-critique* ke user dulu sebelum render penuh 1080×1920.
 5. **Render 3D Penuh & Kunci Validasi Final:**
    - Jalankan `npm run 3d:render -- <slug>`.
    - Ulangi validasi penuh: `npm run cek:3d -- <slug>` dan `npm run cek:explainer -- <slug>` hingga keduanya **0 error, 0 peringatan**.

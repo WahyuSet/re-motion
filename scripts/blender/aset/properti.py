@@ -7,12 +7,26 @@ import random
 import bmesh
 import bpy
 
-from aset.lookdev import bahan_stylized
-from inti import bahan, bahan_logam, bola, ke_induk, kerucut, kosong, kotak, rencana, silinder, silinder_antara, ubah
+from aset.lookdev import bahan_stylized, tanpa_garis
+from inti import (
+    bahan,
+    bahan_logam,
+    bola,
+    ke_induk,
+    kerucut,
+    kosong,
+    kotak,
+    pakai_anime,
+    pakai_stylized,
+    silinder,
+    silinder_antara,
+    ubah,
+    warna,
+)
 
 
 def _bahan_prop(hexs, kasar=0.55, logam=0.0, emisi=0.0):
-    if rencana().get("lookdev") == "stylized":
+    if pakai_stylized():
         return bahan_stylized(hexs, kasar=kasar, logam=logam, ao=0.30, emisi=emisi)
     return bahan_logam(hexs, kasar=kasar, logam=logam) if logam > 0 else bahan(hexs, emisi)
 
@@ -363,20 +377,120 @@ def lampu_kerja(nama, posisi, hadap=0.0, skala=1.0, menyala=True):
     return induk
 
 
+def _bahan_awan_anime():
+    mat = bpy.data.materials.get("anime_awan")
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new("anime_awan")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "EASE"
+    ramp.color_ramp.elements[0].position = -0.35
+    ramp.color_ramp.elements[0].color = (0.58, 0.72, 0.92, 1.0)
+    ramp.color_ramp.elements[1].position = 0.35
+    ramp.color_ramp.elements[1].color = (1.0, 0.98, 0.94, 1.0)
+    nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
 def awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0):
-    """Klaster awan low-poly terang yang melayang pelan kontinu dari frame 0 sampai `frame_akhir`."""
-    mat = _bahan_prop("#FFFFFF", kasar=0.92, emisi=0.08)
+    """Klaster awan terang yang melayang pelan kontinu (otomatis bergaya Ghibli *smooth* di mode `anime`)."""
+    anime = pakai_anime()
+    mat = _bahan_awan_anime() if anime else _bahan_prop("#FFFFFF", kasar=0.92, emisi=0.08)
+    puffs = (
+        ((0.0, 0.0, 0.0, 0.95), (-0.85, 0.15, -0.18, 0.72), (0.88, 0.08, -0.16, 0.76), (0.30, -0.18, 0.42, 0.70), (-0.42, -0.15, 0.35, 0.64), (1.45, 0.15, -0.34, 0.52), (-1.40, 0.12, -0.34, 0.50))
+        if anime
+        else ((0.0, 0.0, 0.0, 0.65), (-0.55, 0.08, -0.08, 0.48), (0.58, -0.05, -0.06, 0.50))
+    )
     awan = []
     for idx, pos in enumerate(daftar_posisi):
         induk = kosong((0, 0, 0))
         induk.name = f"{nama}-{idx}"
-        for j, (ox, oy, oz, r) in enumerate(((0.0, 0.0, 0.0, 0.65), (-0.55, 0.08, -0.08, 0.48), (0.58, -0.05, -0.06, 0.50))):
-            b = bola(f"{nama}-{idx}-b-{j}", (ox, oy, oz), r, "#FFFFFF", subdivisi=1, bahan_obj=mat)
-            b.scale = (1.35, 0.9, 0.62)
+        for j, (ox, oy, oz, r) in enumerate(puffs):
+            b = bola(f"{nama}-{idx}-b-{j}", (ox, oy, oz), r, "#FFFFFF", subdivisi=2 if anime else 1, bahan_obj=mat, halus=anime)
+            b.scale = (1.25, 0.78, 0.80) if anime else (1.35, 0.9, 0.62)
             ke_induk(b, induk)
+        if anime:
+            tanpa_garis(induk)
         induk.location = pos
         s = skala * (0.88 + (idx % 3) * 0.14)
         induk.scale = (s, s, s)
-        ubah(induk, "location", (pos[0] + geser_x, pos[1], pos[2]), 0, max(1, frame_akhir - 1))
+        ubah(induk, "location", (pos[0] + geser_x, pos[1], pos[2]), 0, max(1, frame_akhir - 1), gaya="linear" if anime else None)
         awan.append(induk)
     return awan
+
+
+def buih_air(nama, posisi=(0.0, 0.0, 0.0), radius=0.65, lebar=0.14, z_offset=0.03, seed=1):
+    """Pita buih putih bergelombang organik di sekeliling tiang/pelampung/kapal yang menyentuh air."""
+    mat = bpy.data.materials.get("anime_buih")
+    if mat is None:
+        mat = bpy.data.materials.new("anime_buih")
+        if mat.node_tree is None:
+            mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (0.94, 0.99, 1.0, 1.0)
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+
+    bm = bmesh.new()
+    segs = 64
+    dalam, luar = [], []
+    for i in range(segs):
+        t = 2.0 * math.pi * i / segs
+        w1 = 0.07 * math.sin(5 * t + seed * 0.7) + 0.045 * math.cos(9 * t - seed * 0.5)
+        w2 = 0.10 * math.sin(5 * t + seed * 1.1) + 0.055 * math.cos(8 * t + seed * 0.3)
+        r_in = max(0.12, radius + w1 * radius)
+        r_out = r_in + max(0.025, lebar + w2 * lebar * 2.5)
+        dalam.append(bm.verts.new((math.cos(t) * r_in, math.sin(t) * r_in, 0.0)))
+        luar.append(bm.verts.new((math.cos(t) * r_out, math.sin(t) * r_out, 0.0)))
+    for i in range(segs):
+        j = (i + 1) % segs
+        bm.faces.new([dalam[i], luar[i], luar[j], dalam[j]])
+    me = bpy.data.meshes.new(nama)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(nama, me)
+    o.location = (posisi[0], posisi[1], posisi[2] + z_offset)
+    o.data.materials.append(mat)
+    bpy.context.collection.objects.link(o)
+    return tanpa_garis(o)
+
+
+def pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8"):
+    """Siluet pulau/bukit cakrawala jauh dengan perspektif atmosferik lembut (menghilangkan horizon hampa)."""
+    kunci_mat = f"anime_pulau_{hexs}"
+    mat = bpy.data.materials.get(kunci_mat)
+    if mat is None:
+        mat = bpy.data.materials.new(kunci_mat)
+        if mat.node_tree is None:
+            mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = warna(hexs)
+        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+
+    hasil = []
+    for idx, (ix, iy, rx, rz) in enumerate(daftar_pulau):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(ix, iy, -0.2))
+        o = bpy.context.active_object
+        o.name = f"{nama}-{idx}"
+        o.scale = (rx, max(2.0, rx * 0.4), rz)
+        for p in o.data.polygons:
+            p.use_smooth = True
+        o.data.materials.append(mat)
+        hasil.append(tanpa_garis(o))
+    return hasil

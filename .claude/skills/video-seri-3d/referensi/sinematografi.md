@@ -67,14 +67,15 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 
 ---
 
-## 5. Checklist Visual Gate (`3d:uji`) Sebelum Render Penuh
+## 5. Checklist Visual Gate & Self-Critique (`3d:uji`) Sebelum CHECKPOINT 2
 
+- [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
+- [ ] **Soft-Anime & Line Shading Bersih:** `"lookdev": "anime"` aktif, bayangan berwarna terbaca tanpa *overexposure*, dan garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
 - [ ] **Anti-Kembar:** tidak ada 2 shot berurutan dengan jarak, sudut, dan lensa yang sama persis.
 - [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
 - [ ] **Mood Cahaya:** pergeseran `suasana` (`siang`/`tegang`/`mendung`/`studio`/`emas`) terbaca jelas tanpa membuat adegan gelap kusam.
 - [ ] **Aset & Margin:** seluruh `.glb` dan maskot utuh dengan margin aman 10–12%, tidak terpotong tepi 9:16.
 - [ ] **Kesesuaian Aktor–Verba & Kontak Fisik:** aksi di narasi sesuai visual 3D; untuk verba tubuh langsung, maskot menghadap target dan menyentuhnya via helper sendi.
-- [ ] **Acting & Impact:** kepala maskot bereaksi (`maskot_lihat`/`maskot_kaget`/`maskot_sorak`), dan adegan runtuh/ambles memakai `getar_kamera()`.
+- [ ] **Acting & Impact:** kepala maskot bereaksi (`maskot_lihat`/`maskot_kaget`/`maskot_sorak`), gerak objek memakai easing `ubah(..., gaya="snappy"|"membal")`, dan adegan runtuh/ambles memakai `getar_kamera()`.
 - [ ] **Payoff Kontras:** shot penutup menampilkan kontras visual/skala yang kuat (One-Point POV atau Extreme Scale Pull-Back) sesuai *Real-World Payoff*.
-- [ ] **Pratinjau Thumbnail (`<nama>-uji.png`):** ruang langit atas 0%–28% bebas judul & terbaca dalam 1 detik.
 - [ ] **Bebas Koplanar / *Z-Fighting*:** batas tanah–rumput (`blok_tebing()`), jalan–dek, dan material `BLENDED` (`bahan_air`/`bahan_tembus`) bersih di beberapa frame berurutan.

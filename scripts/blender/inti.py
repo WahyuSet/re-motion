@@ -12,7 +12,7 @@ GERAK = {}
 _rencana = {}
 _bahan = {}
 _skala_asli = {}
-_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None, "fill": None, "rim": None}
+_panggung = {"sun": None, "dunia": None, "kamera": None, "target": None, "fill": None, "rim": None, "interior": False, "suasana": "siang"}
 
 SUASANA = {
     "siang": {
@@ -63,11 +63,19 @@ def mulai(rencana_baru):
     _skala_asli.clear()
     GERAK.clear()
     for k in _panggung:
-        _panggung[k] = None
+        _panggung[k] = False if k == "interior" else ("siang" if k == "suasana" else None)
 
 
 def rencana():
     return _rencana
+
+
+def pakai_stylized():
+    return _rencana.get("lookdev") in ("stylized", "anime")
+
+
+def pakai_anime():
+    return _rencana.get("lookdev") == "anime"
 
 
 def matahari():
@@ -221,14 +229,22 @@ def bidang(nama, posisi, ukuran, hexs, subdivisi=0, bahan_obj=None):
     return _aktif(nama, hexs, bahan_obj=bahan_obj)
 
 
-def bola(nama, posisi, radius, hexs, emisi=0.0, subdivisi=2, bahan_obj=None):
+def bola(nama, posisi, radius, hexs, emisi=0.0, subdivisi=2, bahan_obj=None, halus=None):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisi, radius=radius, location=posisi)
-    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+    o = _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+    if (pakai_anime() and subdivisi >= 2) if halus is None else bool(halus):
+        for p in o.data.polygons:
+            p.use_smooth = True
+    return o
 
 
-def silinder(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), sisi=12, bahan_obj=None):
+def silinder(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), sisi=12, bahan_obj=None, halus=None):
     bpy.ops.mesh.primitive_cylinder_add(vertices=sisi, radius=radius, depth=tinggi, location=posisi, rotation=rotasi)
-    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+    o = _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+    if (pakai_anime() and sisi >= 10) if halus is None else bool(halus):
+        for p in o.data.polygons:
+            p.use_smooth = abs(p.normal.z) < 0.85
+    return o
 
 
 def silinder_antara(nama, a, b, radius, hexs, sisi=10, bahan_obj=None):
@@ -304,12 +320,36 @@ def atur_interpolasi(o, gaya="BEZIER"):
             kp.interpolation = gaya
 
 
-def ubah(o, jalur, nilai, mulai_f, selesai_f):
+def _atur_gaya_keyframe(o, jalur, frame_target, gaya):
+    peta = {
+        "snappy": ("QUART", "EASE_OUT", None),
+        "membal": ("BACK", "EASE_OUT", 1.15),
+        "berat": ("QUAD", "EASE_IN_OUT", None),
+        "linear": ("LINEAR", "AUTO", None),
+        "halus": ("BEZIER", "AUTO", None),
+    }
+    interp, easing, back = peta.get(gaya, ("BEZIER", "AUTO", None))
+    for fc in fcurves_objek(o):
+        if fc.data_path != jalur:
+            continue
+        for kp in fc.keyframe_points:
+            if abs(kp.co.x - frame_target) < 0.5:
+                kp.interpolation = interp
+                if interp not in ("BEZIER", "LINEAR", "CONSTANT"):
+                    kp.easing = easing
+                if back is not None and hasattr(kp, "back"):
+                    kp.back = back
+
+
+def ubah(o, jalur, nilai, mulai_f, selesai_f, gaya=None):
     """Dari nilai saat `mulai_f` ke `nilai` saat `selesai_f`, jadi gerak berurutan saling menyambung."""
     bpy.context.scene.frame_set(mulai_f)
     o.keyframe_insert(jalur, frame=mulai_f)
     setattr(o, jalur, nilai)
     o.keyframe_insert(jalur, frame=selesai_f)
+    mode = gaya or ("snappy" if pakai_anime() else None)
+    if mode is not None:
+        _atur_gaya_keyframe(o, jalur, mulai_f, mode)
 
 
 def sembunyi(o):
@@ -358,6 +398,8 @@ def lampu(interior, suasana="siang"):
     sun.color = spec["warna"]
     sun.angle = math.radians(spec["sudut"])
     _panggung["sun"] = sun_obj
+    _panggung["interior"] = bool(interior)
+    _panggung["suasana"] = suasana
     if not interior:
         return
     bpy.ops.object.light_add(type="AREA", location=(1.5, 3.6, 1.8), rotation=(math.radians(-90), 0, 0))
@@ -498,6 +540,15 @@ def kamera(spec, frame_akhir):
         cam.data.dof.use_dof = True
         cam.data.dof.focus_object = target
         cam.data.dof.aperture_fstop = float(dof)
+    if pakai_anime() and frame_akhir > 1 and pakai_lingkungan():
+        if not fcurves_objek(target):
+            target.keyframe_insert("location", frame=0)
+        for fc in fcurves_objek(target):
+            if fc.data_path == "location" and fc.array_index in (0, 2):
+                mod = fc.modifiers.new(type="NOISE")
+                mod.strength = 0.016
+                mod.scale = 45.0
+                mod.phase = 1.7 * (fc.array_index + 1)
     bpy.context.scene.camera = cam
     _panggung["kamera"] = cam
     _panggung["target"] = target
@@ -512,7 +563,7 @@ def atur_render(folder, uji):
             break
         except TypeError:
             continue
-    stylized = r.get("lookdev") == "stylized"
+    stylized = pakai_stylized()
     if stylized:
         if hasattr(s.eevee, "use_raytracing"):
             s.eevee.use_raytracing = True
@@ -546,3 +597,14 @@ def atur_render(folder, uji):
     s.render.image_settings.color_mode = "RGBA" if r["transparan"] else "RGB"
     os.makedirs(folder, exist_ok=True)
     s.render.filepath = os.path.join(folder, "#####")
+    if pakai_anime():
+        from aset.lookdev import terapkan_panggung_anime
+
+        terapkan_panggung_anime(
+            suasana=_panggung.get("suasana") or r.get("suasana", "siang"),
+            interior=bool(_panggung.get("interior", False)),
+            uji=uji,
+        )
+        if not uji and r["frame_akhir"] > 1:
+            s.render.use_motion_blur = True
+            s.render.motion_blur_shutter = 0.35
