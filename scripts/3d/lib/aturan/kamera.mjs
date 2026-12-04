@@ -1,4 +1,32 @@
-// K1-K4: menjaga variasi sudut kamera (azimuth 360°, elevasi vertikal, anti-kembar) dan variasi gaya gerak (K4) pada mode seri.
+// K1-K7: menjaga variasi sudut (K1-K3), variasi gaya gerak (K4), pacing multi-beat (K5), Hero Anchor (K6), serta transisi & Dutch angle (K7) pada mode seri.
+import {KANVAS} from '../rencana.mjs';
+import {durasiScene} from '../waktu.mjs';
+
+const faseSama = (a, b) =>
+  Boolean(a && b && a.label === b.label && a.judul === b.judul && (a.warna ?? 'biru') === (b.warna ?? 'biru'));
+
+const durasiEfektifDetik = (ktx, sceneIdx) => {
+  const scenes = ktx.script?.scenes ?? [];
+  const scene = scenes[sceneIdx];
+  if (!scene) return null;
+  const terakhir = sceneIdx === scenes.length - 1;
+  const raw = ktx.modul ? durasiScene(ktx.script, ktx.kataJson, sceneIdx, ktx.modul, KANVAS.fps) : null;
+  const tahanAkhir = terakhir && ktx.modul ? ktx.modul.TAHAN_AKHIR : 0;
+  const berikut = !terakhir && ktx.modul ? ktx.modul.kata.transitionFrames(scenes[sceneIdx + 1]?.transition ?? 'none') : 0;
+  const efektif =
+    raw !== null
+      ? Math.max(0, raw - tahanAkhir - (scene.tahan ?? 0) - berikut)
+      : Math.max(0, (scene.duration ?? 0) - (scene.tahan ?? 0));
+  return efektif / KANVAS.fps;
+};
+
+const adaRollNonNol = (cam) => {
+  if (cam.roll !== undefined) {
+    const [r0, r1] = rentangAngka(cam.roll, 0);
+    if (Math.max(Math.abs(r0), Math.abs(r1)) > 0.1) return true;
+  }
+  return Array.isArray(cam.jalur) && cam.jalur.some((pt) => Math.abs(Number(pt?.roll ?? 0)) > 0.1);
+};
 
 const rentangAngka = (nilai, bawaan = 0) => {
   if (Array.isArray(nilai) && nilai.length === 2) return [Number(nilai[0]), Number(nilai[1])];
@@ -250,6 +278,129 @@ export const cekKamera = (ktx, klip, lapor) => {
         'kamera',
         `K4 variasi gaya gerak kamera kurang (${jenisUnik.size} jenis: ${[...jenisUnik].join(', ')}${adaZoom ? '' : '; belum ada zoom-in/zoom-out'}).`,
         'Padukan minimal 3 gaya gerak berbeda (mis. diam, zoom-in/zoom-out, geser, whip, dan orbit selektif).',
+      );
+    }
+  }
+
+  // K5: pacing shot (babak > 8,5 dtk wajib multi-beat jalur), anti-dead-tail snappy > 6 dtk, & hook aktif.
+  for (const {entri, cam, m, jenis} of info) {
+    const sceneIdx = entri.scene - 1;
+    const scene = ktx.script.scenes[sceneIdx];
+    const detik = durasiEfektifDetik(ktx, sceneIdx);
+    const multiBeat = Array.isArray(cam.jalur) && cam.jalur.length >= 3;
+    if (detik !== null && detik > 8.5 && !multiBeat) {
+      lapor.warn(
+        `klip scene ${entri.scene}`,
+        `K5 shot tunggal berdurasi ${detik.toFixed(1)} detik (> 8,5 dtk) tanpa multi-beat jalur.`,
+        'Tambahkan 2-3 beat kamera di jalur (>= 3 titik) dalam scene yang sama agar tetap dinamis tanpa menambah waktu render, atau pecah jadi 2 shot (fase identik) bila ganti tahap.',
+      );
+    }
+    if (detik !== null && detik > 6.0 && cam.gaya_kamera === 'snappy' && !cam.rentang && !multiBeat) {
+      lapor.warn(
+        `klip scene ${entri.scene}`,
+        `K5 gaya_kamera "snappy" penuh pada klip ${detik.toFixed(1)} detik (> 6 dtk) membuat paruh akhir nyaris berhenti.`,
+        'Tambahkan "rentang": [t0, t1], ubah ke jalur multi-beat (>= 3 titik), atau pakai gaya "halus"/"berat".',
+      );
+    }
+    if (scene?.type === 'hook' && (jenis === 'diam' || (m.geserPos < 0.8 && m.sapuan < 12 && Math.abs(m.zoomFaktor - 1) < 0.12))) {
+      lapor.warn(
+        `klip scene ${entri.scene}`,
+        'K5 hook pembuka (scene 1) nyaris statis.',
+        'Beri gerak pembuka aktif sejak detik 1-2 (mis. push-in rentang [0, 0.35] + snappy, crane-down, atau orbit pembuka).',
+      );
+    }
+  }
+
+  // K6: Hero Anchor Angle ("jangkar": true) konsisten & muncul di minimal 2 titik non-berurutan untuk episode >= 8 shot.
+  const jangkar = info.map((item, idx) => ({...item, idx})).filter(({cam}) => cam.jangkar === true);
+  for (const j of jangkar) {
+    const maksDist = Math.max(j.m.dist0, j.m.dist1);
+    if (maksDist < 5.0) {
+      lapor.warn(
+        `klip scene ${j.entri.scene}`,
+        `K6 kamera jangkar "${j.entri.kamera}" terlalu dekat (${maksDist.toFixed(1)} m < 5 m).`,
+        'Pakai sudut wide 3/4 (jarak >= 5 m) sebagai Hero Anchor agar perubahan keseluruhan objek terlihat.',
+      );
+    }
+  }
+  if (jangkar.length >= 2) {
+    const acuan = jangkar[0];
+    for (const j of jangkar.slice(1)) {
+      const dAz = Math.abs(deltaSudut(acuan.m.az0, j.m.az0));
+      const dEl = Math.abs(j.m.el0 - acuan.m.el0);
+      if (dAz > 15 || dEl > 10) {
+        lapor.warn(
+          `klip scene ${j.entri.scene}`,
+          `K6 sudut kamera jangkar menyimpang dari jangkar scene ${acuan.entri.scene} (Δaz=${Math.round(dAz)}°, Δel=${Math.round(dEl)}°).`,
+          'Samakan kuadran sudut awal (|Δaz| <= 15°, |Δel| <= 10°) antar shot Hero Anchor.',
+        );
+      }
+    }
+  }
+  if (info.length >= 8 && (jangkar.length < 2 || jangkar[jangkar.length - 1].idx - jangkar[0].idx < 2)) {
+    lapor.warn(
+      'kamera',
+      `K6 episode seri (${info.length} shot) belum memiliki minimal 2 shot Hero Anchor ("jangkar": true) non-berurutan.`,
+      'Tandai 2-3 checkpoint progres (mis. awal, pertengahan, payoff) di sudut 3/4 konsisten dengan "jangkar": true di katalog.json.',
+    );
+  }
+
+  // K7: transisi ciri khas antar-babak (Remotion whip/zoom atau 3D whip) & disiplin Dutch angle (roll) khusus krisis.
+  let jumlahBatasBabak = 0;
+  const transBatasBabak = [];
+  const semuaTrans = [];
+  for (const {entri, cam, jenis} of info) {
+    const sceneIdx = entri.scene - 1;
+    const currScene = ktx.script.scenes[sceneIdx];
+    const prevScene = sceneIdx > 0 ? ktx.script.scenes[sceneIdx - 1] : null;
+    const trans = currScene?.transition ?? 'none';
+    if (sceneIdx > 0 && trans !== 'none') semuaTrans.push(trans);
+    if (prevScene && currScene?.fase && prevScene?.fase) {
+      if (faseSama(prevScene.fase, currScene.fase)) {
+        if (trans !== 'none') {
+          lapor.warn(
+            `klip scene ${entri.scene}`,
+            `K7 transition "${trans}" dipakai di dalam babak fase yang sama dengan scene ${entri.scene - 1}.`,
+            'Pakai hard cut (hapus transition / "none") di intra-babak agar HeaderFase tetap tenang.',
+          );
+        }
+      } else {
+        jumlahBatasBabak++;
+        if (trans !== 'none') transBatasBabak.push(trans);
+      }
+    }
+
+    const warnaFase = currScene?.fase?.warna;
+    const suasana = entri.suasana ?? cam.suasana ?? ktx.katalog.set[entri.set]?.suasana;
+    if (
+      adaRollNonNol(cam) &&
+      jenis !== 'whip' &&
+      (warnaFase === 'biru' || warnaFase === 'hijau') &&
+      suasana !== 'tegang' &&
+      suasana !== 'mendung'
+    ) {
+      lapor.warn(
+        `klip scene ${entri.scene}`,
+        `K7 Dutch angle (roll) dipakai pada shot ${warnaFase === 'hijau' ? 'selesai' : 'solusi'} (fase ${warnaFase}).`,
+        'Hapus roll pada shot solusi/selesai; simpan Dutch angle khusus untuk puncak masalah/krisis (warna: "merah" / suasana tegang atau mendung).',
+      );
+    }
+  }
+  if (info.length >= 6 && jumlahBatasBabak >= 3) {
+    const ada3dWhip = info.some(({jenis}) => jenis === 'whip');
+    if (transBatasBabak.length === 0 && !ada3dWhip) {
+      lapor.warn(
+        'kamera',
+        'K7 belum ada transisi ciri khas antar-babak (0 transisi Remotion & 0 shot 3D whip).',
+        'Pasang 1 transisi ciri khas ("whip" atau "zoom") di 2-4 batas pergantian babak utama, atau gunakan shot 3D whip (gaya_kamera: "whip").',
+      );
+    }
+    const jenisTrans = new Set(semuaTrans);
+    if (jenisTrans.size > 2) {
+      lapor.warn(
+        'kamera',
+        `K7 memakai ${jenisTrans.size} jenis transisi berbeda (${[...jenisTrans].join(', ')}).`,
+        'Batasi 1-2 jenis transisi ciri khas (mis. "whip" atau "zoom") agar identitas seri konsisten.',
       );
     }
   }

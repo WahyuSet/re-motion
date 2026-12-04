@@ -13,6 +13,7 @@ export const KIND = ['prop', 'teks', 'simbol', 'callout'];
 export const GAYA_CALLOUT = ['label', 'peringatan', 'info'];
 export const WARNA_FASE = ['biru', 'merah', 'hijau', 'gelap'];
 export const FORMAT = ['short', 'landscape'];
+export const TRANSISI = ['none', 'whip', 'zoom', 'dorong', 'kartu', 'slide', 'wipe', 'fade'];
 export const NEMPEL = ['bawah', 'kiri-bawah', 'kanan-bawah'];
 export const TIPE_AKSI =['move', 'peek', 'grow', 'dim', 'shake', 'pulse', 'jump', 'wiggle', 'squash'];
 

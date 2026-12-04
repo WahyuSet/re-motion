@@ -286,6 +286,7 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
       rentang: [0.7, 0.3],
       napas: 'ya',
       motion_blur: 1,
+      jangkar: 'ya',
       zona_subjek: [15, 25, 85, 65],
     };
     k.katalog.set.uji.kamera.badJalur = {
@@ -306,6 +307,7 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
   assert.ok(resBad.errors.some((e) => e.includes('C8 rentang')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 napas')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 motion_blur')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 jangkar')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 lihat_ke')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('menggabungkan orbit dan jalur')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('menggabungkan jalur dan rentang')), resBad.errors.join('\n'));
@@ -314,6 +316,102 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
   assert.ok(resBad.errors.some((e) => e.includes('C8 gaya pada jalur[1]')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 roll pada jalur[1]')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 lensa pada jalur[1]')), resBad.errors.join('\n'));
+});
+
+test('validator K5-K7 (pacing multi-beat, anti-snappy panjang, Hero Anchor jangkar, transisi antar-babak, dan roll krisis)', async () => {
+  const kataPanjang = (detik) => [[0, 0.5], [0.5, 1], [1, 1.5], [1.5, detik]];
+  const camK = {
+    h_diam: {dari: [-4, -6, 2], ke: [-4, -6, 2], lihat: [0, 0, 1], lensa: 28, hook: true, jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    h_aktif: {orbit: {pusat: [0, 0, 1.2], radius: [8.5, 6.2], sudut: -40, elevasi: 18}, lensa: 28, rentang: [0, 0.4], gaya_kamera: 'snappy', hook: true, jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    panjang_polos: {dari: [5, -4, 1.5], ke: [5, -4, 1.5], lihat: [0, 0, 1.2], lensa: 36, zona_subjek: [15, 25, 85, 65]},
+    panjang_snappy: {dari: [5, -5, 1.8], ke: [2.5, -2.5, 1.4], lihat: [0, 0, 1.2], lensa: 32, gaya_kamera: 'snappy', zona_subjek: [15, 25, 85, 65]},
+    panjang_multibeat: {
+      lensa: 34,
+      lihat: [0, 0, 1.2],
+      jalur: [
+        {fraksi: 0, posisi: [5, -5, 2.2], lihat: [0, 0, 1.2]},
+        {fraksi: 0.45, posisi: [5, -5, -1.0], lihat: [0, 0, -0.8], gaya: 'whip'},
+        {fraksi: 1, posisi: [4.2, -4.5, -1.0], lihat: [0, 0, -0.8]},
+      ],
+      zona_subjek: [15, 25, 85, 65],
+    },
+    roll_solusi: {dari: [-5, -5, 0], ke: [-4, -4, 0.4], lihat: [0, 0, 1.2], lensa: 26, roll: [0, 5], zona_subjek: [15, 25, 85, 65]},
+    roll_masalah: {dari: [-5, -5, -0.4], ke: [-4, -4, 0.2], lihat: [0, 0, 1.2], lensa: 26, roll: [0, 5], zona_subjek: [15, 25, 85, 65]},
+    jangkar_tengah: {orbit: {pusat: [0, 0, 1.2], radius: 7.5, sudut: [-38, -28], elevasi: 18}, lensa: 28, jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    jangkar_dekat: {dari: [-2, -2, 1.5], ke: [-2, -2, 1.5], lihat: [0, 0, 1.2], lensa: 48, jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    jangkar_meleset: {orbit: {pusat: [0, 0, 1.2], radius: 7.5, sudut: [70, 80], elevasi: 45}, lensa: 28, jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    bird_zoomout: {orbit: {pusat: [0, 0, 1.2], radius: [5.5, 11], sudut: -42, elevasi: [20, 48]}, lensa: [30, 22], jangkar: true, zona_subjek: [15, 25, 85, 65]},
+    samping_geser: {dari: [6, -1, 1.2], ke: [6, 3, 1.2], lihat: [0, -1, 1.2], lihat_ke: [0, 3, 1.2], lensa: 38, zona_subjek: [15, 25, 85, 65]},
+    ots_diam: {dari: [-4, 6, 1.8], ke: [-4, 6, 1.8], lihat: [0, 0, 1.2], lensa: 34, napas: false, zona_subjek: [15, 25, 85, 65]},
+    low_push: {dari: [4, -4, -0.5], ke: [2.8, -2.8, -0.3], lihat: [0, 0, 1.2], lensa: 26, zona_subjek: [15, 25, 85, 65]},
+  };
+
+  // jangkar tidak boleh ikut masuk rencana.kamera untuk Blender (hash render tetap stabil).
+  const ktxMeta = await buatMultiSceneKtx(['h_aktif', 'samping_geser', 'ots_diam', 'bird_zoomout'], {mode: 'seri', kameraExtra: camK});
+  const rencMeta = rencanaKlip(ktxMeta, ktxMeta.data.klip[0]);
+  assert.equal(rencMeta.kamera.jangkar, undefined);
+
+  // Kasus bermasalah: hook diam (K5c), shot 10 dtk polos (K5a), shot 7 dtk snappy penuh (K5b),
+  // jangkar dekat + menyimpang (K6a), roll di solusi biru (K7b), transisi di intra-babak + 0 transisi di batas babak (K7a).
+  const ktxMasalah = await buatMultiSceneKtx(
+    ['h_diam', 'panjang_polos', 'panjang_snappy', 'roll_solusi', 'jangkar_dekat', 'jangkar_meleset', 'ots_diam', 'samping_geser'],
+    {mode: 'seri', kameraExtra: camK},
+  );
+  ktxMasalah.kataJson['1'] = kataPanjang(10.0);
+  ktxMasalah.kataJson['2'] = kataPanjang(7.2);
+  ktxMasalah.script.scenes[0].fase = {label: 'MULAI', judul: 'Awal *rakit*', warna: 'biru'};
+  ktxMasalah.script.scenes[1].fase = {label: 'MASALAH 1', judul: 'Rakit *lapuk*', warna: 'merah'};
+  ktxMasalah.script.scenes[2].fase = {label: 'SOLUSI 1', judul: 'Pasang *ponton*', warna: 'biru'};
+  ktxMasalah.script.scenes[3].fase = {label: 'SOLUSI 1', judul: 'Pasang *ponton*', warna: 'biru'};
+  ktxMasalah.script.scenes[3].transition = 'whip';
+  ktxMasalah.script.scenes[4].fase = {label: 'MASALAH 2', judul: 'Ombak *oleng*', warna: 'merah'};
+  ktxMasalah.script.scenes[5].fase = {label: 'SOLUSI 2', judul: 'Pasang *spar*', warna: 'biru'};
+  ktxMasalah.script.scenes[6].fase = {label: 'MASALAH 3', judul: 'Tali *putus*', warna: 'merah'};
+  ktxMasalah.script.scenes[7].fase = {label: 'SELESAI', judul: 'Rumah *jadi*', warna: 'hijau'};
+  const resMasalah = await cek3dKonteks(ktxMasalah);
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K5 hook pembuka')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K5 shot tunggal berdurasi')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K5 gaya_kamera "snappy" penuh')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K6 kamera jangkar') && w.includes('terlalu dekat')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K6 sudut kamera jangkar menyimpang')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K7 transition "whip" dipakai di dalam babak')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K7 belum ada transisi ciri khas')), resMasalah.warnings.join('\n'));
+  assert.ok(resMasalah.warnings.some((w) => w.includes('K7 Dutch angle (roll) dipakai pada shot solusi')), resMasalah.warnings.join('\n'));
+
+  // Episode 8 shot tanpa jangkar non-berurutan memicu K6b.
+  const ktxTanpaJangkar = await buatMultiSceneKtx(
+    ['h_aktif', 'samping_geser', 'roll_masalah', 'panjang_multibeat', 'ots_diam', 'low_push', 'samping_geser', 'ots_diam'],
+    {mode: 'seri', kameraExtra: camK},
+  );
+  const resTanpaJangkar = await cek3dKonteks(ktxTanpaJangkar);
+  assert.ok(resTanpaJangkar.warnings.some((w) => w.includes('K6 episode seri (8 shot) belum memiliki minimal 2 shot Hero Anchor')), resTanpaJangkar.warnings.join('\n'));
+
+  // Episode 8 shot rapi: multi-beat jalur lolos di 10 dtk (K5), 3 Hero Anchor konsisten (K6),
+  // transisi 'whip' di batas babak + roll khusus masalah merah (K7) -> 0 error & 0 warning K1-K7.
+  const ktxRapi = await buatMultiSceneKtx(
+    ['h_aktif', 'roll_masalah', 'panjang_multibeat', 'ots_diam', 'jangkar_tengah', 'samping_geser', 'low_push', 'bird_zoomout'],
+    {mode: 'seri', kameraExtra: camK},
+  );
+  ktxRapi.kataJson['2'] = kataPanjang(10.0);
+  const faseRapi = [
+    {label: 'MULAI', judul: 'Awal *rakit*', warna: 'biru'},
+    {label: 'MASALAH 1', judul: 'Ombak *oleng*', warna: 'merah'},
+    {label: 'SOLUSI 1', judul: 'Pasang *spar*', warna: 'biru'},
+    {label: 'SOLUSI 1', judul: 'Pasang *spar*', warna: 'biru'},
+    {label: 'CHECKPOINT', judul: 'Struktur *stabil*', warna: 'biru'},
+    {label: 'MASALAH 2', judul: 'Air *asin*', warna: 'merah'},
+    {label: 'SOLUSI 2', judul: 'Peras *garam*', warna: 'biru'},
+    {label: 'SELESAI', judul: 'Rumah *jadi*', warna: 'hijau'},
+  ];
+  faseRapi.forEach((f, idx) => {
+    ktxRapi.script.scenes[idx].fase = f;
+  });
+  ktxRapi.script.scenes[2].transition = 'whip';
+  ktxRapi.script.scenes[5].transition = 'whip';
+  ktxRapi.script.scenes[7].transition = 'whip';
+  const resRapi = await cek3dKonteks(ktxRapi);
+  assert.equal(resRapi.errors.length, 0, resRapi.errors.join('\n'));
+  assert.equal(resRapi.warnings.length, 0, resRapi.warnings.join('\n'));
 });
 
 const PYTHON_UJI_KAMERA_360 = `

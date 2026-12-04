@@ -11,7 +11,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {importTs, loadScript} from './lib/load-script.mjs';
-import {cekSkemaItem, cekSkemaNaskah, SFX, WARNA_FASE} from './lib/explainer-cek/skema.mjs';
+import {cekSkemaItem, cekSkemaNaskah, SFX, TRANSISI, WARNA_FASE} from './lib/explainer-cek/skema.mjs';
 import {cekProps, cekUrutanAksi, cekVisualScene} from './lib/explainer-cek/visual.mjs';
 import {cekNominal} from './lib/explainer-cek/diagram.mjs';
 import {cekDurasi, cekNarasiScene, cekNarasiVideo, perkiraanDurasi} from './lib/explainer-cek/narasi.mjs';
@@ -128,6 +128,29 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
     }
 
     const words = parseWords(narasi.trim());
+    if (scene.transition !== undefined) {
+      if (!TRANSISI.includes(scene.transition)) {
+        err(where, `S1 transition "${scene.transition}" tidak dikenal engine.`, `Pilih salah satu: ${TRANSISI.join(', ')}`);
+      } else if (i === 0 && scene.transition !== 'none') {
+        warn(where, `transition "${scene.transition}" pada scene 1 diabaikan engine.`, 'Hapus transition di scene 1; pasang hanya di scene 2 ke atas.');
+      } else if (seri && i > 0 && scene.transition !== 'none') {
+        const prevFase = scenes[i - 1]?.fase;
+        const samaFase = Boolean(
+          prevFase &&
+            scene.fase &&
+            prevFase.label === scene.fase.label &&
+            prevFase.judul === scene.fase.judul &&
+            (prevFase.warna ?? 'biru') === (scene.fase.warna ?? 'biru'),
+        );
+        if (samaFase) {
+          warn(
+            where,
+            `transition "${scene.transition}" dipakai di dalam babak fase yang sama dengan scene ${i}.`,
+            'Pakai hard cut (hapus transition / "none") di dalam satu babak agar HeaderFase tetap tenang.',
+          );
+        }
+      }
+    }
     if (scene.fase) {
       if (typeof scene.fase.label !== 'string' || !scene.fase.label.trim()) {
         err(where, 'S1 fase.label tidak boleh kosong.', 'Isi label singkat, contoh "MASALAH" atau "SOLUSI".');

@@ -182,3 +182,22 @@ test('opsi praRender melewati cek eksistensi file latarVideo & thumbnail.latar y
   assert.deepEqual(pra.errors, []);
   assert.deepEqual(pra.warnings, []);
 });
+
+test('validasi scene.transition: menolak enum tidak valid (S1), memperingatkan scene 1 & intra-babak, meloloskan antar-babak', async () => {
+  const ok = buatNaskahSeri(4);
+  ok.scenes[2].transition = 'whip';
+  ok.scenes[4].transition = 'zoom';
+  const resOk = await validasiExplainer(ok, 'pilot-trans-ok');
+  assert.deepEqual(resOk.errors, []);
+  assert.deepEqual(resOk.warnings, []);
+
+  const salah = buatNaskahSeri(4);
+  salah.scenes[0].transition = 'whip';
+  salah.scenes[1].transition = 'whip-pan';
+  salah.scenes[3].fase = {...salah.scenes[2].fase};
+  salah.scenes[3].transition = 'whip';
+  const resSalah = await validasiExplainer(salah, 'pilot-trans-salah');
+  assert.ok(resSalah.errors.some((e) => e.includes('S1 transition "whip-pan"')), resSalah.errors.join('\n'));
+  assert.ok(resSalah.warnings.some((w) => w.includes('pada scene 1 diabaikan engine')), resSalah.warnings.join('\n'));
+  assert.ok(resSalah.warnings.some((w) => w.includes('di dalam babak fase yang sama')), resSalah.warnings.join('\n'));
+});

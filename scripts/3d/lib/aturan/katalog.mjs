@@ -115,6 +115,9 @@ const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
   if (kamera.motion_blur !== undefined && typeof kamera.motion_blur !== 'boolean') {
     err(`C8 motion_blur kamera "${namaKamera}" harus boolean (true/false).`, 'Contoh: "motion_blur": true.');
   }
+  if (kamera.jangkar !== undefined && typeof kamera.jangkar !== 'boolean') {
+    err(`C8 jangkar kamera "${namaKamera}" harus boolean (true/false).`, 'Contoh: "jangkar": true.');
+  }
   if (kamera.roll !== undefined && !adalahAngkaAtauPasang(kamera.roll)) {
     err(`C8 roll kamera "${namaKamera}" harus angka derajat atau [awal, akhir].`, 'Contoh: "roll": 5 atau "roll": [0, 6].');
   }

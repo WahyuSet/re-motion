@@ -10,8 +10,10 @@ Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi ra
 
 | Mode | Durasi Total | Jumlah Putaran Domino | Estimasi Shot | Total Kata |
 |---|---|---|---|---|
-| **Domino Mengalir (Default)** | **75–125 detik** | **5–7 putaran berantai** | **11–16 shot** (4–8 dtk/shot) | **±180–300 kata** |
-| **Padat (Opsional bila diminta singkat)** | 45–60 detik | 3–4 putaran berantai | 8–10 shot (4–6 dtk/shot) | ±110–145 kata |
+| **Domino Mengalir (Default)** | **75–125 detik** | **5–7 putaran berantai** | **12–18 shot** (nyaman 4–7 dtk/shot; babak > 8,5 dtk pakai multi-beat `jalur` >= 3 titik dalam 1 scene) | **±180–300 kata** |
+| **Padat (Opsional bila diminta singkat)** | 45–60 detik | 3–4 putaran berantai | 8–12 shot (4–6 dtk/shot) | ±110–145 kata |
+
+> **Transisi & Pacing Babak:** jangan memecah 1 gagasan singkat menjadi terlalu banyak klip 3 detik yang memperlambat render. Untuk babak solusi 9–12 detik, cukup **1 scene** dengan **multi-beat `jalur`** di Blender (atau pecah 2 scene berurutan dengan `fase` identik & hard cut `'none'` bila berganti panggung/analogi). Pasang `transition: 'whip'` atau `'zoom'` hanya di **2–4 batas pergantian babak besar** (`!faseSama`), jangan di dalam babak yang sama.
 
 ---
 
