@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {cek3dKonteks} from '../../scripts/3d/cek.mjs';
 import {cariBlender} from '../../scripts/3d/lib/blender.mjs';
-import {deltaSudut, metrikKamera} from '../../scripts/3d/lib/aturan/kamera.mjs';
+import {deltaSudut, klasifikasiGerakKamera, metrikKamera} from '../../scripts/3d/lib/aturan/kamera.mjs';
 import {rencanaKlip} from '../../scripts/3d/lib/rencana.mjs';
 import {ktxUji} from './bantu.mjs';
 
@@ -54,6 +54,31 @@ test('rencanaKlip meneruskan orbit, roll, gaya_kamera dan metrikKamera menghitun
   assert.deepEqual(r.kamera.roll, [0, 5]);
   assert.equal(r.kamera.gaya_kamera, 'snappy');
   assert.deepEqual(r.kamera.lensa, [24, 34]);
+  assert.equal(r.kamera.rentang, undefined);
+  assert.equal(r.kamera.napas, undefined);
+  assert.equal(r.kamera.motion_blur, undefined);
+
+  const ktxOpt = await ktxUji((k) => {
+    k.katalog.set.uji.kamera.wh = {
+      zona_subjek: [15, 25, 85, 65],
+      dari: [0, -8, 2],
+      ke: [4, -8, 2],
+      lihat: [0, 0, 1],
+      lihat_ke: [4, 0, 1],
+      lensa: 30,
+      rentang: [0.3, 0.65],
+      gaya_kamera: 'whip',
+      napas: false,
+      motion_blur: true,
+    };
+    k.data.klip[0].kamera = 'wh';
+    return k;
+  });
+  const rOpt = rencanaKlip(ktxOpt, ktxOpt.data.klip[0]);
+  assert.deepEqual(rOpt.kamera.rentang, [0.3, 0.65]);
+  assert.equal(rOpt.kamera.napas, false);
+  assert.equal(rOpt.kamera.motion_blur, true);
+  assert.equal(rOpt.kamera.gaya_kamera, 'whip');
 
   const m = metrikKamera(ktx.katalog.set.uji.kamera.orb);
   assert.equal(m.az0, -45);
@@ -170,7 +195,125 @@ test('C8 memeriksa gambar, pusat_ke, langkah, lensa, dan wajib dari/ke/lihat non
   assert.equal(metrikKamera(orb360.s2).sapuan, 360);
   const ktx360 = await buatMultiSceneKtx(['s1', 's2', 's3', 's4'], {mode: 'seri', kameraExtra: orb360});
   const res360 = await cek3dKonteks(ktx360);
-  assert.ok(!res360.warnings.some((w) => /\bK[13]\b/.test(w)), res360.warnings.join('\n'));
+  assert.ok(res360.warnings.every((w) => !/\bK[13]\b/.test(w)), res360.warnings.join('\n'));
+});
+
+test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, motion_blur, jalur)', async () => {
+  assert.equal(klasifikasiGerakKamera({dari: [0, -8, 1.5], ke: [0, -8, 1.5], lihat: [0, 0, 1.5], lensa: 35, napas: false}), 'diam');
+  assert.equal(klasifikasiGerakKamera({dari: [0, -9, 2], ke: [0, -5, 2], lihat: [0, 0, 1.5], lensa: 30}), 'zoom-in');
+  assert.equal(klasifikasiGerakKamera({dari: [0, -8, 1.5], ke: [0, -6.8, 1.5], lihat: [0, 0, 1.5], lensa: 30}), 'zoom-in');
+  assert.equal(klasifikasiGerakKamera({dari: [0, -8, 2], ke: [0, -8, 2], lihat: [0, 0, 1.5], lensa: [28, 48]}), 'zoom-in');
+  assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: [9, 5], sudut: -35, elevasi: 14}, lensa: 30}), 'zoom-in');
+  assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: [4.5, 11], sudut: 25, elevasi: [12, 32]}, lensa: [32, 24]}), 'zoom-out');
+  assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: [10, 5], sudut: 20, elevasi: 12}, lensa: [46, 23]}), 'dolly-zoom');
+  assert.equal(klasifikasiGerakKamera({dari: [-3, -8, 2], ke: [3, -8, 2], lihat: [-2, 0, 1.5], lihat_ke: [4, 0, 1.5], lensa: 36}), 'geser');
+  assert.equal(
+    klasifikasiGerakKamera({dari: [-2, -6, 1.6], ke: [3, -6, 1.8], lihat: [-2, 0, 1.4], lihat_ke: [3, 0, 1.6], lensa: 30, gaya_kamera: 'whip'}),
+    'whip',
+  );
+  assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: 8, sudut: [-40, 20], elevasi: 15}, lensa: 28}), 'orbit');
+
+  // metrikKamera() meneruskan carry-forward lensa pada jalur sparse & menghormati root lensa rentang.
+  const mSparse = metrikKamera({
+    lensa: 30,
+    lihat: [0, 0, 1],
+    jalur: [
+      {fraksi: 0, posisi: [0, -8, 2]},
+      {fraksi: 0.6, posisi: [2, -6, 2], lensa: 50},
+      {fraksi: 1, posisi: [2, -6, 2]},
+    ],
+  });
+  assert.equal(mSparse.lensa0, 30);
+  assert.equal(mSparse.lensa1, 50);
+  const mRootLensa = metrikKamera({
+    lensa: [24, 42],
+    lihat: [0, 0, 1],
+    jalur: [
+      {fraksi: 0, posisi: [0, -8, 2]},
+      {fraksi: 1, posisi: [2, -6, 2]},
+    ],
+  });
+  assert.equal(mRootLensa.lensa0, 24);
+  assert.equal(mRootLensa.lensa1, 42);
+
+  // Episode 6 shot dengan beragam gaya gerak & 4+ kuadran lolos 0 peringatan K1-K4, termasuk match-cut diam -> punch-in.
+  const camBeragam = {
+    s1: {orbit: {pusat: [0, 0, 1.5], radius: 8.5, sudut: [-45, -18], elevasi: [16, 22]}, lensa: 26, zona_subjek: [15, 25, 85, 65], hook: true},
+    s2: {dari: [5.5, -2.5, 1.6], ke: [5.5, -2.5, 1.6], lihat: [0, 0, 1.4], lensa: 36, napas: false, zona_subjek: [15, 25, 85, 65]},
+    s3: {dari: [5.5, -2.5, 1.6], ke: [3.2, -1.5, 1.5], lihat: [0, 0, 1.4], lensa: [36, 46], rentang: [0.25, 0.55], gaya_kamera: 'snappy', zona_subjek: [15, 25, 85, 65]},
+    s4: {dari: [-5, -6, 0.2], ke: [-5, -6, -1.8], lihat: [0, 0, 0.5], lihat_ke: [0, 0, -1.5], lensa: 40, zona_subjek: [15, 25, 85, 65]},
+    s5: {dari: [-2, 6.5, 1.8], ke: [3.5, 6.5, 2.2], lihat: [-1, 0, 1.4], lihat_ke: [2.5, 0, 1.4], lensa: 30, rentang: [0.3, 0.6], gaya_kamera: 'whip', motion_blur: true, zona_subjek: [15, 25, 85, 65]},
+    s6: {dari: [-1.5, -4, 3.2], ke: [-4.5, -9, 9.5], lihat: [0, 0, 1.2], lensa: [28, 22], zona_subjek: [15, 25, 85, 65]},
+  };
+  const ktxBeragam = await buatMultiSceneKtx(['s1', 's2', 's3', 's4', 's5', 's6'], {mode: 'seri', kameraExtra: camBeragam});
+  const resBeragam = await cek3dKonteks(ktxBeragam);
+  assert.equal(resBeragam.errors.length, 0, resBeragam.errors.join('\n'));
+  assert.equal(resBeragam.warnings.length, 0, resBeragam.warnings.join('\n'));
+
+  // 3 orbit berturut-turut dalam 8 shot (<= 40% total, tapi streak == 3) tetap memicu K4.
+  const camStreak = {
+    ...camBeragam,
+    o2: {orbit: {pusat: [0, 0, 1.5], radius: 8, sudut: [45, 75], elevasi: 12}, lensa: 30, zona_subjek: [15, 25, 85, 65]},
+    o3: {orbit: {pusat: [0, 0, 1.5], radius: 7, sudut: [-75, -40], elevasi: 48}, lensa: 28, zona_subjek: [15, 25, 85, 65]},
+    g7: {dari: [0, -8, 1.6], ke: [3, -8, 1.6], lihat: [0, 0, 1.4], lihat_ke: [3, 0, 1.4], lensa: 34, zona_subjek: [15, 25, 85, 65]},
+    g8: {dari: [4, -4, -0.5], ke: [4, -4, -0.5], lihat: [0, 0, 1.2], lensa: 28, zona_subjek: [15, 25, 85, 65]},
+  };
+  const ktxStreak = await buatMultiSceneKtx(['s1', 'o2', 'o3', 's2', 's3', 's4', 'g7', 'g8'], {mode: 'seri', kameraExtra: camStreak});
+  const resStreak = await cek3dKonteks(ktxStreak);
+  assert.ok(resStreak.warnings.some((w) => w.includes('K4 terlalu banyak gerak orbit')), resStreak.warnings.join('\n'));
+
+  // Episode 6 shot tanpa zoom dan < 3 jenis gerak memicu K4 keragaman.
+  const camDatar = {
+    a1: {dari: [-5, -5, 1.5], ke: [-5, -5, 1.5], lihat: [0, 0, 1.5], lensa: 32, zona_subjek: [15, 25, 85, 65], hook: true},
+    a2: {dari: [6, -4, 4.5], ke: [6, -4, 4.5], lihat: [0, 0, 1], lensa: 28, zona_subjek: [15, 25, 85, 65]},
+    a3: {dari: [-6, 4, -0.5], ke: [-6, 4, -0.5], lihat: [0, 0, 1.5], lensa: 28, zona_subjek: [15, 25, 85, 65]},
+    a4: {dari: [3, -7, 1], ke: [5, -7, 1], lihat: [0, 0, 1], lihat_ke: [2, 0, 1], lensa: 34, zona_subjek: [15, 25, 85, 65]},
+    a5: {dari: [-2, 6, 2], ke: [-2, 6, 2], lihat: [0, 0, 1.2], lensa: 36, zona_subjek: [15, 25, 85, 65]},
+    a6: {dari: [0, -8, 6], ke: [0, -8, 6], lihat: [0, 0, 1], lensa: 26, zona_subjek: [15, 25, 85, 65]},
+  };
+  const ktxDatar = await buatMultiSceneKtx(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'], {mode: 'seri', kameraExtra: camDatar});
+  const resDatar = await cek3dKonteks(ktxDatar);
+  assert.ok(resDatar.warnings.some((w) => w.includes('K4 variasi gaya gerak kamera kurang')), resDatar.warnings.join('\n'));
+
+  // C8 menolak rentang, napas, motion_blur, lihat_ke, dan jalur tidak valid.
+  const ktxBad = await ktxUji((k) => {
+    k.katalog.set.uji.kamera.badBaru = {
+      dari: [0, -8, 2],
+      ke: [0, -6, 2],
+      lihat: [0, 0, 1],
+      lihat_ke: [0, 0],
+      lensa: 30,
+      rentang: [0.7, 0.3],
+      napas: 'ya',
+      motion_blur: 1,
+      zona_subjek: [15, 25, 85, 65],
+    };
+    k.katalog.set.uji.kamera.badJalur = {
+      lensa: 30,
+      orbit: {pusat: [0, 0, 1], radius: 6},
+      rentang: [0.2, 0.8],
+      jalur: [
+        {fraksi: 0.6, posisi: [0, -6, 2]},
+        {fraksi: 0.3, posisi: [0, -6], gaya: 'kilat', roll: 'miring', lensa: 0},
+      ],
+      zona_subjek: [15, 25, 85, 65],
+    };
+    k.data.klip[0].kamera = 'badBaru';
+    k.data.klip.push({scene: 1, set: 'uji', kamera: 'badJalur', isi: {}, gerak: []});
+    return k;
+  });
+  const resBad = await cek3dKonteks(ktxBad);
+  assert.ok(resBad.errors.some((e) => e.includes('C8 rentang')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 napas')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 motion_blur')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 lihat_ke')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('menggabungkan orbit dan jalur')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('menggabungkan jalur dan rentang')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('fraksi jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 titik jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 gaya pada jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 roll pada jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 lensa pada jalur[1]')), resBad.errors.join('\n'));
 });
 
 const PYTHON_UJI_KAMERA_360 = `
@@ -291,6 +434,167 @@ assert ruang["dinding_kanan"] is not None, "dinding_kanan tidak dibuat saat dind
 assert batas_dunia(ruang["dinding_kanan"])[3] <= 3.25 + 0.002, "dinding_kanan menembus dinding belakang"
 lis_r = bpy.data.objects["ruangan-lis-r"]
 assert batas_dunia(lis_r)[3] <= 3.25 - 0.044, "lis_r bertumpuk dengan lis_b"
+
+# 4. Uji rentang hold-move-hold pada dari/ke (nol overshoot), orbit+rentang, whip curve, napas=False, jalur roll/gaya, & motion_blur.
+import shutil, tempfile
+
+# 4a. dari/ke dengan rentang [0.25, 0.75] + lensa + roll + lihat_ke + napas=False.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "dari": (0.0, -8.0, 2.0),
+        "ke": (4.0, -5.0, 3.0),
+        "lihat": (0.0, 0.0, 1.0),
+        "lihat_ke": (2.0, 0.0, 1.5),
+        "lensa": [24, 42],
+        "roll": [0, 8],
+        "rentang": [0.25, 0.75],
+        "gaya_kamera": "snappy",
+        "napas": False,
+    },
+    41,
+)
+cam_r = inti.kamera_aktif()
+rig_r = cam_r.parent
+tgt_r = inti.target_kamera()
+assert not any(m.type == "NOISE" for fc in inti.fcurves_objek(tgt_r) for m in fc.modifiers), "napas=False seharusnya mematikan NOISE breathing"
+for f in range(0, 11):
+    bpy.context.scene.frame_set(f)
+    assert (rig_r.matrix_world.translation - __import__("mathutils").Vector((0.0, -8.0, 2.0))).length < 1e-4, f"Overshoot sebelum rentang di frame {f}"
+    assert (tgt_r.location - __import__("mathutils").Vector((0.0, 0.0, 1.0))).length < 1e-4, f"Target bergeser sebelum rentang di frame {f}"
+    assert abs(cam_r.data.lens - 24.0) < 1e-3 and abs(cam_r.rotation_euler.z) < 1e-4, f"Lensa/roll bergeser di frame {f}"
+bpy.context.scene.frame_set(20)
+assert 0.5 < rig_r.matrix_world.translation.x < 3.9, f"Kamera tidak bergerak di tengah rentang: {rig_r.matrix_world.translation}"
+for f in range(30, 41):
+    bpy.context.scene.frame_set(f)
+    assert (rig_r.matrix_world.translation - __import__("mathutils").Vector((4.0, -5.0, 3.0))).length < 1e-4, f"Overshoot sesudah rentang di frame {f}"
+    assert (tgt_r.location - __import__("mathutils").Vector((2.0, 0.0, 1.5))).length < 1e-4, f"Target bergeser sesudah rentang di frame {f}"
+    assert abs(cam_r.data.lens - 42.0) < 1e-3 and abs(cam_r.rotation_euler.z - math.radians(8.0)) < 1e-4, f"Lensa/roll bergeser di frame {f}"
+
+# 4b. orbit + rentang [0.25, 0.75] + gaya_kamera="halus" tetap terkunci sebelum f=10 dan sesudah f=30.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "lensa": 30,
+        "orbit": {"pusat": (0.0, 0.0, 1.0), "radius": 8.0, "sudut": [-40, 40], "elevasi": 15, "langkah": 9},
+        "rentang": [0.25, 0.75],
+        "gaya_kamera": "halus",
+    },
+    41,
+)
+cam_or = inti.kamera_aktif()
+for f in range(0, 11):
+    bpy.context.scene.frame_set(f)
+    az = math.degrees(math.atan2(cam_or.matrix_world.translation.x, -cam_or.matrix_world.translation.y))
+    assert abs(az - (-40.0)) < 0.05, f"Orbit+rentang bergerak sebelum f=10 (f={f}, az={az})"
+for f in range(30, 41):
+    bpy.context.scene.frame_set(f)
+    az = math.degrees(math.atan2(cam_or.matrix_world.translation.x, -cam_or.matrix_world.translation.y))
+    assert abs(az - 40.0) < 0.05, f"Orbit+rentang bergeser sesudah f=30 (f={f}, az={az})"
+
+# 4c. gaya_kamera="whip" memusatkan kecepatan puncak di tengah kurva.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 65})
+inti.kamera(
+    {
+        "lensa": 30,
+        "orbit": {"pusat": (0.0, 0.0, 1.5), "radius": 8.0, "sudut": [-50, 50], "elevasi": 15, "langkah": 9},
+        "gaya_kamera": "whip",
+    },
+    65,
+)
+cam_w = inti.kamera_aktif()
+pos_w = []
+for f in range(65):
+    bpy.context.scene.frame_set(f)
+    pos_w.append(cam_w.matrix_world.translation.copy())
+kec_w = [(pos_w[i] - pos_w[i - 1]).length for i in range(1, 65)]
+assert kec_w[31] > kec_w[4] * 5.0 and kec_w[31] > kec_w[59] * 5.0, f"whip curve tidak memuncak di tengah: {kec_w[4]:.4f}, {kec_w[31]:.4f}, {kec_w[59]:.4f}"
+
+# 4d. jalur dengan roll & gaya per titik + motion_blur per kamera (aktif hanya saat uji=False).
+bpy.ops.wm.read_factory_settings(use_empty=True)
+tmp_mb = tempfile.mkdtemp(prefix="uji-mb-")
+inti.mulai({**renc, "frame_akhir": 41, "kamera": {"motion_blur": True}})
+inti.kamera(
+    {
+        "lensa": 30,
+        "jalur": [
+            {"fraksi": 0.0, "posisi": (0.0, -8.0, 2.0), "lihat": (0.0, 0.0, 1.0), "roll": 0.0, "gaya": "linear"},
+            {"fraksi": 0.25, "posisi": (0.0, -8.0, 2.0), "lihat": (0.0, 0.0, 1.0), "roll": 0.0, "gaya": "whip"},
+            {"fraksi": 0.75, "posisi": (5.0, -6.0, 2.5), "lihat": (3.0, 0.0, 1.0), "roll": 6.0, "gaya": "linear"},
+            {"fraksi": 1.0, "posisi": (5.0, -6.0, 2.5), "lihat": (3.0, 0.0, 1.0), "roll": 6.0},
+        ],
+        "motion_blur": True,
+    },
+    41,
+)
+cam_j = inti.kamera_aktif()
+rig_j = cam_j.parent
+assert rig_j is not None and rig_j.name == "kamera-rig", "jalur dengan roll harus membuat kamera-rig"
+kps_j = {round(kp.co.x): kp.interpolation for fc in inti.fcurves_objek(rig_j) if fc.data_path == "location" for kp in fc.keyframe_points}
+assert kps_j.get(0) == "LINEAR" and kps_j.get(10) == "QUINT" and kps_j.get(30) == "LINEAR", f"gaya per titik jalur salah: {kps_j}"
+bpy.context.scene.frame_set(35)
+assert abs(cam_j.rotation_euler.z - math.radians(6.0)) < 1e-3, f"roll jalur salah di frame 35: {math.degrees(cam_j.rotation_euler.z)}"
+inti.atur_render(tmp_mb, uji=True)
+assert bpy.context.scene.render.use_motion_blur is False, "motion_blur seharusnya tetap mati saat uji=True"
+inti.atur_render(tmp_mb, uji=False)
+assert bpy.context.scene.render.use_motion_blur is True, "motion_blur: true gagal aktif saat uji=False"
+shutil.rmtree(tmp_mb, ignore_errors=True)
+
+# 4e. jalur sparse (lihat/lensa/roll hanya di titik tengah) tetap bertahan dari awal & terbawa ke titik akhir tanpa loncat di frame 0.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "lihat": (0.0, 0.0, 1.0),
+        "lensa": 30,
+        "napas": False,
+        "jalur": [
+            {"fraksi": 0.0, "posisi": (0.0, -8.0, 2.0), "gaya": "linear"},
+            {"fraksi": 0.25, "posisi": (0.0, -8.0, 2.0), "gaya": "whip"},
+            {"fraksi": 0.75, "posisi": (5.0, -6.0, 2.5), "lihat": (4.0, 0.0, 1.0), "lensa": 48, "roll": 6.0, "gaya": "linear"},
+            {"fraksi": 1.0, "posisi": (5.0, -6.0, 2.5)},
+        ],
+    },
+    41,
+)
+cam_sp = inti.kamera_aktif()
+tgt_sp = inti.target_kamera()
+for f in range(0, 11):
+    bpy.context.scene.frame_set(f)
+    assert (tgt_sp.location - __import__("mathutils").Vector((0.0, 0.0, 1.0))).length < 1e-4, f"jalur sparse lihat loncat di frame {f}: {tgt_sp.location}"
+    assert abs(cam_sp.data.lens - 30.0) < 1e-3, f"jalur sparse lensa loncat di frame {f}: {cam_sp.data.lens}"
+    assert abs(cam_sp.rotation_euler.z) < 1e-4, f"jalur sparse roll loncat di frame {f}: {math.degrees(cam_sp.rotation_euler.z)}"
+for f in range(30, 41):
+    bpy.context.scene.frame_set(f)
+    assert (tgt_sp.location - __import__("mathutils").Vector((4.0, 0.0, 1.0))).length < 1e-4, f"jalur sparse lihat akhir gagal bertahan di frame {f}"
+    assert abs(cam_sp.data.lens - 48.0) < 1e-3, f"jalur sparse lensa akhir gagal bertahan di frame {f}"
+    assert abs(cam_sp.rotation_euler.z - math.radians(6.0)) < 1e-4, f"jalur sparse roll akhir gagal bertahan di frame {f}"
+
+# 4f. jalur tanpa lensa per titik tetap menganimasikan root lensa [24, 42].
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "lihat": (0.0, 0.0, 1.0),
+        "lensa": [24, 42],
+        "gaya_kamera": "linear",
+        "jalur": [
+            {"fraksi": 0.0, "posisi": (0.0, -8.0, 2.0)},
+            {"fraksi": 1.0, "posisi": (3.0, -7.0, 2.0)},
+        ],
+    },
+    41,
+)
+cam_rl = inti.kamera_aktif()
+bpy.context.scene.frame_set(0)
+assert abs(cam_rl.data.lens - 24.0) < 1e-3, f"Root lensa awal jalur salah: {cam_rl.data.lens}"
+bpy.context.scene.frame_set(20)
+assert abs(cam_rl.data.lens - 33.0) < 0.2, f"Root lensa tengah jalur membeku: {cam_rl.data.lens}"
+bpy.context.scene.frame_set(40)
+assert abs(cam_rl.data.lens - 42.0) < 1e-3, f"Root lensa akhir jalur salah: {cam_rl.data.lens}"
 
 print(json.dumps({"ok": True, "bukit": len(alam["bukit"]), "pulau": len(laut["pulau"])}))
 `;

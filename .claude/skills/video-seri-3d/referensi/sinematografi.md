@@ -1,10 +1,13 @@
 # Sinematografi 3D, Mood Cahaya & Overlay Seri ("Bikin X dari Nol")
 
-## 1. Peta 6 Kuadran Kamera & 5 Pola Shot Kontras (Anti-Monoton)
+## 1. Peta 6 Kuadran Sudut, 7 Gaya Gerak Kamera & 5 Pola Shot (Anti-Monoton)
 
-**Aturan Anti-Monoton & Rotasi Kuadran (`K1–K3` di `cek:3d`):**
-- Dilarang menembak seluruh video dari koridor depan (`az = -25°..+25°`) pada ketinggian rata mata (`0°..16°`). Dua shot berurutan tidak boleh kembar sudut (`|Δaz| ≥ 15°`, `|Δel| ≥ 10°`, beda jarak `≥ 25%`, atau memakai sapuan **`orbit`**).
-- Dalam 1 episode seri (≥ 6 shot), **wajib** memakai minimal **4 dari 6 kuadran sudut** di bawah serta minimal **1 shot *High-Angle / Bird's-Eye* (`el ≥ 35°`)** dan **1 shot *True Low-Angle* (`el ≤ 0°`)**:
+**Aturan Anti-Monoton Sudut & Gerak (`K1-K4` di `cek:3d`):**
+- **Sudut (`K1-K3`):** dilarang menembak seluruh video dari koridor depan (`az = -25°..+25°`) pada ketinggian mata terus-menerus. Dua shot berurutan tidak boleh kembar sudut + gaya gerak (`|Δaz| >= 15°`, `|Δel| >= 10°`, beda jarak `>= 25%`, sapuan `orbit`, atau ganti gaya gerak nyata seperti `diam` -> `punch-in`).
+- Dalam 1 episode seri (`>= 6` shot), **wajib** memakai minimal **4 dari 6 kuadran sudut** di bawah serta minimal **1 shot High-Angle / Bird's-Eye** (`el >= 35°`) dan **1 shot True Low-Angle** (`el <= 0°`).
+- **Gaya Gerak (`K4`):** dilarang memakai `orbit` di setiap shot ("muter-muter terus"). Batasi `orbit` maksimal **40% total shot** (ideal 2-4 shot saja) dan **maksimal 2 shot `orbit` berturut-turut**. Episode `>= 6` shot wajib memadukan minimal **3 gaya gerak berbeda** dan minimal **1 shot zoom** (`zoom-in`, `zoom-out`, atau `dolly-zoom`).
+
+### Peta 6 Kuadran Sudut
 
 | Kuadran / Sudut | Azimuth & Elevasi | Efek Dramatis & Contoh Pakai |
 |---|---|---|
@@ -15,24 +18,43 @@
 | **5. Over-the-Shoulder / Rear 3/4** | `az: +125°..+165°` atau `-165°..-125°` | Sudut dari belakang bahu maskot menatap masalah/mega-proyek (butuh panggung `keliling=True`) |
 | **6. True Close-Up / Macro + DoF** | `jarak: 2.0–4.2 m`, `42–58mm`, `"dof": 2.8` | Fokus komponen kecil/reaksi wajah dekat — jangan menjauh `11 m` lalu di-zoom |
 
-| Pola Shot | Lensa & DoF | Sudut & Gerak Kamera | Kapan Dipakai |
-|---|---|---|---|
-| **1. Diorama 3/4 & Low-Angle Scale** | `22–30mm` | Orbit `35°–60°` atau **true low-angle** (`el <= 0°`, opsional `roll`) mendongak ke megastruktur | Hook skala gunung/sungai, kemunculan mesin raksasa, badai |
-| **2. Cutaway Vertikal Atas-Bawah** | `38–48mm` | Tampak samping/serong agar **permukaan + bawah tanah/air** terlihat dalam 1 frame 9:16 | Mesin bor TBM, rembesan fondasi, tekanan hidrostatik, ponton/jangkar |
-| **3. True Close-Up + DoF** | `42–58mm`, `"dof": 2.8–3.5` | Dekat komponen (`radius 2.2–4.2 m`), orbit kecil `15°–30°` | Analogi mikro, celah sambungan beton, reaksi wajah maskot |
-| **4. X-Ray Transparan** | `34–46mm` | Dinding luar memakai `bahan_tembus()` + orbit halus `20°–35°` | Ulir TBM, ruang bertekanan, piston hidraulik, rumah turbin |
-| **5. Bird's-Eye / OTS / Scale Pull-Back** | `22–28mm`, `orbit` / `jalur` | **Kontras sudut:** *bird's-eye* (`el +55°`) atau *pull-back + crane* dari bahu maskot memperlihatkan megastruktur utuh | **Real-World Payoff** & kejutan tata letak keseluruhan |
+### 7 Gaya Gerak Kamera & Resep `katalog.json`
 
-### Teknik Gerak Kamera Ringan di Engine (`inti.py` & `aset/efek.py`)
-1. **Kamera `orbit` + `roll` + `gaya_kamera` (Direkomendasikan untuk Dinamika 360°):**
-   - Pakai `"orbit": {"pusat": [...], "pusat_ke": [...], "radius": [awal, akhir], "sudut": [az0, az1], "elevasi": [el0, el1], "langkah": 9}` di `katalog.json` tanpa perlu menghitung koordinat XYZ manual (`0° = -Y depan`, `+90° = +X kanan`, `-90° = -X kiri`, `±180° = +Y belakang`; elevasi otomatis aman `±82°`).
-   - Tambahkan `"roll": 5` (atau `[0, 6]`) untuk *Dutch angle* saat krisis/badai, `"lensa": [24, 34]` untuk dorongan *dolly-zoom*, dan `"gaya_kamera": "halus"|"linear"|"snappy"|"berat"`.
-2. **Multi-Waypoint `jalur` (*Match-on-Action* & *Motivated Push-In*):**
-   - Gunakan field `"jalur": [{"fraksi": 0.0, "posisi": [...], "lihat": [...], "lensa": 30}, ...]` di `katalog.json` untuk menyambung transisi antar shot (mis. push-in menuju mulut terowongan di akhir Shot A → hard cut langsung masuk ke dalam cutaway di Shot B dengan arah gerak lanjutan).
-3. **Depth of Field (`"dof"`):**
-   - Pasang `"dof": 2.8` (atau `3.2`) pada kamera Close-Up/Macro di `katalog.json`. Fokus otomatis terkunci ke `target_kamera()`.
-4. **Impact *Camera Shake* (`getar_kamera`):**
-   - Panggil `getar_kamera(mulai, mulai + 10, amplitudo=0.08)` dari `aset/efek.py` tepat saat atap ambruk, tanah longsor, pilar ambles, atau kepala bor menghantam batu. Aman dipakai bersama `orbit` / `jalur` / `roll`.
+| Gaya Gerak | Kelas `K4` | Resep Ringkas di `katalog.json` | Kapan Dipakai & Ritme Cerita |
+|---|---|---|---|
+| **1. Locked / Static Hold** | `diam` | `"dari": p, "ke": p`, opsional `"napas": false` | Gag fisika, kabel/struktur retak, mesin berputar, atau cutaway padat agar animasi 3D & caption terbaca bersih |
+| **2. Push-In & Punch-In** | `zoom-in` | `dari -> ke` maju lurus (`lihat` tetap), atau `orbit` dengan `sudut` tetap & `radius: [9, 5]`; tambah `"rentang": [0.25, 0.50], "gaya_kamera": "snappy"` untuk *punch-in* | *Slow push-in* untuk membangun tensi masalah; *punch-in* untuk snap mendadak ke detail pemicu |
+| **3. Pull-Back / Crane-Out & Vertigo** | `zoom-out` / `dolly-zoom` | Mundur lurus `radius: [4.5, 11]` (plus naik elevasi), atau `dolly-zoom` dengan jarak & `lensa` berlawanan arah (mis. `radius: [10, 5], lensa: [46, 23]`) | Membuka skala konteks (*reveal*) dari detail kecil ke sistem utuh, atau efek kaget dramatis (*dolly-zoom*) |
+| **4. Truck / Slide & Pedestal** | `geser` | Geser `dari -> ke` **bersama** `lihat -> lihat_ke` sejajar horizontal (kiri-kanan) atau vertikal Z (permukaan ke bawah tanah/air) | Menyusuri cutaway memanjang atau penampang bertingkat tanpa memutar sudut kamera |
+| **5. Aerial Flyover** | `geser` | High-angle `dari -> ke` + `lihat -> lihat_ke` melaju maju menyusuri jalur (kabel, pipa, jalan, jembatan) | Menghubungkan sumber ke tujuan lintas area luas |
+| **6. Whip-Pan / Whip-Slide** | `whip` | Tahan Subjek A -> ayun cepat ke Subjek B memakai `"gaya_kamera": "whip"`, `"rentang": [0.35, 0.62]`, opsional `"motion_blur": true` (atau `jalur` dengan `"gaya": "whip"`) | Transisi kontinuitas ruang dalam 1 shot (mis. objek pemicu -> akibat di bagian lain) |
+| **7. Orbit Selektif** | `orbit` | `"orbit": {"pusat": [...], "radius": ..., "sudut": [az0, az1], "elevasi": ...}` (`<= 40%` shot, maks. 2 berurutan) | Khusus *Hero Establishing* atau *Payoff* megastruktur, bukan default tiap shot |
+
+**Ritme Masalah vs Solusi (Kontras Pacing):**
+- **Shot Masalah:** utamakan *Locked Hold* (`diam`), *Slow Push-In*, atau *Punch-In* (`rentang` + `snappy`) di sudut dekat/eye-level agar kegagalan fisik & reaksi maskot terasa tajam.
+- **Shot Solusi / Analogi:** buka dengan *Pull-Back Reveal* (`zoom-out`), *Truck/Pedestal* cutaway (`geser`), *Flyover*, atau *Locked Wide* saat infrastruktur baru muncul utuh, lalu sisipkan *Whip* untuk menyambung dua tempat.
+
+### 5 Pola Shot Kontras
+
+| Pola Shot | Lensa & DoF | Sudut & Gaya Gerak Disarankan | Kapan Dipakai |
+|---|---|---|---|
+| **1. Diorama 3/4 & Low-Angle Scale** | `22–30mm` | Orbit selektif `30°–50°`, *slow push-in*, atau **true low-angle** (`el <= 0°`, opsional `roll`) mendongak | Hook skala gunung/sungai, kemunculan mesin raksasa, badai |
+| **2. Cutaway Vertikal / Horizontal** | `38–48mm` | **Pedestal / Truck (`geser`)** atau **Locked Hold (`diam`)** dari samping/serong agar permukaan + bawah tanah/air terbaca rapi | Mesin bor TBM, rembesan fondasi, tekanan hidrostatik, ponton/jangkar |
+| **3. True Close-Up / Punch-In + DoF** | `42–58mm`, `"dof": 2.8–3.5` | Dekat komponen (`radius 2.2–4.2 m`), **Punch-In (`rentang` + `snappy`)** atau **Locked Hold** (`napas: false`) | Analogi mikro, celah sambungan beton, reaksi wajah maskot |
+| **4. X-Ray Transparan** | `34–46mm` | Dinding luar `bahan_tembus()` + **Push-In** menembus dinding atau **Truck (`geser`)** sejajar | Ulir TBM, ruang bertekanan, piston hidraulik, rumah turbin |
+| **5. Bird's-Eye / OTS / Scale Pull-Back** | `22–28mm`, `jalur` / `orbit` | **Pull-Back / Crane-Out (`zoom-out`)**, **Flyover**, atau *bird's-eye* (`el +55°`) dari detail ke megastruktur utuh | **Real-World Payoff** & kejutan tata letak keseluruhan |
+
+### Teknik Gerak Kamera di Engine (`inti.py` & `aset/efek.py`)
+1. **Jendela Waktu `rentang` & Kurva `whip`:**
+   - Tambahkan `"rentang": [t0, t1]` (`0 <= t0 < t1 <= 1`, mis. `[0.25, 0.55]`) pada kamera `dari/ke`, `orbit`, `lensa`, maupun `roll` untuk pola **diam -> gerak -> diam** bebas overshoot (ideal untuk *punch-in*, *whip-slide*, dan *delayed pull-back*).
+   - Gunakan `"gaya_kamera": "whip"` untuk kurva S-quintic super cepat di tengah segmen, dan tambahkan `"motion_blur": true` bila butuh *motion blur* saat render penuh (otomatis mati di `3d:uji` agar pratinjau tetap cepat).
+2. **True Locked Hold (`napas`) & Multi-Waypoint `jalur`:**
+   - Set `"napas": false` pada kamera *Locked Hold* (`diam`) jika ingin mematikan *camera breathing* bawaan mode `anime` (mis. agar potongan cutaway/gag fisika tampak benar-benar stabil).
+   - Pada `"jalur": [{"fraksi": 0.0, "posisi": [...], "lihat": [...], "lensa": 30, "roll": 0, "gaya": "linear"}, ...]`, tiap titik kini mendukung `"roll"` (derajat) dan `"gaya"` (`halus`, `linear`, `snappy`, `berat`, `whip`) per segmen untuk koreografi multi-ketukan dalam 1 shot.
+3. **Kamera `orbit` + `roll`:**
+   - Pakai `"orbit": {"pusat": [...], "pusat_ke": [...], "radius": [awal, akhir], "sudut": [az0, az1], "elevasi": [el0, el1], "langkah": 9}` (`0° = -Y depan`, `+90° = +X kanan`, `-90° = -X kiri`, `±180° = +Y belakang`; elevasi otomatis aman `±82°`), lalu `"roll": 5` (atau `[0, 6]`) untuk *Dutch angle* saat krisis/badai. Jika `sudut` dibuat konstan dan `radius` diubah, gerak otomatis terbaca sebagai `zoom-in` / `zoom-out`.
+4. **Depth of Field (`"dof"`) & Impact *Camera Shake* (`getar_kamera`):**
+   - Pasang `"dof": 2.8` (atau `3.2`) pada Close-Up/Macro (fokus otomatis ke `target_kamera()`), dan panggil `getar_kamera(mulai, mulai + 10, amplitudo=0.08)` dari `aset/efek.py` tepat saat benturan/runtuh/ambles.
 
 ---
 
@@ -90,7 +112,7 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 - [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`panggung_alam`/`panggung_laut`/`panggung_ruangan` atau `pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
 - [ ] **Proporsi 1:1 (*Door Test*), Kontak & Anti-Floating-Stage:** skala rumah/pintu/meja/pohon/kendaraan proporsional terhadap maskot `1.74 m` (`skala_nyata=True` / aset 1:1), semua prop menapak presisi (`duduk_di()`), tidak ada objek sendirian di papan kosong, dan tidak ada prop menembus bangunan/maskot.
 - [ ] **Soft-Anime & Line Shading Bersih:** `"lookdev": "anime"` aktif, bayangan berwarna terbaca tanpa *overexposure*, dan garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
-- [ ] **Anti-Monoton & Peta 6 Kuadran (`K1–K3`):** shot memadukan kuadran depan-kiri/kanan, samping, *bird's-eye* (`≥35°`), *low-angle* (`≤0°`), dan/atau OTS (`±135°`), dengan latar 360° aman (`keliling=True` / `dinding=3`).
+- [ ] **Anti-Monoton Sudut & Gaya Gerak (`K1-K4`):** shot memadukan kuadran depan-kiri/kanan, samping, *bird's-eye* (`≥35°`), *low-angle* (`≤0°`), dan/atau OTS (`±135°`) dengan latar 360° aman (`keliling=True` / `dinding=3`), serta memvariasikan gaya gerak nyata (`diam`, `zoom-in`/`punch-in`, `zoom-out`, `geser`, `whip`, dan `orbit` selektif `<= 40%`, tanpa `>= 3` `orbit` berturut-turut).
 - [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
 - [ ] **Mood Cahaya:** pergeseran `suasana` (`siang`/`tegang`/`mendung`/`studio`/`emas`) terbaca jelas tanpa membuat adegan gelap kusam.
 - [ ] **Aset & Margin:** seluruh `.glb` dan maskot utuh dengan margin aman 10–12%, tidak terpotong tepi 9:16.

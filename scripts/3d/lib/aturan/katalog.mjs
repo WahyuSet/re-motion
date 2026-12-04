@@ -3,7 +3,7 @@ import {isiLengkap} from '../katalog.mjs';
 
 const pilihan = (obj) => Object.keys(obj).join(', ') || '(tidak ada)';
 const SUASANA_SAH = ['siang', 'sore', 'malam', 'tegang', 'mendung', 'studio', 'emas'];
-const GAYA_KAMERA_SAH = ['halus', 'linear', 'snappy', 'berat'];
+const GAYA_KAMERA_SAH = ['halus', 'linear', 'snappy', 'berat', 'whip'];
 const adalahVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 const adalahAngkaAtauPasang = (v) =>
   Number.isFinite(v) || (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite));
@@ -42,13 +42,78 @@ const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
     if (o?.elevasi !== undefined && !adalahAngkaAtauPasang(o.elevasi)) {
       err(`C8 elevasi orbit kamera "${namaKamera}" harus angka atau [awal, akhir].`, 'Contoh: "elevasi": [12, 40].');
     }
-  } else if (kamera.jalur === undefined) {
+  }
+  if (kamera.orbit !== undefined && kamera.jalur !== undefined) {
+    err(`C8 kamera "${namaKamera}" tidak boleh menggabungkan orbit dan jalur sekaligus.`, 'Pilih salah satu: orbit atau jalur.');
+  }
+  if (kamera.jalur !== undefined && kamera.rentang !== undefined) {
+    err(
+      `C8 kamera "${namaKamera}" tidak boleh menggabungkan jalur dan rentang sekaligus.`,
+      'Atur fase diam dan gerak langsung lewat fraksi tiap titik di jalur.',
+    );
+  }
+  if (kamera.jalur !== undefined) {
+    if (!Array.isArray(kamera.jalur) || kamera.jalur.length === 0) {
+      err(`C8 jalur kamera "${namaKamera}" harus berupa daftar titik non-kosong.`, 'Contoh: "jalur": [{"fraksi": 0, "posisi": [0, -8, 2]}, ...].');
+    } else {
+      kamera.jalur.forEach((pt, idx) => {
+        if (!pt || typeof pt !== 'object' || !Number.isFinite(pt.fraksi) || pt.fraksi < 0 || pt.fraksi > 1 || !adalahVec3(pt.posisi)) {
+          err(
+            `C8 titik jalur[${idx}] kamera "${namaKamera}" wajib punya fraksi [0..1] dan posisi [x, y, z].`,
+            'Contoh: {"fraksi": 0.5, "posisi": [0, -6, 2]}.',
+          );
+        }
+        if (idx > 0 && Number.isFinite(pt?.fraksi) && Number.isFinite(kamera.jalur[idx - 1]?.fraksi) && pt.fraksi < kamera.jalur[idx - 1].fraksi) {
+          err(
+            `C8 fraksi jalur[${idx}] kamera "${namaKamera}" (${pt.fraksi}) lebih kecil dari titik sebelumnya (${kamera.jalur[idx - 1].fraksi}).`,
+            'Urutkan fraksi titik jalur secara menaik dari 0 ke 1.',
+          );
+        }
+        if (pt?.lihat !== undefined && !adalahVec3(pt.lihat)) {
+          err(`C8 lihat pada jalur[${idx}] kamera "${namaKamera}" harus vektor [x, y, z].`, 'Contoh: "lihat": [0, 0, 1].');
+        }
+        if (pt?.lensa !== undefined && (!Number.isFinite(pt.lensa) || pt.lensa <= 0)) {
+          err(`C8 lensa pada jalur[${idx}] kamera "${namaKamera}" harus angka > 0.`, 'Contoh: "lensa": 32.');
+        }
+        if (pt?.roll !== undefined && !Number.isFinite(pt.roll)) {
+          err(`C8 roll pada jalur[${idx}] kamera "${namaKamera}" harus angka derajat.`, 'Contoh: "roll": 5.');
+        }
+        if (pt?.gaya !== undefined && !GAYA_KAMERA_SAH.includes(pt.gaya)) {
+          err(`C8 gaya pada jalur[${idx}] kamera "${namaKamera}" tidak valid.`, `Pilih: ${GAYA_KAMERA_SAH.join(', ')}.`);
+        }
+      });
+    }
+  }
+  if (kamera.orbit === undefined && kamera.jalur === undefined) {
     if (!adalahVec3(kamera.dari) || !adalahVec3(kamera.ke) || !adalahVec3(kamera.lihat)) {
       err(
         `C8 kamera "${namaKamera}" wajib punya dari, ke, dan lihat berupa [x, y, z].`,
         'Tambahkan dari, ke, dan lihat, atau gunakan mode orbit/jalur.',
       );
     }
+  }
+  if (kamera.lihat_ke !== undefined && !adalahVec3(kamera.lihat_ke)) {
+    err(`C8 lihat_ke kamera "${namaKamera}" harus vektor [x, y, z].`, 'Contoh: "lihat_ke": [2, 0, 1].');
+  }
+  if (
+    kamera.rentang !== undefined &&
+    (!Array.isArray(kamera.rentang) ||
+      kamera.rentang.length !== 2 ||
+      !kamera.rentang.every(Number.isFinite) ||
+      kamera.rentang[0] < 0 ||
+      kamera.rentang[1] > 1 ||
+      kamera.rentang[0] >= kamera.rentang[1])
+  ) {
+    err(
+      `C8 rentang kamera "${namaKamera}" harus [t0, t1] dengan 0 <= t0 < t1 <= 1.`,
+      'Contoh: "rentang": [0.25, 0.75].',
+    );
+  }
+  if (kamera.napas !== undefined && typeof kamera.napas !== 'boolean') {
+    err(`C8 napas kamera "${namaKamera}" harus boolean (true/false).`, 'Contoh: "napas": false.');
+  }
+  if (kamera.motion_blur !== undefined && typeof kamera.motion_blur !== 'boolean') {
+    err(`C8 motion_blur kamera "${namaKamera}" harus boolean (true/false).`, 'Contoh: "motion_blur": true.');
   }
   if (kamera.roll !== undefined && !adalahAngkaAtauPasang(kamera.roll)) {
     err(`C8 roll kamera "${namaKamera}" harus angka derajat atau [awal, akhir].`, 'Contoh: "roll": 5 atau "roll": [0, 6].');

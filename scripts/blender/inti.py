@@ -347,6 +347,7 @@ _GAYA_KEYFRAME = {
     "berat": ("QUAD", "EASE_IN_OUT", None),
     "linear": ("LINEAR", "AUTO", None),
     "halus": ("BEZIER", "AUTO", None),
+    "whip": ("QUINT", "EASE_IN_OUT", None),
 }
 
 
@@ -630,6 +631,8 @@ def _ease_fraksi(t, gaya):
         return 1.0 - (1.0 - t) ** 4
     if gaya == "berat":
         return 2.0 * t * t if t < 0.5 else 1.0 - ((-2.0 * t + 2.0) ** 2) * 0.5
+    if gaya == "whip":
+        return 16.0 * (t**5) if t < 0.5 else 1.0 - ((-2.0 * t + 2.0) ** 5) * 0.5
     return t
 
 
@@ -644,35 +647,66 @@ def _terapkan_gaya_kamera(obj, gaya, jalur=None):
             _setel_kp_gaya(kp, interp, easing, back)
 
 
+def _key_rentang(obj, jalur, v0, v1, f_mulai, f_selesai, akhir, gaya):
+    if f_mulai > 0:
+        setattr(obj, jalur, v0)
+        obj.keyframe_insert(jalur, frame=0)
+        _atur_gaya_keyframe(obj, jalur, 0, "linear")
+    setattr(obj, jalur, v0)
+    obj.keyframe_insert(jalur, frame=f_mulai)
+    setattr(obj, jalur, v1)
+    obj.keyframe_insert(jalur, frame=f_selesai)
+    if gaya:
+        _atur_gaya_keyframe(obj, jalur, f_mulai, gaya)
+    if f_selesai < akhir:
+        setattr(obj, jalur, v1)
+        obj.keyframe_insert(jalur, frame=akhir)
+        _atur_gaya_keyframe(obj, jalur, f_selesai, "linear")
+
+
 def kamera(spec, frame_akhir):
     orbit = spec.get("orbit")
     jalur = spec.get("jalur")
     gaya_cam = spec.get("gaya_kamera")
+    rentang = spec.get("rentang")
     akhir = max(1, frame_akhir - 1)
     l0, l1 = _rentang_cam(spec.get("lensa"), 30.0)
-    orbit_eased = bool(orbit and not jalur and gaya_cam in ("snappy", "berat"))
+    t0, t1 = (float(rentang[0]), float(rentang[1])) if rentang else (0.0, 1.0)
+    f_mulai = max(0, min(akhir - 1, round(t0 * akhir))) if frame_akhir > 1 else 0
+    f_selesai = max(f_mulai + 1, min(akhir, round(t1 * akhir))) if frame_akhir > 1 else 0
+    orbit_eased = bool(orbit and not jalur and gaya_cam in ("snappy", "berat", "whip"))
 
     if orbit and not jalur:
         min_langkah = 21 if orbit_eased else 2
         langkah = max(min_langkah, int(orbit.get("langkah", 9)))
         if frame_akhir > 1:
-            langkah = max(2, min(langkah, frame_akhir))
+            langkah = max(2, min(langkah, f_selesai - f_mulai + 1))
         jalur = []
         for i in range(langkah):
-            t = i / (langkah - 1)
-            t_samp = _ease_fraksi(t, gaya_cam) if orbit_eased else t
-            pos, pusat = _titik_orbit(orbit, t_samp)
-            titik = {"fraksi": t, "posisi": pos, "lihat": pusat}
+            u = i / (langkah - 1)
+            u_samp = _ease_fraksi(u, gaya_cam) if orbit_eased else u
+            fraksi = (f_mulai + (f_selesai - f_mulai) * u) / akhir if frame_akhir > 1 else 0.0
+            pos, pusat = _titik_orbit(orbit, u_samp)
+            titik = {"fraksi": fraksi, "posisi": pos, "lihat": pusat}
             if abs(l1 - l0) > 1e-4:
-                titik["lensa"] = l0 + (l1 - l0) * t_samp
+                titik["lensa"] = l0 + (l1 - l0) * u_samp
             jalur.append(titik)
+        if frame_akhir > 1 and f_mulai > 0:
+            jalur.insert(0, {**jalur[0], "fraksi": 0.0, "gaya": "linear"})
+        if frame_akhir > 1 and f_selesai < akhir:
+            akhir_pt = {**jalur[-1], "fraksi": 1.0}
+            jalur[-1]["gaya"] = "linear"
+            jalur.append(akhir_pt)
 
+    ada_lihat_jalur = bool(jalur and any("lihat" in pt for pt in jalur))
+    ada_lensa_jalur = bool(jalur and any("lensa" in pt for pt in jalur))
+    ada_roll_jalur = bool(jalur and any("roll" in pt for pt in jalur))
     lihat_awal = jalur[0].get("lihat", spec.get("lihat", (0, 0, 0))) if jalur else spec["lihat"]
     dari_awal = jalur[0]["posisi"] if jalur else spec["dari"]
     target = kosong(lihat_awal)
 
     roll_spec = spec.get("roll")
-    if roll_spec is not None:
+    if roll_spec is not None or ada_roll_jalur:
         rig = kosong(dari_awal)
         rig.name = "kamera-rig"
         bpy.ops.object.camera_add(location=(0, 0, 0))
@@ -691,58 +725,100 @@ def kamera(spec, frame_akhir):
     c.track_axis = "TRACK_NEGATIVE_Z"
     c.up_axis = "UP_Y"
 
+    r_awal = (
+        float(jalur[0]["roll"])
+        if (jalur and "roll" in jalur[0])
+        else (_rentang_cam(roll_spec)[0] if roll_spec is not None else 0.0)
+    )
+    if roll_spec is not None or ada_roll_jalur:
+        cam.rotation_euler = (0.0, 0.0, math.radians(r_awal))
+
     if frame_akhir <= 1:
         gerak_obj.location = dari_awal
         target.location = lihat_awal
         cam.data.lens = float(jalur[0].get("lensa", l0)) if jalur else l0
     elif jalur:
+        lihat_kini = tuple(lihat_awal)
+        lensa_kini = float(jalur[0].get("lensa", l0))
+        roll_kini = r_awal
         for pt in jalur:
             f = round(pt["fraksi"] * akhir)
             gerak_obj.location = pt["posisi"]
             gerak_obj.keyframe_insert("location", frame=f)
             if "lihat" in pt:
-                target.location = pt["lihat"]
+                lihat_kini = tuple(pt["lihat"])
+            if ada_lihat_jalur:
+                target.location = lihat_kini
                 target.keyframe_insert("location", frame=f)
             if "lensa" in pt:
-                cam.data.lens = float(pt["lensa"])
+                lensa_kini = float(pt["lensa"])
+            if ada_lensa_jalur:
+                cam.data.lens = lensa_kini
                 cam.data.keyframe_insert("lens", frame=f)
-    else:
-        gerak_obj.keyframe_insert("location", frame=0)
-        gerak_obj.location = spec["ke"]
-        gerak_obj.keyframe_insert("location", frame=akhir)
-        if "lihat_ke" in spec:
-            target.keyframe_insert("location", frame=0)
-            target.location = spec["lihat_ke"]
-            target.keyframe_insert("location", frame=akhir)
-        if abs(l1 - l0) > 1e-4:
-            cam.data.keyframe_insert("lens", frame=0)
-            cam.data.lens = l1
-            cam.data.keyframe_insert("lens", frame=akhir)
-
-    if roll_spec is not None:
-        r0, r1 = _rentang_cam(roll_spec)
-        cam.rotation_euler = (0.0, 0.0, math.radians(r0))
-        if abs(r1 - r0) > 1e-4 and frame_akhir > 1:
-            cam.keyframe_insert("rotation_euler", frame=0)
-            cam.rotation_euler = (0.0, 0.0, math.radians(r1))
-            cam.keyframe_insert("rotation_euler", frame=akhir)
-
-    if gaya_cam and frame_akhir > 1:
+            if "roll" in pt:
+                roll_kini = float(pt["roll"])
+            if ada_roll_jalur:
+                cam.rotation_euler = (0.0, 0.0, math.radians(roll_kini))
+                cam.keyframe_insert("rotation_euler", frame=f)
+        if not ada_lensa_jalur and abs(l1 - l0) > 1e-4:
+            _key_rentang(cam.data, "lens", l0, l1, f_mulai, f_selesai, akhir, gaya_cam)
+        if roll_spec is not None and not ada_roll_jalur:
+            r0, r1 = _rentang_cam(roll_spec)
+            if abs(r1 - r0) > 1e-4:
+                _key_rentang(
+                    cam,
+                    "rotation_euler",
+                    (0.0, 0.0, math.radians(r0)),
+                    (0.0, 0.0, math.radians(r1)),
+                    f_mulai,
+                    f_selesai,
+                    akhir,
+                    gaya_cam,
+                )
         gaya_jalur = "linear" if orbit_eased else gaya_cam
-        for obj_k, jalur_k, g_k in (
-            (gerak_obj, "location", gaya_jalur),
-            (target, "location", gaya_jalur),
-            (cam.data, "lens", gaya_jalur),
-            (cam, "rotation_euler", gaya_cam),
-        ):
-            _terapkan_gaya_kamera(obj_k, g_k, jalur_k)
+        objek_jalur = [(gerak_obj, "location")]
+        if ada_lihat_jalur:
+            objek_jalur.append((target, "location"))
+        if ada_lensa_jalur:
+            objek_jalur.append((cam.data, "lens"))
+        if ada_roll_jalur:
+            objek_jalur.append((cam, "rotation_euler"))
+        if gaya_jalur:
+            for obj_k, jalur_k in objek_jalur:
+                _terapkan_gaya_kamera(obj_k, gaya_jalur, jalur_k)
+        for pt in jalur:
+            g_pt = pt.get("gaya")
+            if not g_pt:
+                continue
+            f = round(pt["fraksi"] * akhir)
+            for obj_k, jalur_k in objek_jalur:
+                _atur_gaya_keyframe(obj_k, jalur_k, f, g_pt)
+    else:
+        _key_rentang(gerak_obj, "location", tuple(spec["dari"]), tuple(spec["ke"]), f_mulai, f_selesai, akhir, gaya_cam)
+        if "lihat_ke" in spec:
+            _key_rentang(target, "location", tuple(spec["lihat"]), tuple(spec["lihat_ke"]), f_mulai, f_selesai, akhir, gaya_cam)
+        if abs(l1 - l0) > 1e-4:
+            _key_rentang(cam.data, "lens", l0, l1, f_mulai, f_selesai, akhir, gaya_cam)
+        if roll_spec is not None:
+            r0, r1 = _rentang_cam(roll_spec)
+            if abs(r1 - r0) > 1e-4:
+                _key_rentang(
+                    cam,
+                    "rotation_euler",
+                    (0.0, 0.0, math.radians(r0)),
+                    (0.0, 0.0, math.radians(r1)),
+                    f_mulai,
+                    f_selesai,
+                    akhir,
+                    gaya_cam,
+                )
 
     dof = spec.get("dof")
     if dof:
         cam.data.dof.use_dof = True
         cam.data.dof.focus_object = target
         cam.data.dof.aperture_fstop = float(dof)
-    if pakai_anime() and frame_akhir > 1 and pakai_lingkungan():
+    if pakai_anime() and frame_akhir > 1 and pakai_lingkungan() and spec.get("napas", True):
         if not fcurves_objek(target):
             target.keyframe_insert("location", frame=0)
         for fc in fcurves_objek(target):
@@ -808,6 +884,7 @@ def atur_render(folder, uji):
             interior=bool(_panggung.get("interior", False)),
             uji=uji,
         )
-        if not uji and r["frame_akhir"] > 1 and os.environ.get("MOTION_BLUR_3D", "0") == "1":
-            s.render.use_motion_blur = True
-            s.render.motion_blur_shutter = 0.35
+    pakai_mb = bool(r.get("kamera", {}).get("motion_blur")) or (anime and os.environ.get("MOTION_BLUR_3D", "0") == "1")
+    if not uji and r["frame_akhir"] > 1 and pakai_mb:
+        s.render.use_motion_blur = True
+        s.render.motion_blur_shutter = 0.35
