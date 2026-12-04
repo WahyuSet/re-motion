@@ -341,25 +341,31 @@ def atur_interpolasi(o, gaya="BEZIER"):
             kp.interpolation = gaya
 
 
+_GAYA_KEYFRAME = {
+    "snappy": ("QUART", "EASE_OUT", None),
+    "membal": ("BACK", "EASE_OUT", 1.15),
+    "berat": ("QUAD", "EASE_IN_OUT", None),
+    "linear": ("LINEAR", "AUTO", None),
+    "halus": ("BEZIER", "AUTO", None),
+}
+
+
+def _setel_kp_gaya(kp, interp, easing, back):
+    kp.interpolation = interp
+    if interp not in ("BEZIER", "LINEAR", "CONSTANT"):
+        kp.easing = easing
+    if back is not None and hasattr(kp, "back"):
+        kp.back = back
+
+
 def _atur_gaya_keyframe(o, jalur, frame_target, gaya):
-    peta = {
-        "snappy": ("QUART", "EASE_OUT", None),
-        "membal": ("BACK", "EASE_OUT", 1.15),
-        "berat": ("QUAD", "EASE_IN_OUT", None),
-        "linear": ("LINEAR", "AUTO", None),
-        "halus": ("BEZIER", "AUTO", None),
-    }
-    interp, easing, back = peta.get(gaya, ("BEZIER", "AUTO", None))
+    interp, easing, back = _GAYA_KEYFRAME.get(gaya, ("BEZIER", "AUTO", None))
     for fc in fcurves_objek(o):
         if fc.data_path != jalur:
             continue
         for kp in fc.keyframe_points:
             if abs(kp.co.x - frame_target) < 0.5:
-                kp.interpolation = interp
-                if interp not in ("BEZIER", "LINEAR", "CONSTANT"):
-                    kp.easing = easing
-                if back is not None and hasattr(kp, "back"):
-                    kp.back = back
+                _setel_kp_gaya(kp, interp, easing, back)
 
 
 def ubah(o, jalur, nilai, mulai_f, selesai_f, gaya=None):
@@ -619,31 +625,46 @@ def _titik_orbit(orbit, t):
     return pos, (cx, cy, cz)
 
 
+def _ease_fraksi(t, gaya):
+    if gaya == "snappy":
+        return 1.0 - (1.0 - t) ** 4
+    if gaya == "berat":
+        return 2.0 * t * t if t < 0.5 else 1.0 - ((-2.0 * t + 2.0) ** 2) * 0.5
+    return t
+
+
 def _terapkan_gaya_kamera(obj, gaya, jalur=None):
     if not gaya:
         return
+    interp, easing, back = _GAYA_KEYFRAME.get(gaya, ("BEZIER", "AUTO", None))
     for fc in fcurves_objek(obj):
         if jalur is not None and fc.data_path != jalur:
             continue
         for kp in fc.keyframe_points:
-            _atur_gaya_keyframe(obj, fc.data_path, kp.co.x, gaya)
+            _setel_kp_gaya(kp, interp, easing, back)
 
 
 def kamera(spec, frame_akhir):
     orbit = spec.get("orbit")
     jalur = spec.get("jalur")
+    gaya_cam = spec.get("gaya_kamera")
     akhir = max(1, frame_akhir - 1)
     l0, l1 = _rentang_cam(spec.get("lensa"), 30.0)
+    orbit_eased = bool(orbit and not jalur and gaya_cam in ("snappy", "berat"))
 
     if orbit and not jalur:
-        langkah = max(2, int(orbit.get("langkah", 9)))
+        min_langkah = 21 if orbit_eased else 2
+        langkah = max(min_langkah, int(orbit.get("langkah", 9)))
+        if frame_akhir > 1:
+            langkah = max(2, min(langkah, frame_akhir))
         jalur = []
         for i in range(langkah):
             t = i / (langkah - 1)
-            pos, pusat = _titik_orbit(orbit, t)
+            t_samp = _ease_fraksi(t, gaya_cam) if orbit_eased else t
+            pos, pusat = _titik_orbit(orbit, t_samp)
             titik = {"fraksi": t, "posisi": pos, "lihat": pusat}
             if abs(l1 - l0) > 1e-4:
-                titik["lensa"] = l0 + (l1 - l0) * t
+                titik["lensa"] = l0 + (l1 - l0) * t_samp
             jalur.append(titik)
 
     lihat_awal = jalur[0].get("lihat", spec.get("lihat", (0, 0, 0))) if jalur else spec["lihat"]
@@ -670,7 +691,11 @@ def kamera(spec, frame_akhir):
     c.track_axis = "TRACK_NEGATIVE_Z"
     c.up_axis = "UP_Y"
 
-    if jalur:
+    if frame_akhir <= 1:
+        gerak_obj.location = dari_awal
+        target.location = lihat_awal
+        cam.data.lens = float(jalur[0].get("lensa", l0)) if jalur else l0
+    elif jalur:
         for pt in jalur:
             f = round(pt["fraksi"] * akhir)
             gerak_obj.location = pt["posisi"]
@@ -702,15 +727,15 @@ def kamera(spec, frame_akhir):
             cam.rotation_euler = (0.0, 0.0, math.radians(r1))
             cam.keyframe_insert("rotation_euler", frame=akhir)
 
-    gaya_cam = spec.get("gaya_kamera")
-    if gaya_cam:
-        for obj_k, jalur_k in (
-            (gerak_obj, "location"),
-            (target, "location"),
-            (cam.data, "lens"),
-            (cam, "rotation_euler"),
+    if gaya_cam and frame_akhir > 1:
+        gaya_jalur = "linear" if orbit_eased else gaya_cam
+        for obj_k, jalur_k, g_k in (
+            (gerak_obj, "location", gaya_jalur),
+            (target, "location", gaya_jalur),
+            (cam.data, "lens", gaya_jalur),
+            (cam, "rotation_euler", gaya_cam),
         ):
-            _terapkan_gaya_kamera(obj_k, gaya_cam, jalur_k)
+            _terapkan_gaya_kamera(obj_k, g_k, jalur_k)
 
     dof = spec.get("dof")
     if dof:

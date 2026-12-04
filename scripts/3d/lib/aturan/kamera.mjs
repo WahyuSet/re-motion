@@ -23,7 +23,7 @@ export const metrikKamera = (cam) => {
     const [r0, r1] = rentangAngka(cam.orbit.radius, 8);
     const [az0, az1] = rentangAngka(cam.orbit.sudut, 0);
     const [el0, el1] = rentangAngka(cam.orbit.elevasi, 12).map((e) => Math.max(-82, Math.min(82, e)));
-    return {az0, az1, el0, el1, dist0: r0, dist1: r1};
+    return {az0, az1, el0, el1, dist0: r0, dist1: r1, sapuan: Math.abs(az1 - az0)};
   }
   if (Array.isArray(cam.jalur) && cam.jalur.length > 0) {
     const p0 = cam.jalur[0].posisi;
@@ -32,7 +32,7 @@ export const metrikKamera = (cam) => {
     const l1 = cam.jalur[cam.jalur.length - 1].lihat ?? l0;
     const s0 = sudutDariVektor(p0, l0);
     const s1 = sudutDariVektor(p1, l1);
-    return {az0: s0.az, az1: s1.az, el0: s0.el, el1: s1.el, dist0: s0.dist, dist1: s1.dist};
+    return {az0: s0.az, az1: s1.az, el0: s0.el, el1: s1.el, dist0: s0.dist, dist1: s1.dist, sapuan: Math.abs(deltaSudut(s0.az, s1.az))};
   }
   const p0 = cam.dari ?? [0, -8, 2];
   const p1 = cam.ke ?? p0;
@@ -40,7 +40,7 @@ export const metrikKamera = (cam) => {
   const l1 = cam.lihat_ke ?? l0;
   const s0 = sudutDariVektor(p0, l0);
   const s1 = sudutDariVektor(p1, l1);
-  return {az0: s0.az, az1: s1.az, el0: s0.el, el1: s1.el, dist0: s0.dist, dist1: s1.dist};
+  return {az0: s0.az, az1: s1.az, el0: s0.el, el1: s1.el, dist0: s0.dist, dist1: s1.dist, sapuan: Math.abs(deltaSudut(s0.az, s1.az))};
 };
 
 export const cekKamera = (ktx, klip, lapor) => {
@@ -52,7 +52,9 @@ export const cekKamera = (ktx, klip, lapor) => {
   });
 
   // K1: >= 75% shot terkumpul di koridor depan sempit (-25°..+25°).
-  const depan = info.filter(({m}) => Math.abs(deltaSudut(0, m.az0)) <= 25 && Math.abs(deltaSudut(0, m.az1)) <= 25).length;
+  const depan = info.filter(
+    ({m}) => Math.abs(deltaSudut(0, m.az0)) <= 25 && Math.abs(deltaSudut(0, m.az1)) <= 25 && m.sapuan <= 50,
+  ).length;
   if (depan / info.length >= 0.75) {
     lapor.warn(
       'kamera',
@@ -82,7 +84,7 @@ export const cekKamera = (ktx, klip, lapor) => {
     const dAz = Math.abs(deltaSudut(a.m.az0, b.m.az0));
     const dEl = Math.abs(b.m.el0 - a.m.el0);
     const dDist = Math.abs(b.m.dist0 - a.m.dist0) / Math.max(0.5, a.m.dist0, b.m.dist0);
-    const sapuan = Math.max(Math.abs(deltaSudut(a.m.az0, a.m.az1)), Math.abs(deltaSudut(b.m.az0, b.m.az1)));
+    const sapuan = Math.max(a.m.sapuan, b.m.sapuan);
     if (dAz < 15 && dEl < 10 && dDist < 0.25 && sapuan < 20) {
       lapor.warn(
         `klip scene ${b.entri.scene}`,

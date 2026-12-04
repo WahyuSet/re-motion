@@ -366,7 +366,8 @@ def panggung_alam(
         titik_klaster.extend([
             (-11.0, -9.2, ("pohon-pinus.glb", "semak-besar.glb", "batu-kecil.glb"), True),
             (10.8, -8.8, ("pohon-rindang.glb", "semak.glb", "batu-besar.glb"), True),
-            (-1.5, -14.2, ("pohon-rindang.glb", "semak.glb", "rumput.glb"), True),
+            (-9.8, -18.5, ("pohon-rindang.glb", "semak.glb", "rumput.glb"), True),
+            (9.6, -18.2, ("pohon-pinus.glb", "semak.glb", "batu-kecil.glb"), True),
         ])
     klaster = []
     zona_props = list(zona)
@@ -456,8 +457,10 @@ def panggung_laut(
 
     if cutaway:
         zona_dasar = ((0.0, 0.0, 4.0),)
+        dasar_x = span_x if keliling else lebar * 0.7
+        dasar_y = span_y if keliling else dalam * 0.7
         dasar = _tanah_berkontur(
-            f"{nama}-dasar", lebar * 0.7, dalam * 0.7, z_dasar, zona_dasar, "#C7A774", amplitudo=0.45, seed=seed, sub=20
+            f"{nama}-dasar", dasar_x, dasar_y, z_dasar, zona_dasar, "#C7A774", amplitudo=0.45, seed=seed, sub=24 if keliling else 20
         )
 
         def elevasi_dasar(x, y):

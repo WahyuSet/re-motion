@@ -129,6 +129,50 @@ test('episode seri dengan Peta 6 Kuadran lolos 0 peringatan K1-K3; C8 menolak sk
   assert.ok(resRusak.errors.some((e) => e.includes('C8') && e.includes('gaya_kamera')), resRusak.errors.join('\n'));
 });
 
+test('C8 memeriksa gambar, pusat_ke, langkah, lensa, dan wajib dari/ke/lihat non-orbit; K1/K3 mengenali orbit >180°', async () => {
+  const ktxC8 = await ktxUji((k) => {
+    k.katalog.set.uji.kamera.badOrb = {
+      lensa: [24, 0],
+      orbit: {pusat: [0, 0, 1], pusat_ke: [1, 2], radius: 6, langkah: 1},
+      zona_subjek: [15, 25, 85, 65],
+    };
+    k.katalog.set.uji.kamera.kosong = {
+      lensa: 30,
+      zona_subjek: [15, 25, 85, 65],
+    };
+    k.katalog.set.uji.kamera.badProp = {
+      prop: true,
+      lensa: -10,
+      roll: 'salah',
+    };
+    k.data.klip[0].kamera = 'badOrb';
+    k.data.gambar = [
+      {nama: 'thumb-penuh', set: 'uji', kamera: 'kosong', penuh: true, isi: {}},
+      {nama: 'prop-rusak', set: 'uji', kamera: 'badProp', isi: {}},
+    ];
+    return k;
+  });
+  const resC8 = await cek3dKonteks(ktxC8);
+  assert.ok(resC8.errors.some((e) => e.includes('C8') && e.includes('lensa') && e.includes('badOrb')), resC8.errors.join('\n'));
+  assert.ok(resC8.errors.some((e) => e.includes('C8') && e.includes('pusat_ke')), resC8.errors.join('\n'));
+  assert.ok(resC8.errors.some((e) => e.includes('C8') && e.includes('langkah')), resC8.errors.join('\n'));
+  assert.ok(resC8.errors.some((e) => e.includes('thumb-penuh') && e.includes('C8') && e.includes('dari, ke, dan lihat')), resC8.errors.join('\n'));
+  assert.ok(resC8.errors.some((e) => e.includes('prop-rusak') && e.includes('C8') && e.includes('roll')), resC8.errors.join('\n'));
+
+  // Orbit 360° ([0, 360] dan [-180, 180]) tidak boleh dianggap koridor depan sempit (K1) atau sapuan 0 (K3).
+  const orb360 = {
+    s1: {lensa: 28, orbit: {pusat: [0, 0, 1], radius: 8, sudut: [0, 360], elevasi: [12, 48]}, zona_subjek: [15, 25, 85, 65], hook: true},
+    s2: {lensa: 28, orbit: {pusat: [0, 0, 1], radius: 8, sudut: [-180, 180], elevasi: [0, 40]}, zona_subjek: [15, 25, 85, 65]},
+    s3: {lensa: 28, orbit: {pusat: [0, 0, 1], radius: 8, sudut: [0, 360], elevasi: [10, 45]}, zona_subjek: [15, 25, 85, 65]},
+    s4: {lensa: 28, orbit: {pusat: [0, 0, 1], radius: 8, sudut: [-180, 180], elevasi: [15, 50]}, zona_subjek: [15, 25, 85, 65]},
+  };
+  assert.equal(metrikKamera(orb360.s1).sapuan, 360);
+  assert.equal(metrikKamera(orb360.s2).sapuan, 360);
+  const ktx360 = await buatMultiSceneKtx(['s1', 's2', 's3', 's4'], {mode: 'seri', kameraExtra: orb360});
+  const res360 = await cek3dKonteks(ktx360);
+  assert.ok(!res360.warnings.some((w) => /\bK[13]\b/.test(w)), res360.warnings.join('\n'));
+});
+
 const PYTHON_UJI_KAMERA_360 = `
 import json, math, os, sys
 import bpy
@@ -172,6 +216,54 @@ assert abs(el1 - 82.0) < 0.5, f"Clamp elevasi 90->82 gagal: {el1}"
 assert abs(cam.rotation_euler.z - math.radians(6.0)) < 0.01, f"Roll akhir bukan 6°: {math.degrees(cam.rotation_euler.z)}"
 assert abs(cam.data.lens - 36.0) < 0.1, f"Lensa akhir bukan 36: {cam.data.lens}"
 
+# 1b. Uji orbit + gaya_kamera ("snappy" & "berat") mulus tanpa tersendat per-segmen.
+for mode_gaya in ("snappy", "berat"):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    inti.mulai({**renc, "frame_akhir": 65})
+    inti.kamera(
+        {
+            "lensa": [24, 34],
+            "orbit": {"pusat": (0.0, 0.0, 1.5), "radius": 8.0, "sudut": [-60, 60], "elevasi": [12, 24], "langkah": 9},
+            "gaya_kamera": mode_gaya,
+        },
+        65,
+    )
+    cam_g = inti.kamera_aktif()
+    posisi_f = []
+    for f in range(65):
+        bpy.context.scene.frame_set(f)
+        posisi_f.append(cam_g.matrix_world.translation.copy())
+    kecepatan = [(posisi_f[i] - posisi_f[i - 1]).length for i in range(1, 65)]
+    if mode_gaya == "snappy":
+        # Harus melambat mulus tanpa melonjak lagi di tengah jalan (bug lama: lonjakan >100x antar segmen).
+        assert kecepatan[0] > kecepatan[30] > kecepatan[60], f"snappy tidak melambat mulus: {kecepatan[:5]} .. {kecepatan[28:33]} .. {kecepatan[-4:]}"
+        for i in range(1, 55):
+            assert kecepatan[i] <= kecepatan[i - 1] * 1.15 + 1e-4, f"snappy tersendat di frame {i}: {kecepatan[i-1]:.5f} -> {kecepatan[i]:.5f}"
+    else:
+        # berat (ease-in-out): puncak kecepatan di sekitar tengah, tanpa drop ke ~0 di kuarter 1/4 atau 3/4.
+        assert kecepatan[31] > kecepatan[0] and kecepatan[31] > kecepatan[63], f"berat bukan ease-in-out: {kecepatan[0]}, {kecepatan[31]}, {kecepatan[63]}"
+        assert min(kecepatan[12:52]) > kecepatan[31] * 0.35, f"berat tersendat di tengah shot: min={min(kecepatan[12:52]):.5f}, peak={kecepatan[31]:.5f}"
+
+# 1c. Uji still 1 frame (frame_akhir=1) dengan orbit tetap di t=0.0 (tidak tertimpa t=0.5).
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 1})
+inti.kamera(
+    {
+        "lensa": [24, 36],
+        "orbit": {"pusat": (0.0, 0.0, 1.0), "radius": 8.0, "sudut": [-45, 45], "elevasi": [10, 40], "langkah": 9},
+        "roll": [4, 12],
+    },
+    1,
+)
+cam_s = inti.kamera_aktif()
+rig_s = cam_s.parent
+bpy.context.scene.frame_set(0)
+ps = rig_s.matrix_world.translation.copy()
+az_s = math.degrees(math.atan2(ps.x, -ps.y))
+assert abs(az_s - (-45.0)) < 0.5, f"Still frame_akhir=1 tertimpa! az={az_s:.2f}, seharusnya -45.0"
+assert abs(cam_s.data.lens - 24.0) < 0.1, f"Lensa still frame_akhir=1 tertimpa: {cam_s.data.lens}"
+assert abs(cam_s.rotation_euler.z - math.radians(4.0)) < 0.01, f"Roll still frame_akhir=1 salah: {math.degrees(cam_s.rotation_euler.z)}"
+
 # 2. Uji panggung_alam(keliling=True) dan panggung_laut(keliling=True) punya latar di 4 kuadran (tanpa_garis).
 bpy.ops.wm.read_factory_settings(use_empty=True)
 inti.mulai(renc)
@@ -179,12 +271,15 @@ alam = panggung_alam(keliling=True, frame_akhir=31, seed=2)
 assert any(b.location.y < -10.0 for b in alam["bukit"]), "panggung_alam keliling tanpa bukit belakang (-Y)"
 assert any(a.location.y < -10.0 for a in alam["awan"]), "panggung_alam keliling tanpa awan belakang (-Y)"
 assert any(k.location.y < -6.0 for k in alam["klaster"]), "panggung_alam keliling tanpa pohon belakang (-Y)"
+assert not any(abs(k.location.x) < 5.0 and -17.0 <= k.location.y <= -6.0 for k in alam["klaster"]), "Klaster pohon menghalangi koridor kamera depan"
 assert all(b.lineart.usage == "EXCLUDE" for b in alam["bukit"]), "Bukit harus tanpa_garis"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 inti.mulai(renc)
-laut = panggung_laut(keliling=True, frame_akhir=31, seed=3)
+laut = panggung_laut(keliling=True, cutaway=True, frame_akhir=31, seed=3)
 assert abs(laut["air"].location.y) < 0.01, f"Air panggung_laut keliling tidak terpusat di y=0: {laut['air'].location.y}"
+bx_d = batas_dunia(laut["dasar"])
+assert (bx_d[1] - bx_d[0]) >= 90.0 and (bx_d[3] - bx_d[2]) >= 90.0, f"Dasar cutaway keliling terlalu kecil: {bx_d}"
 assert any(p.location.y < -15.0 for p in laut["pulau"]) and any(p.location.x > 15.0 for p in laut["pulau"]), "Pulau 360 tidak lengkap"
 assert all(p.lineart.usage == "EXCLUDE" for p in laut["pulau"]), "Pulau harus tanpa_garis"
 
