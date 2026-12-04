@@ -75,6 +75,9 @@ const dasarRencana = (ktx, entri) => {
     ...(cam.orbit ? {orbit: cam.orbit} : {}),
     ...(cam.roll !== undefined ? {roll: cam.roll} : {}),
     ...(cam.gaya_kamera ? {gaya_kamera: cam.gaya_kamera} : {}),
+    ...(cam.rentang ? {rentang: cam.rentang} : {}),
+    ...(cam.napas !== undefined ? {napas: cam.napas} : {}),
+    ...(cam.motion_blur !== undefined ? {motion_blur: cam.motion_blur} : {}),
     ...(cam.dof !== undefined ? {dof: cam.dof} : {}),
   };
   const suasana = entri.suasana ?? cam.suasana ?? set.suasana;

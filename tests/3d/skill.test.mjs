@@ -57,6 +57,10 @@ test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinema
   }
   const aset = fs.readFileSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md', 'utf8');
   assert.ok(aset.includes('maskot_dorong'), 'maskot_dorong');
+  const sinema = fs.readFileSync('.claude/skills/video-seri-3d/referensi/sinematografi.md', 'utf8');
+  for (const kata of ['K1-K4', 'Gaya Kamera', 'zoom-in', 'zoom-out', 'rentang', 'whip', 'napas', 'motion_blur']) {
+    assert.ok(seri.includes(kata) || sinema.includes(kata), kata);
+  }
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/narasi-seri.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/sinematografi.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md'));
