@@ -654,11 +654,12 @@ def atur_render(folder, uji):
         except TypeError:
             continue
     stylized = pakai_stylized()
+    anime = pakai_anime()
     if stylized:
         if hasattr(s.eevee, "use_raytracing"):
-            s.eevee.use_raytracing = True
+            s.eevee.use_raytracing = not anime
         if hasattr(s.eevee, "use_fast_gi"):
-            s.eevee.use_fast_gi = True
+            s.eevee.use_fast_gi = not anime
     if hasattr(s.eevee, "taa_render_samples"):
         s.eevee.taa_render_samples = 8 if uji else 32
     if hasattr(s.eevee, "use_gtao"):
@@ -687,7 +688,7 @@ def atur_render(folder, uji):
     s.render.image_settings.color_mode = "RGBA" if r["transparan"] else "RGB"
     os.makedirs(folder, exist_ok=True)
     s.render.filepath = os.path.join(folder, "#####")
-    if pakai_anime():
+    if anime:
         from aset.lookdev import terapkan_panggung_anime
 
         terapkan_panggung_anime(
@@ -695,6 +696,6 @@ def atur_render(folder, uji):
             interior=bool(_panggung.get("interior", False)),
             uji=uji,
         )
-        if not uji and r["frame_akhir"] > 1:
+        if not uji and r["frame_akhir"] > 1 and os.environ.get("MOTION_BLUR_3D", "0") == "1":
             s.render.use_motion_blur = True
             s.render.motion_blur_shutter = 0.35
