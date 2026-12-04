@@ -593,38 +593,125 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
         c.keyframe_insert("default_value", frame=selesai_f)
 
 
+def _rentang_cam(nilai, bawaan=0.0):
+    if isinstance(nilai, (list, tuple)) and len(nilai) == 2:
+        return float(nilai[0]), float(nilai[1])
+    v = float(bawaan if nilai is None else nilai)
+    return v, v
+
+
+def _titik_orbit(orbit, t):
+    p0 = orbit["pusat"]
+    p1 = orbit.get("pusat_ke", p0)
+    cx = p0[0] + (p1[0] - p0[0]) * t
+    cy = p0[1] + (p1[1] - p0[1]) * t
+    cz = p0[2] + (p1[2] - p0[2]) * t
+    r0, r1 = _rentang_cam(orbit.get("radius"), 8.0)
+    a0, a1 = _rentang_cam(orbit.get("sudut"), 0.0)
+    e0, e1 = _rentang_cam(orbit.get("elevasi"), 12.0)
+    rad = r0 + (r1 - r0) * t
+    az = math.radians(a0 + (a1 - a0) * t)
+    # Clamp elevasi ke +-82 derajat agar TRACK_TO tetap stabil tanpa gimbal flip di top-down.
+    el_deg = max(-82.0, min(82.0, e0 + (e1 - e0) * t))
+    el = math.radians(el_deg)
+    horiz = rad * math.cos(el)
+    pos = (cx + horiz * math.sin(az), cy - horiz * math.cos(az), cz + rad * math.sin(el))
+    return pos, (cx, cy, cz)
+
+
+def _terapkan_gaya_kamera(obj, gaya, jalur=None):
+    if not gaya:
+        return
+    for fc in fcurves_objek(obj):
+        if jalur is not None and fc.data_path != jalur:
+            continue
+        for kp in fc.keyframe_points:
+            _atur_gaya_keyframe(obj, fc.data_path, kp.co.x, gaya)
+
+
 def kamera(spec, frame_akhir):
+    orbit = spec.get("orbit")
     jalur = spec.get("jalur")
     akhir = max(1, frame_akhir - 1)
-    lihat_awal = jalur[0].get("lihat", spec["lihat"]) if jalur else spec["lihat"]
+    l0, l1 = _rentang_cam(spec.get("lensa"), 30.0)
+
+    if orbit and not jalur:
+        langkah = max(2, int(orbit.get("langkah", 9)))
+        jalur = []
+        for i in range(langkah):
+            t = i / (langkah - 1)
+            pos, pusat = _titik_orbit(orbit, t)
+            titik = {"fraksi": t, "posisi": pos, "lihat": pusat}
+            if abs(l1 - l0) > 1e-4:
+                titik["lensa"] = l0 + (l1 - l0) * t
+            jalur.append(titik)
+
+    lihat_awal = jalur[0].get("lihat", spec.get("lihat", (0, 0, 0))) if jalur else spec["lihat"]
     dari_awal = jalur[0]["posisi"] if jalur else spec["dari"]
     target = kosong(lihat_awal)
-    bpy.ops.object.camera_add(location=dari_awal)
-    cam = bpy.context.active_object
-    cam.data.lens = (jalur[0].get("lensa", spec["lensa"]) if jalur else spec["lensa"])
-    c = cam.constraints.new("TRACK_TO")
+
+    roll_spec = spec.get("roll")
+    if roll_spec is not None:
+        rig = kosong(dari_awal)
+        rig.name = "kamera-rig"
+        bpy.ops.object.camera_add(location=(0, 0, 0))
+        cam = bpy.context.active_object
+        cam.parent = rig
+        cam.matrix_parent_inverse.identity()
+        gerak_obj = rig
+    else:
+        bpy.ops.object.camera_add(location=dari_awal)
+        cam = bpy.context.active_object
+        gerak_obj = cam
+
+    cam.data.lens = float(jalur[0].get("lensa", l0)) if jalur else l0
+    c = gerak_obj.constraints.new("TRACK_TO")
     c.target = target
     c.track_axis = "TRACK_NEGATIVE_Z"
     c.up_axis = "UP_Y"
+
     if jalur:
         for pt in jalur:
             f = round(pt["fraksi"] * akhir)
-            cam.location = pt["posisi"]
-            cam.keyframe_insert("location", frame=f)
+            gerak_obj.location = pt["posisi"]
+            gerak_obj.keyframe_insert("location", frame=f)
             if "lihat" in pt:
                 target.location = pt["lihat"]
                 target.keyframe_insert("location", frame=f)
             if "lensa" in pt:
-                cam.data.lens = pt["lensa"]
+                cam.data.lens = float(pt["lensa"])
                 cam.data.keyframe_insert("lens", frame=f)
     else:
-        cam.keyframe_insert("location", frame=0)
-        cam.location = spec["ke"]
-        cam.keyframe_insert("location", frame=akhir)
+        gerak_obj.keyframe_insert("location", frame=0)
+        gerak_obj.location = spec["ke"]
+        gerak_obj.keyframe_insert("location", frame=akhir)
         if "lihat_ke" in spec:
             target.keyframe_insert("location", frame=0)
             target.location = spec["lihat_ke"]
             target.keyframe_insert("location", frame=akhir)
+        if abs(l1 - l0) > 1e-4:
+            cam.data.keyframe_insert("lens", frame=0)
+            cam.data.lens = l1
+            cam.data.keyframe_insert("lens", frame=akhir)
+
+    if roll_spec is not None:
+        r0, r1 = _rentang_cam(roll_spec)
+        cam.rotation_euler = (0.0, 0.0, math.radians(r0))
+        if abs(r1 - r0) > 1e-4 and frame_akhir > 1:
+            cam.keyframe_insert("rotation_euler", frame=0)
+            cam.rotation_euler = (0.0, 0.0, math.radians(r1))
+            cam.keyframe_insert("rotation_euler", frame=akhir)
+
+    gaya_cam = spec.get("gaya_kamera")
+    if gaya_cam:
+        for obj_k, jalur_k in (
+            (gerak_obj, "location"),
+            (target, "location"),
+            (cam.data, "lens"),
+            (cam, "rotation_euler"),
+        ):
+            _terapkan_gaya_kamera(obj_k, gaya_cam, jalur_k)
+
     dof = spec.get("dof")
     if dof:
         cam.data.dof.use_dof = True
