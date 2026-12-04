@@ -84,8 +84,16 @@ export const metrikKamera = (cam) => {
       if (pt.lihat) lihatKini = pt.lihat;
       return lihatKini;
     });
-    lensa0 = Number(cam.jalur[0].lensa ?? lDef0);
-    lensa1 = Number(cam.jalur[cam.jalur.length - 1].lensa ?? lDef1);
+    const adaLensaJalur = cam.jalur.some((pt) => pt?.lensa !== undefined);
+    if (adaLensaJalur) {
+      let lensaKini = lDef0;
+      const lensaTitik = cam.jalur.map((pt) => {
+        if (pt?.lensa !== undefined) lensaKini = Number(pt.lensa);
+        return lensaKini;
+      });
+      lensa0 = lensaTitik[0];
+      lensa1 = lensaTitik[lensaTitik.length - 1];
+    }
     adaWhip = adaWhipBase || cam.jalur.some((pt) => pt?.gaya === 'whip');
   } else {
     const p0 = cam.dari ?? [0, -8, 2];
@@ -154,6 +162,10 @@ export const klasifikasiGerakKamera = (cam) => {
   }
   if (m.sapuan >= 18 || (m.sapuan >= 14 && m.geserTarget < 0.8 && Math.abs(m.rasioDist - 1) < 0.25)) {
     return 'orbit';
+  }
+  if (m.sapuan < 8 && m.dEl < 8 && m.geserTarget < 0.25) {
+    if (m.zoomFaktor >= 1.12) return 'zoom-in';
+    if (m.zoomFaktor <= 0.89) return 'zoom-out';
   }
   if (m.geserTarget >= 0.45 || m.dEl >= 10 || m.geserPos >= 0.6) {
     return 'geser';

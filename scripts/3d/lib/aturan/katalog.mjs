@@ -43,6 +43,15 @@ const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
       err(`C8 elevasi orbit kamera "${namaKamera}" harus angka atau [awal, akhir].`, 'Contoh: "elevasi": [12, 40].');
     }
   }
+  if (kamera.orbit !== undefined && kamera.jalur !== undefined) {
+    err(`C8 kamera "${namaKamera}" tidak boleh menggabungkan orbit dan jalur sekaligus.`, 'Pilih salah satu: orbit atau jalur.');
+  }
+  if (kamera.jalur !== undefined && kamera.rentang !== undefined) {
+    err(
+      `C8 kamera "${namaKamera}" tidak boleh menggabungkan jalur dan rentang sekaligus.`,
+      'Atur fase diam dan gerak langsung lewat fraksi tiap titik di jalur.',
+    );
+  }
   if (kamera.jalur !== undefined) {
     if (!Array.isArray(kamera.jalur) || kamera.jalur.length === 0) {
       err(`C8 jalur kamera "${namaKamera}" harus berupa daftar titik non-kosong.`, 'Contoh: "jalur": [{"fraksi": 0, "posisi": [0, -8, 2]}, ...].');
@@ -52,6 +61,12 @@ const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
           err(
             `C8 titik jalur[${idx}] kamera "${namaKamera}" wajib punya fraksi [0..1] dan posisi [x, y, z].`,
             'Contoh: {"fraksi": 0.5, "posisi": [0, -6, 2]}.',
+          );
+        }
+        if (idx > 0 && Number.isFinite(pt?.fraksi) && Number.isFinite(kamera.jalur[idx - 1]?.fraksi) && pt.fraksi < kamera.jalur[idx - 1].fraksi) {
+          err(
+            `C8 fraksi jalur[${idx}] kamera "${namaKamera}" (${pt.fraksi}) lebih kecil dari titik sebelumnya (${kamera.jalur[idx - 1].fraksi}).`,
+            'Urutkan fraksi titik jalur secara menaik dari 0 ke 1.',
           );
         }
         if (pt?.lihat !== undefined && !adalahVec3(pt.lihat)) {

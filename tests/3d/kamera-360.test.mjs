@@ -201,6 +201,7 @@ test('C8 memeriksa gambar, pusat_ke, langkah, lensa, dan wajib dari/ke/lihat non
 test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, motion_blur, jalur)', async () => {
   assert.equal(klasifikasiGerakKamera({dari: [0, -8, 1.5], ke: [0, -8, 1.5], lihat: [0, 0, 1.5], lensa: 35, napas: false}), 'diam');
   assert.equal(klasifikasiGerakKamera({dari: [0, -9, 2], ke: [0, -5, 2], lihat: [0, 0, 1.5], lensa: 30}), 'zoom-in');
+  assert.equal(klasifikasiGerakKamera({dari: [0, -8, 1.5], ke: [0, -6.8, 1.5], lihat: [0, 0, 1.5], lensa: 30}), 'zoom-in');
   assert.equal(klasifikasiGerakKamera({dari: [0, -8, 2], ke: [0, -8, 2], lihat: [0, 0, 1.5], lensa: [28, 48]}), 'zoom-in');
   assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: [9, 5], sudut: -35, elevasi: 14}, lensa: 30}), 'zoom-in');
   assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: [4.5, 11], sudut: 25, elevasi: [12, 32]}, lensa: [32, 24]}), 'zoom-out');
@@ -211,6 +212,29 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
     'whip',
   );
   assert.equal(klasifikasiGerakKamera({orbit: {pusat: [0, 0, 1.5], radius: 8, sudut: [-40, 20], elevasi: 15}, lensa: 28}), 'orbit');
+
+  // metrikKamera() meneruskan carry-forward lensa pada jalur sparse & menghormati root lensa rentang.
+  const mSparse = metrikKamera({
+    lensa: 30,
+    lihat: [0, 0, 1],
+    jalur: [
+      {fraksi: 0, posisi: [0, -8, 2]},
+      {fraksi: 0.6, posisi: [2, -6, 2], lensa: 50},
+      {fraksi: 1, posisi: [2, -6, 2]},
+    ],
+  });
+  assert.equal(mSparse.lensa0, 30);
+  assert.equal(mSparse.lensa1, 50);
+  const mRootLensa = metrikKamera({
+    lensa: [24, 42],
+    lihat: [0, 0, 1],
+    jalur: [
+      {fraksi: 0, posisi: [0, -8, 2]},
+      {fraksi: 1, posisi: [2, -6, 2]},
+    ],
+  });
+  assert.equal(mRootLensa.lensa0, 24);
+  assert.equal(mRootLensa.lensa1, 42);
 
   // Episode 6 shot dengan beragam gaya gerak & 4+ kuadran lolos 0 peringatan K1-K4, termasuk match-cut diam -> punch-in.
   const camBeragam = {
@@ -266,7 +290,12 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
     };
     k.katalog.set.uji.kamera.badJalur = {
       lensa: 30,
-      jalur: [{fraksi: 1.5, posisi: [0, -6], gaya: 'kilat', roll: 'miring', lensa: 0}],
+      orbit: {pusat: [0, 0, 1], radius: 6},
+      rentang: [0.2, 0.8],
+      jalur: [
+        {fraksi: 0.6, posisi: [0, -6, 2]},
+        {fraksi: 0.3, posisi: [0, -6], gaya: 'kilat', roll: 'miring', lensa: 0},
+      ],
       zona_subjek: [15, 25, 85, 65],
     };
     k.data.klip[0].kamera = 'badBaru';
@@ -278,10 +307,13 @@ test('klasifikasiGerakKamera, validator K4, dan skema C8 baru (rentang, napas, m
   assert.ok(resBad.errors.some((e) => e.includes('C8 napas')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 motion_blur')), resBad.errors.join('\n'));
   assert.ok(resBad.errors.some((e) => e.includes('C8 lihat_ke')), resBad.errors.join('\n'));
-  assert.ok(resBad.errors.some((e) => e.includes('C8 titik jalur[0]')), resBad.errors.join('\n'));
-  assert.ok(resBad.errors.some((e) => e.includes('C8 gaya pada jalur[0]')), resBad.errors.join('\n'));
-  assert.ok(resBad.errors.some((e) => e.includes('C8 roll pada jalur[0]')), resBad.errors.join('\n'));
-  assert.ok(resBad.errors.some((e) => e.includes('C8 lensa pada jalur[0]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('menggabungkan orbit dan jalur')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('menggabungkan jalur dan rentang')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('fraksi jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 titik jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 gaya pada jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 roll pada jalur[1]')), resBad.errors.join('\n'));
+  assert.ok(resBad.errors.some((e) => e.includes('C8 lensa pada jalur[1]')), resBad.errors.join('\n'));
 });
 
 const PYTHON_UJI_KAMERA_360 = `
@@ -510,6 +542,59 @@ assert bpy.context.scene.render.use_motion_blur is False, "motion_blur seharusny
 inti.atur_render(tmp_mb, uji=False)
 assert bpy.context.scene.render.use_motion_blur is True, "motion_blur: true gagal aktif saat uji=False"
 shutil.rmtree(tmp_mb, ignore_errors=True)
+
+# 4e. jalur sparse (lihat/lensa/roll hanya di titik tengah) tetap bertahan dari awal & terbawa ke titik akhir tanpa loncat di frame 0.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "lihat": (0.0, 0.0, 1.0),
+        "lensa": 30,
+        "napas": False,
+        "jalur": [
+            {"fraksi": 0.0, "posisi": (0.0, -8.0, 2.0), "gaya": "linear"},
+            {"fraksi": 0.25, "posisi": (0.0, -8.0, 2.0), "gaya": "whip"},
+            {"fraksi": 0.75, "posisi": (5.0, -6.0, 2.5), "lihat": (4.0, 0.0, 1.0), "lensa": 48, "roll": 6.0, "gaya": "linear"},
+            {"fraksi": 1.0, "posisi": (5.0, -6.0, 2.5)},
+        ],
+    },
+    41,
+)
+cam_sp = inti.kamera_aktif()
+tgt_sp = inti.target_kamera()
+for f in range(0, 11):
+    bpy.context.scene.frame_set(f)
+    assert (tgt_sp.location - __import__("mathutils").Vector((0.0, 0.0, 1.0))).length < 1e-4, f"jalur sparse lihat loncat di frame {f}: {tgt_sp.location}"
+    assert abs(cam_sp.data.lens - 30.0) < 1e-3, f"jalur sparse lensa loncat di frame {f}: {cam_sp.data.lens}"
+    assert abs(cam_sp.rotation_euler.z) < 1e-4, f"jalur sparse roll loncat di frame {f}: {math.degrees(cam_sp.rotation_euler.z)}"
+for f in range(30, 41):
+    bpy.context.scene.frame_set(f)
+    assert (tgt_sp.location - __import__("mathutils").Vector((4.0, 0.0, 1.0))).length < 1e-4, f"jalur sparse lihat akhir gagal bertahan di frame {f}"
+    assert abs(cam_sp.data.lens - 48.0) < 1e-3, f"jalur sparse lensa akhir gagal bertahan di frame {f}"
+    assert abs(cam_sp.rotation_euler.z - math.radians(6.0)) < 1e-4, f"jalur sparse roll akhir gagal bertahan di frame {f}"
+
+# 4f. jalur tanpa lensa per titik tetap menganimasikan root lensa [24, 42].
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai({**renc, "frame_akhir": 41})
+inti.kamera(
+    {
+        "lihat": (0.0, 0.0, 1.0),
+        "lensa": [24, 42],
+        "gaya_kamera": "linear",
+        "jalur": [
+            {"fraksi": 0.0, "posisi": (0.0, -8.0, 2.0)},
+            {"fraksi": 1.0, "posisi": (3.0, -7.0, 2.0)},
+        ],
+    },
+    41,
+)
+cam_rl = inti.kamera_aktif()
+bpy.context.scene.frame_set(0)
+assert abs(cam_rl.data.lens - 24.0) < 1e-3, f"Root lensa awal jalur salah: {cam_rl.data.lens}"
+bpy.context.scene.frame_set(20)
+assert abs(cam_rl.data.lens - 33.0) < 0.2, f"Root lensa tengah jalur membeku: {cam_rl.data.lens}"
+bpy.context.scene.frame_set(40)
+assert abs(cam_rl.data.lens - 42.0) < 1e-3, f"Root lensa akhir jalur salah: {cam_rl.data.lens}"
 
 print(json.dumps({"ok": True, "bukit": len(alam["bukit"]), "pulau": len(laut["pulau"])}))
 `;

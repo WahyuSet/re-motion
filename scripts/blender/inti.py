@@ -698,6 +698,8 @@ def kamera(spec, frame_akhir):
             jalur[-1]["gaya"] = "linear"
             jalur.append(akhir_pt)
 
+    ada_lihat_jalur = bool(jalur and any("lihat" in pt for pt in jalur))
+    ada_lensa_jalur = bool(jalur and any("lensa" in pt for pt in jalur))
     ada_roll_jalur = bool(jalur and any("roll" in pt for pt in jalur))
     lihat_awal = jalur[0].get("lihat", spec.get("lihat", (0, 0, 0))) if jalur else spec["lihat"]
     dari_awal = jalur[0]["posisi"] if jalur else spec["dari"]
@@ -736,19 +738,30 @@ def kamera(spec, frame_akhir):
         target.location = lihat_awal
         cam.data.lens = float(jalur[0].get("lensa", l0)) if jalur else l0
     elif jalur:
+        lihat_kini = tuple(lihat_awal)
+        lensa_kini = float(jalur[0].get("lensa", l0))
+        roll_kini = r_awal
         for pt in jalur:
             f = round(pt["fraksi"] * akhir)
             gerak_obj.location = pt["posisi"]
             gerak_obj.keyframe_insert("location", frame=f)
             if "lihat" in pt:
-                target.location = pt["lihat"]
+                lihat_kini = tuple(pt["lihat"])
+            if ada_lihat_jalur:
+                target.location = lihat_kini
                 target.keyframe_insert("location", frame=f)
             if "lensa" in pt:
-                cam.data.lens = float(pt["lensa"])
+                lensa_kini = float(pt["lensa"])
+            if ada_lensa_jalur:
+                cam.data.lens = lensa_kini
                 cam.data.keyframe_insert("lens", frame=f)
             if "roll" in pt:
-                cam.rotation_euler = (0.0, 0.0, math.radians(float(pt["roll"])))
+                roll_kini = float(pt["roll"])
+            if ada_roll_jalur:
+                cam.rotation_euler = (0.0, 0.0, math.radians(roll_kini))
                 cam.keyframe_insert("rotation_euler", frame=f)
+        if not ada_lensa_jalur and abs(l1 - l0) > 1e-4:
+            _key_rentang(cam.data, "lens", l0, l1, f_mulai, f_selesai, akhir, gaya_cam)
         if roll_spec is not None and not ada_roll_jalur:
             r0, r1 = _rentang_cam(roll_spec)
             if abs(r1 - r0) > 1e-4:
@@ -763,7 +776,11 @@ def kamera(spec, frame_akhir):
                     gaya_cam,
                 )
         gaya_jalur = "linear" if orbit_eased else gaya_cam
-        objek_jalur = [(gerak_obj, "location"), (target, "location"), (cam.data, "lens")]
+        objek_jalur = [(gerak_obj, "location")]
+        if ada_lihat_jalur:
+            objek_jalur.append((target, "location"))
+        if ada_lensa_jalur:
+            objek_jalur.append((cam.data, "lens"))
         if ada_roll_jalur:
             objek_jalur.append((cam, "rotation_euler"))
         if gaya_jalur:
