@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cekAksi} from './lib/aturan/aksi.mjs';
 import {cekHook} from './lib/aturan/hook.mjs';
+import {cekKamera} from './lib/aturan/kamera.mjs';
 import {cekKatalog} from './lib/aturan/katalog.mjs';
 import {cekPasang} from './lib/aturan/pasang.mjs';
 import {cekSkema} from './lib/aturan/skema.mjs';
@@ -24,6 +25,7 @@ export const cek3dKonteks = async (ktx, {pasang = Boolean(ktx.lock)} = {}) => {
   cekHook(ktx, klip, lapor);
   const klipWaktu = cekWaktu(ktx, klip, lapor);
   cekAksi(ktx, klipWaktu, lapor);
+  cekKamera(ktx, klipWaktu, lapor);
   cekTata(ktx, klipWaktu, lapor);
   if (pasang && ktx.lock) cekPasang(ktx, klipWaktu, gambar, lapor);
   return {errors, warnings};

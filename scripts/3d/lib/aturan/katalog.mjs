@@ -1,8 +1,66 @@
-// C1-C6: semua pilihan harus ada di katalog dan bisa terlihat di klip.
+// C1-C8: semua pilihan harus ada di katalog, valid skema kamera/suasana, dan bisa terlihat di klip.
 import {isiLengkap} from '../katalog.mjs';
 
 const pilihan = (obj) => Object.keys(obj).join(', ') || '(tidak ada)';
 const SUASANA_SAH = ['siang', 'sore', 'malam', 'tegang', 'mendung', 'studio', 'emas'];
+const GAYA_KAMERA_SAH = ['halus', 'linear', 'snappy', 'berat'];
+const adalahVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+const adalahAngkaAtauPasang = (v) =>
+  Number.isFinite(v) || (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite));
+const adalahPositifAtauPasang = (v) =>
+  (Number.isFinite(v) && v > 0) || (Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n > 0));
+
+const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
+  let sah = true;
+  const err = (msg, fix) => {
+    sah = false;
+    lapor.err(where, msg, fix);
+  };
+  if (kamera.lensa !== undefined && !adalahPositifAtauPasang(kamera.lensa)) {
+    err(
+      `C8 lensa kamera "${namaKamera}" harus angka > 0 atau [awal, akhir] > 0.`,
+      'Contoh: "lensa": 28 atau "lensa": [24, 36].',
+    );
+  }
+  if (kamera.orbit !== undefined) {
+    const o = kamera.orbit;
+    if (!o || typeof o !== 'object' || !adalahVec3(o.pusat) || !adalahPositifAtauPasang(o.radius)) {
+      err(
+        `C8 konfigurasi orbit kamera "${namaKamera}" tidak valid.`,
+        'Isi orbit dengan pusat: [x,y,z] dan radius > 0 (angka atau [awal, akhir]).',
+      );
+    }
+    if (o?.pusat_ke !== undefined && !adalahVec3(o.pusat_ke)) {
+      err(`C8 pusat_ke orbit kamera "${namaKamera}" harus vektor [x, y, z].`, 'Contoh: "pusat_ke": [0, 1, 2].');
+    }
+    if (o?.langkah !== undefined && (!Number.isInteger(o.langkah) || o.langkah < 2)) {
+      err(`C8 langkah orbit kamera "${namaKamera}" harus bilangan bulat >= 2.`, 'Contoh: "langkah": 9.');
+    }
+    if (o?.sudut !== undefined && !adalahAngkaAtauPasang(o.sudut)) {
+      err(`C8 sudut orbit kamera "${namaKamera}" harus angka atau [awal, akhir].`, 'Contoh: "sudut": [-45, 35].');
+    }
+    if (o?.elevasi !== undefined && !adalahAngkaAtauPasang(o.elevasi)) {
+      err(`C8 elevasi orbit kamera "${namaKamera}" harus angka atau [awal, akhir].`, 'Contoh: "elevasi": [12, 40].');
+    }
+  } else if (kamera.jalur === undefined) {
+    if (!adalahVec3(kamera.dari) || !adalahVec3(kamera.ke) || !adalahVec3(kamera.lihat)) {
+      err(
+        `C8 kamera "${namaKamera}" wajib punya dari, ke, dan lihat berupa [x, y, z].`,
+        'Tambahkan dari, ke, dan lihat, atau gunakan mode orbit/jalur.',
+      );
+    }
+  }
+  if (kamera.roll !== undefined && !adalahAngkaAtauPasang(kamera.roll)) {
+    err(`C8 roll kamera "${namaKamera}" harus angka derajat atau [awal, akhir].`, 'Contoh: "roll": 5 atau "roll": [0, 6].');
+  }
+  if (kamera.gaya_kamera !== undefined && !GAYA_KAMERA_SAH.includes(kamera.gaya_kamera)) {
+    err(
+      `C8 gaya_kamera "${kamera.gaya_kamera}" tidak valid.`,
+      `Pilih: ${GAYA_KAMERA_SAH.join(', ')}.`,
+    );
+  }
+  return sah;
+};
 
 const cekSuasana = (entri, where, lapor) => {
   if (entri.suasana === undefined) return true;
@@ -73,6 +131,8 @@ export const cekKatalog = (ktx, lapor) => {
       sah = false;
       const boleh = Object.keys(set.kamera).filter((k) => !set.kamera[k].prop);
       lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk klip.`, `Pilih: ${boleh.join(', ')}.`);
+    } else if (!cekSkemaKamera(kamera, entri.kamera, where, lapor)) {
+      sah = false;
     }
     const suasanaSah = cekSuasana(entri, where, lapor);
     const isiSah = cekIsi(set, entri, where, lapor);
@@ -91,11 +151,15 @@ export const cekKatalog = (ktx, lapor) => {
         sah = false;
         const boleh = Object.keys(set.kamera).filter((k) => !set.kamera[k].prop);
         lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk gambar penuh.`, `Pilih: ${boleh.join(', ')}.`);
+      } else if (!cekSkemaKamera(cam, entri.kamera, where, lapor)) {
+        sah = false;
       }
     } else if (!cam?.prop) {
       sah = false;
       const boleh = Object.keys(set.kamera).filter((k) => set.kamera[k].prop);
       lapor.err(where, `C2 kamera "${entri.kamera}" tidak bisa dipakai untuk gambar.`, `Pilih: ${boleh.join(', ') || 'set lain yang punya kamera prop'}.`);
+    } else if (!cekSkemaKamera(cam, entri.kamera, where, lapor)) {
+      sah = false;
     }
     return cekSuasana(entri, where, lapor) && cekIsi(set, entri, where, lapor) && sah;
   });

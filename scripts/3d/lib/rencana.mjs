@@ -66,12 +66,15 @@ const dasarRencana = (ktx, entri) => {
   const set = ktx.katalog.set[entri.set];
   const cam = set.kamera[entri.kamera];
   const kamera = {
-    dari: cam.dari,
-    ke: cam.ke,
-    lihat: cam.lihat,
+    ...(cam.dari ? {dari: cam.dari} : {}),
+    ...(cam.ke ? {ke: cam.ke} : {}),
+    ...(cam.lihat ? {lihat: cam.lihat} : {}),
     lensa: cam.lensa,
     ...(cam.lihat_ke ? {lihat_ke: cam.lihat_ke} : {}),
     ...(cam.jalur ? {jalur: cam.jalur} : {}),
+    ...(cam.orbit ? {orbit: cam.orbit} : {}),
+    ...(cam.roll !== undefined ? {roll: cam.roll} : {}),
+    ...(cam.gaya_kamera ? {gaya_kamera: cam.gaya_kamera} : {}),
     ...(cam.dof !== undefined ? {dof: cam.dof} : {}),
   };
   const suasana = entri.suasana ?? cam.suasana ?? set.suasana;

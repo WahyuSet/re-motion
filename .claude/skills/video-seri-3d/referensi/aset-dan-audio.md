@@ -44,10 +44,10 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 | | `perahu-nelayan.glb`, `kapal-tunda.glb` | Panjang `4.80 m`, `8.00 m` | Perahu pesisir & kapal tunda pelabuhan |
 
 ### Kit Panggung Kaya & Peletakan Proporsional (`scripts/blender/aset/panggung.py`)
-- **Template panggung siap pakai (Anti-Floating-Stage):**
-  - `panggung_alam(nama="alam", lebar=42, dalam=42, z_perm=0, zona_larang=((0,0,5),), frame_akhir=150, rawa=False, awan=True, seed=1)` — tanah berkontur rata di `zona_larang`, bukit berkabut, klaster pohon/semak/batu, rumput, awan Ghibli (plus genangan air & `teratai.glb` bila `rawa=True`).
-  - `panggung_laut(nama="laut", lebar=64, dalam=64, z_air=0, z_dasar=-4.5, cutaway=False, frame_akhir=150, pulau=True, awan=True, pelampung=True, seed=1)` — air 4D reflektif, dasar pasir/karang (`cutaway=True`), `pulau_cakrawala()`, pelampung/perahu proporsional + `buih_air()`, dan awan Ghibli.
-  - `panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dapur", z_lantai=0)` — sudut ruangan 2 dinding + lantai ubin bujur sangkar 1:1 + lis bawah + jendela terang + meja ergonomis (`0.90 m`, `gaya="dapur"|"bengkel"|"studio"`) + `pot-tanaman.glb`.
+- **Template panggung siap pakai 360°-Ready (Anti-Floating-Stage):**
+  - `panggung_alam(nama="alam", lebar=42, dalam=42, z_perm=0, zona_larang=((0,0,5),), frame_akhir=150, rawa=False, awan=True, keliling=True, seed=1)` — tanah berkontur rata di `zona_larang`, bukit berkabut keliling 360° (`keliling=True`), klaster pohon/semak/batu, rumput keliling, awan Ghibli 4 kuadran (plus genangan air & `teratai.glb` bila `rawa=True`).
+  - `panggung_laut(nama="laut", lebar=64, dalam=64, z_air=0, z_dasar=-4.5, cutaway=False, frame_akhir=150, pulau=True, awan=True, pelampung=True, keliling=True, seed=1)` — air 4D reflektif 360°, dasar pasir/karang (`cutaway=True`), `pulau_cakrawala()` & awan Ghibli keliling 4 kuadran, pelampung/perahu proporsional + `buih_air()`.
+  - `panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dapur", z_lantai=0, dinding=2)` — sudut ruangan 2 dinding (`dinding=2`) atau 3 dinding bentuk U (`dinding=3` untuk tembak kiri/kanan bebas), lantai ubin bujur sangkar 1:1, lis bawah, jendela terang, meja ergonomis (`0.90 m`, `gaya="dapur"|"bengkel"|"studio"`), & `pot-tanaman.glb`.
 - **Helper kontak & sebaran anti-tabrakan:**
   - `batas_dunia(obj)` — `(min_x, max_x, min_y, max_y, min_z, max_z)` mencakup seluruh anak mesh.
   - `duduk_di(obj, target, offset_z=0.0)` — mendudukkan alas `obj` tepat di `max_z` target (atau float `z`) di ruang dunia, nol prop melayang/tenggelam.
@@ -88,7 +88,7 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 - **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk analogi makro/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
-- **Kamera `inti.kamera()`:** mendukung `dari`/`ke`/`lihat`/`lihat_ke`, multi-waypoint **`jalur`**, dan **`"dof": 2.8`** (angka f-stop, fokus otomatis ke `target_kamera()`).
+- **Kamera `inti.kamera()`:** mendukung `dari`/`ke`/`lihat`/`lihat_ke`, multi-waypoint **`jalur`**, mode **`orbit`** (`pusat`, `pusat_ke`, `radius`, `sudut`, `elevasi`, `langkah` — elevasi aman `±82°`), **`roll`** (Dutch angle), **`gaya_kamera`** (`"halus"`/`"linear"`/`"snappy"`/`"berat"`), rentang **`lensa`** (`[awal, akhir]`), serta **`"dof": 2.8`** (fokus otomatis ke `target_kamera()`).
 - **Efek Kamera & Fisika (`scripts/blender/aset/efek.py`):**
   - `getar_kamera(mulai, selesai, amplitudo=0.08, langkah=2, seed=3)` — *impact shake* meluruh pada `target_kamera()`, aman dipakai bersama `jalur`.
   - `aliran_panah`, `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `hujan`, `tetes_meresap`, `angin`, `sorot_bahan`.

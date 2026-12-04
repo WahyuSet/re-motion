@@ -1,24 +1,38 @@
 # Sinematografi 3D, Mood Cahaya & Overlay Seri ("Bikin X dari Nol")
 
-## 1. 5 Pola Kamera Kontras (Aturan Anti-Kembar)
+## 1. Peta 6 Kuadran Kamera & 5 Pola Shot Kontras (Anti-Monoton)
 
-**Aturan Anti-Kembar:** dua shot berurutan **wajib berbeda minimal 2 dari 3 parameter** (jarak/framing, tinggi sudut, atau panjang lensa). Dilarang menembak seluruh video memakai sudut 3/4 `28–30mm` linear seragam.
+**Aturan Anti-Monoton & Rotasi Kuadran (`K1–K3` di `cek:3d`):**
+- Dilarang menembak seluruh video dari koridor depan (`az = -25°..+25°`) pada ketinggian rata mata (`0°..16°`). Dua shot berurutan tidak boleh kembar sudut (`|Δaz| ≥ 15°`, `|Δel| ≥ 10°`, beda jarak `≥ 25%`, atau memakai sapuan **`orbit`**).
+- Dalam 1 episode seri (≥ 6 shot), **wajib** memakai minimal **4 dari 6 kuadran sudut** di bawah serta minimal **1 shot *High-Angle / Bird's-Eye* (`el ≥ 35°`)** dan **1 shot *True Low-Angle* (`el ≤ 0°`)**:
+
+| Kuadran / Sudut | Azimuth & Elevasi | Efek Dramatis & Contoh Pakai |
+|---|---|---|
+| **1. Front-Left / Front-Right 3/4** | `az: -55°..-30°` atau `+30°..+60°`, `el: +12°..+25°` | *Hero establishing*, membaca sisi depan & samping sekaligus |
+| **2. Side Profile / Cutaway Penampang** | `az: -90°..-65°` atau `+65°..+90°`, `el: 0°..+12°` | Penampang bawah tanah/air, mekanisme internal, aliran lurus |
+| **3. High-Angle / Bird's-Eye** | `el: +40°..+72°` (`radius 6–11 m`) | Memperlihatkan tata letak atas, atap, retakan lahan, atau pusaran air |
+| **4. True Low-Angle Worm's-Eye (+ Roll)** | `el: -12°..0°`, opsional `"roll": 4..6` | Mendongak ke bangunan tinggi, badai ombak, atau momen mesin raksasa |
+| **5. Over-the-Shoulder / Rear 3/4** | `az: +125°..+165°` atau `-165°..-125°` | Sudut dari belakang bahu maskot menatap masalah/mega-proyek (butuh panggung `keliling=True`) |
+| **6. True Close-Up / Macro + DoF** | `jarak: 2.0–4.2 m`, `42–58mm`, `"dof": 2.8` | Fokus komponen kecil/reaksi wajah dekat — jangan menjauh `11 m` lalu di-zoom |
 
 | Pola Shot | Lensa & DoF | Sudut & Gerak Kamera | Kapan Dipakai |
 |---|---|---|---|
-| **1. Diorama 3/4 & Low-Angle Scale** | `22–30mm` | 3/4 diagonal atau **low-angle** (`z = 0.8–1.4`) mendongak ke megastruktur; gerak `jalur` push-in/crane | Hook skala gunung/sungai, kemunculan mesin raksasa, eskalasi tinggi |
-| **2. Cutaway Vertikal Atas-Bawah** | `40–50mm` | Tampak samping/serong tipis sejajar penampang agar **permukaan (gedung/pohon/maskot) + bawah tanah/air** terlihat dalam 1 frame 9:16 | Proses mesin bor TBM, rembesan fondasi, tekanan hidrostatik, tanah ambles yang meretakkan gedung di atasnya |
-| **3. Extreme Close-Up + DoF** | `50–65mm`, `"dof": 2.8–3.5` | Dekat komponen/maskot (eye-level), drift halus `0.3–0.5m` atau orbit kecil `15°` via `jalur` | Analogi (penggaris, telur), celah sambungan beton rembes, karet gasket terjepit, reaksi wajah maskot |
-| **4. X-Ray Transparan** | `34–46mm` | Dinding luar tabung/mesin memakai `bahan_tembus()` agar komponen internal bekerja jelas | Ulir (*screw conveyor*) TBM, ruang bertekanan, piston hidraulik, rumah turbin PLTA |
-| **5. One-Point POV / Extreme Scale Pull-Back** | `22–26mm`, `jalur` 3 titik | **Kontras 180° dari seluruh video:** lorong simetris menuju titik hilang (*vanishing point*) atau *pull-back* jauh memperlihatkan maskot mungil di atas megastruktur | **Real-World Payoff** (melaju di dalam lorong MRT bergaris, pull-back dinding bendungan raksasa, jembatan kabel utuh) |
+| **1. Diorama 3/4 & Low-Angle Scale** | `22–30mm` | Orbit `35°–60°` atau **true low-angle** (`el <= 0°`, opsional `roll`) mendongak ke megastruktur | Hook skala gunung/sungai, kemunculan mesin raksasa, badai |
+| **2. Cutaway Vertikal Atas-Bawah** | `38–48mm` | Tampak samping/serong agar **permukaan + bawah tanah/air** terlihat dalam 1 frame 9:16 | Mesin bor TBM, rembesan fondasi, tekanan hidrostatik, ponton/jangkar |
+| **3. True Close-Up + DoF** | `42–58mm`, `"dof": 2.8–3.5` | Dekat komponen (`radius 2.2–4.2 m`), orbit kecil `15°–30°` | Analogi mikro, celah sambungan beton, reaksi wajah maskot |
+| **4. X-Ray Transparan** | `34–46mm` | Dinding luar memakai `bahan_tembus()` + orbit halus `20°–35°` | Ulir TBM, ruang bertekanan, piston hidraulik, rumah turbin |
+| **5. Bird's-Eye / OTS / Scale Pull-Back** | `22–28mm`, `orbit` / `jalur` | **Kontras sudut:** *bird's-eye* (`el +55°`) atau *pull-back + crane* dari bahu maskot memperlihatkan megastruktur utuh | **Real-World Payoff** & kejutan tata letak keseluruhan |
 
 ### Teknik Gerak Kamera Ringan di Engine (`inti.py` & `aset/efek.py`)
-1. **Multi-Waypoint `jalur` (*Match-on-Action* & *Motivated Push-In*):**
+1. **Kamera `orbit` + `roll` + `gaya_kamera` (Direkomendasikan untuk Dinamika 360°):**
+   - Pakai `"orbit": {"pusat": [...], "pusat_ke": [...], "radius": [awal, akhir], "sudut": [az0, az1], "elevasi": [el0, el1], "langkah": 9}` di `katalog.json` tanpa perlu menghitung koordinat XYZ manual (`0° = -Y depan`, `+90° = +X kanan`, `-90° = -X kiri`, `±180° = +Y belakang`; elevasi otomatis aman `±82°`).
+   - Tambahkan `"roll": 5` (atau `[0, 6]`) untuk *Dutch angle* saat krisis/badai, `"lensa": [24, 34]` untuk dorongan *dolly-zoom*, dan `"gaya_kamera": "halus"|"linear"|"snappy"|"berat"`.
+2. **Multi-Waypoint `jalur` (*Match-on-Action* & *Motivated Push-In*):**
    - Gunakan field `"jalur": [{"fraksi": 0.0, "posisi": [...], "lihat": [...], "lensa": 30}, ...]` di `katalog.json` untuk menyambung transisi antar shot (mis. push-in menuju mulut terowongan di akhir Shot A → hard cut langsung masuk ke dalam cutaway di Shot B dengan arah gerak lanjutan).
-2. **Depth of Field (`"dof"`):**
-   - Pasang `"dof": 2.8` (atau `3.2`) pada kamera Close-Up/Macro di `katalog.json`. Fokus otomatis terkunci ke `target_kamera()`. Biaya render di EEVEE hampir nol, namun langsung memberi rasa lensa film.
-3. **Impact *Camera Shake* (`getar_kamera`):**
-   - Panggil `getar_kamera(mulai, mulai + 10, amplitudo=0.08)` dari `aset/efek.py` tepat saat atap ambruk, tanah longsor, pilar ambles, atau kepala bor menghantam batu. Aman dipakai bersama `jalur` / `lihat_ke`.
+3. **Depth of Field (`"dof"`):**
+   - Pasang `"dof": 2.8` (atau `3.2`) pada kamera Close-Up/Macro di `katalog.json`. Fokus otomatis terkunci ke `target_kamera()`.
+4. **Impact *Camera Shake* (`getar_kamera`):**
+   - Panggil `getar_kamera(mulai, mulai + 10, amplitudo=0.08)` dari `aset/efek.py` tepat saat atap ambruk, tanah longsor, pilar ambles, atau kepala bor menghantam batu. Aman dipakai bersama `orbit` / `jalur` / `roll`.
 
 ---
 
@@ -76,7 +90,7 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 - [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`panggung_alam`/`panggung_laut`/`panggung_ruangan` atau `pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
 - [ ] **Proporsi 1:1 (*Door Test*), Kontak & Anti-Floating-Stage:** skala rumah/pintu/meja/pohon/kendaraan proporsional terhadap maskot `1.74 m` (`skala_nyata=True` / aset 1:1), semua prop menapak presisi (`duduk_di()`), tidak ada objek sendirian di papan kosong, dan tidak ada prop menembus bangunan/maskot.
 - [ ] **Soft-Anime & Line Shading Bersih:** `"lookdev": "anime"` aktif, bayangan berwarna terbaca tanpa *overexposure*, dan garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
-- [ ] **Anti-Kembar:** tidak ada 2 shot berurutan dengan jarak, sudut, dan lensa yang sama persis.
+- [ ] **Anti-Monoton & Peta 6 Kuadran (`K1–K3`):** shot memadukan kuadran depan-kiri/kanan, samping, *bird's-eye* (`≥35°`), *low-angle* (`≤0°`), dan/atau OTS (`±135°`), dengan latar 360° aman (`keliling=True` / `dinding=3`).
 - [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
 - [ ] **Mood Cahaya:** pergeseran `suasana` (`siang`/`tegang`/`mendung`/`studio`/`emas`) terbaca jelas tanpa membuat adegan gelap kusam.
 - [ ] **Aset & Margin:** seluruh `.glb` dan maskot utuh dengan margin aman 10–12%, tidak terpotong tepi 9:16.
