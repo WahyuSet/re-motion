@@ -63,7 +63,14 @@ mr_awan = next((n for n in mat_awan.node_tree.nodes if n.type == "MAP_RANGE"), N
 assert mr_awan is not None and abs(mr_awan.inputs["From Min"].default_value - (-0.35)) < 1e-4, "MapRange awan -0.35 hilang"
 noise_air = next(n for n in mat_air.node_tree.nodes if n.type == "TEX_NOISE")
 assert noise_air.noise_dimensions == "4D" and len(inti.fcurves_objek(mat_air.node_tree)) > 0, "Air 4D tidak beranimasi"
-assert bpy.context.scene.render.use_motion_blur is True, "Motion Blur tidak aktif"
+assert bpy.context.scene.render.use_motion_blur is False, "Motion Blur seharusnya opt-in (mati secara bawaan)"
+assert bpy.context.scene.eevee.use_raytracing is False, "Raytracing EEVEE seharusnya mati pada mode anime"
+assert bpy.context.scene.eevee.taa_render_samples == 6, f"Sampel bawaan anime seharusnya 6, dapat {bpy.context.scene.eevee.taa_render_samples}"
+assert bpy.context.scene.eevee.shadow_ray_count == 1, f"Shadow ray count anime seharusnya 1, dapat {bpy.context.scene.eevee.shadow_ray_count}"
+ao_node_solid = next(n for n in mat_solid.node_tree.nodes if n.type == "AMBIENT_OCCLUSION")
+assert ao_node_solid.samples == 3, f"AO sampel anime penuh seharusnya 3, dapat {ao_node_solid.samples}"
+la_mod = bpy.data.objects["AnimeLineArt"].modifiers[0]
+assert la_mod.use_contour is True and la_mod.use_crease is True and la_mod.use_intersection is False, "Preset Line Art cepat salah"
 assert b_air.lineart.usage == "EXCLUDE" and buih.lineart.usage == "EXCLUDE" and pulau[0].lineart.usage == "EXCLUDE", "Objek tanpa_garis tidak dikecualikan"
 assert any(m.type == "NOISE" for fc in inti.fcurves_objek(inti.target_kamera()) for m in fc.modifiers), "Camera breathing NOISE hilang"
 kps = [kp for fc in inti.fcurves_objek(b_solid) if fc.data_path == "location" for kp in fc.keyframe_points if abs(kp.co.x - 2) < 0.5]
@@ -104,6 +111,25 @@ bpy.context.scene.frame_set(20)
 assert abs(inti.matahari().data.energy - 0.95) < 0.05, f"Sun akhir malam salah: {inti.matahari().data.energy}"
 bg_malam = sorted(n.inputs["Strength"].default_value for n in bpy.context.scene.world.node_tree.nodes if n.type == "BACKGROUND")
 assert abs(bg_malam[0] - 0.32) < 0.02, f"Ambient malam seharusnya ~0.32, dapat {bg_malam}"
+
+# 4. Opt-in env vars (MOTION_BLUR_3D=1, LINEART_INTERSECTION_3D=1, SAMPLES_3D=12) tetap bekerja saat dibutuhkan.
+os.environ["MOTION_BLUR_3D"] = "1"
+os.environ["LINEART_INTERSECTION_3D"] = "1"
+os.environ["SAMPLES_3D"] = "12"
+try:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    inti.mulai(renc)
+    inti.lampu(False, "siang")
+    inti.dunia(renc["langit"], 1.0)
+    inti.kamera({"dari": (0, -5, 2), "ke": (0, -4, 2), "lihat": (0, 0, 1), "lensa": 35}, 20)
+    inti.kotak("obj-optin", (0, 0, 1), (1, 1, 1), "#F59E0B")
+    inti.atur_render(tmp, uji=False)
+    assert bpy.context.scene.render.use_motion_blur is True, "Opt-in MOTION_BLUR_3D=1 gagal aktif"
+    assert bpy.data.objects["AnimeLineArt"].modifiers[0].use_intersection is True, "Opt-in LINEART_INTERSECTION_3D=1 gagal aktif"
+    assert bpy.context.scene.eevee.taa_render_samples == 12, f"Override SAMPLES_3D=12 gagal: {bpy.context.scene.eevee.taa_render_samples}"
+finally:
+    for k in ("MOTION_BLUR_3D", "LINEART_INTERSECTION_3D", "SAMPLES_3D"):
+        os.environ.pop(k, None)
 
 print(json.dumps({"ok": True, "amb_interior": round(amb_vals[0], 3), "clouds": len(awan)}))
 `;

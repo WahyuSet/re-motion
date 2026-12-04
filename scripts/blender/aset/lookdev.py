@@ -128,6 +128,12 @@ def _atur_ao_sampel(jumlah):
                 node.samples = jumlah
 
 
+def _sampel_anime(uji=False):
+    if uji:
+        return 4
+    return max(4, int(os.environ.get("SAMPLES_3D", "6")))
+
+
 def _optimasi_render_stylized(scene, *_):
     """Preset render cepat untuk panggung stylized & Soft-Anime."""
     uji = scene.render.resolution_percentage < 100
@@ -135,16 +141,29 @@ def _optimasi_render_stylized(scene, *_):
     eevee = scene.eevee
     if hasattr(eevee, "use_fast_gi"):
         eevee.use_fast_gi = False
-    if hasattr(eevee, "shadow_resolution_scale"):
-        eevee.shadow_resolution_scale = 1.0 if anime else 0.5
-    if hasattr(eevee, "shadow_ray_count"):
-        eevee.shadow_ray_count = 2 if anime else 1
     if hasattr(eevee, "shadow_step_count"):
         eevee.shadow_step_count = 4
     if hasattr(scene.render, "use_persistent_data"):
         scene.render.use_persistent_data = True
     if scene.frame_end > scene.frame_start:
         scene.render.image_settings.compression = 0
+
+    if anime:
+        if hasattr(eevee, "use_raytracing"):
+            eevee.use_raytracing = False
+        if hasattr(eevee, "shadow_resolution_scale"):
+            eevee.shadow_resolution_scale = 0.75
+        if hasattr(eevee, "shadow_ray_count"):
+            eevee.shadow_ray_count = 1
+        if hasattr(eevee, "taa_render_samples"):
+            eevee.taa_render_samples = _sampel_anime(uji)
+        _atur_ao_sampel(2 if uji else 3)
+        return
+
+    if hasattr(eevee, "shadow_resolution_scale"):
+        eevee.shadow_resolution_scale = 0.5
+    if hasattr(eevee, "shadow_ray_count"):
+        eevee.shadow_ray_count = 1
 
     if uji:
         if hasattr(eevee, "use_raytracing"):
@@ -154,8 +173,7 @@ def _optimasi_render_stylized(scene, *_):
         _atur_ao_sampel(2)
         return
 
-    bawaan_sampel = "12" if anime else "8"
-    sampel = max(4, int(os.environ.get("SAMPLES_3D", bawaan_sampel)))
+    sampel = max(4, int(os.environ.get("SAMPLES_3D", "8")))
     if hasattr(eevee, "taa_render_samples"):
         eevee.taa_render_samples = sampel
     opts = getattr(eevee, "ray_tracing_options", None)
@@ -166,7 +184,7 @@ def _optimasi_render_stylized(scene, *_):
             opts.screen_trace_max_roughness = 0.25
         if hasattr(opts, "use_denoise"):
             opts.use_denoise = True
-    _atur_ao_sampel(6 if anime else 4)
+    _atur_ao_sampel(4)
 
 
 def aktifkan_panggung_stylized(suasana="siang"):
@@ -713,7 +731,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
             bangun_dunia_anime(w, suasana=suasana, interior=interior)
 
     # Konversi seluruh material solid + jaga air tetap cerah berkilau & kecualikan utilitas dari Line Art.
-    ao_sampel = 2 if uji else 6
+    ao_sampel = 2 if uji else 3
     kabut_jarak = (18.0, 58.0, 0.68) if (not interior and pakai_lingkungan()) else None
     daftar_transisi = transisi_kabut() if kabut_jarak is not None else ()
     diproses = set()
@@ -754,7 +772,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
         mod.use_contour = True
         mod.use_crease = True
         mod.crease_threshold = math.radians(122)
-        mod.use_intersection = True
+        mod.use_intersection = os.environ.get("LINEART_INTERSECTION_3D", "0") == "1"
         mod.use_material = True
         mod.radius = 0.00095
         mod.opacity = 0.70
@@ -763,9 +781,11 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
             gp.data.materials[0].grease_pencil.color = (t[0], t[1], t[2], 1.0)
 
     eevee = scene.eevee
+    if hasattr(eevee, "use_raytracing"):
+        eevee.use_raytracing = False
     if hasattr(eevee, "shadow_resolution_scale"):
-        eevee.shadow_resolution_scale = 1.0
+        eevee.shadow_resolution_scale = 0.75
     if hasattr(eevee, "shadow_ray_count"):
-        eevee.shadow_ray_count = 2
+        eevee.shadow_ray_count = 1
     if hasattr(eevee, "taa_render_samples"):
-        eevee.taa_render_samples = 4 if uji else max(6, int(os.environ.get("SAMPLES_3D", "12")))
+        eevee.taa_render_samples = _sampel_anime(uji)
