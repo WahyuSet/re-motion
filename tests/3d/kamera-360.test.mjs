@@ -412,6 +412,38 @@ test('validator K5-K7 (pacing multi-beat, anti-snappy panjang, Hero Anchor jangk
   const resRapi = await cek3dKonteks(ktxRapi);
   assert.equal(resRapi.errors.length, 0, resRapi.errors.join('\n'));
   assert.equal(resRapi.warnings.length, 0, resRapi.warnings.join('\n'));
+
+  // Transisi 'fade' (cross-dissolve) di batas babak juga lolos K7 tanpa peringatan.
+  ktxRapi.script.scenes[2].transition = 'fade';
+  ktxRapi.script.scenes[5].transition = 'fade';
+  ktxRapi.script.scenes[7].transition = 'fade';
+  const resFade = await cek3dKonteks(ktxRapi);
+  assert.equal(resFade.errors.length, 0, resFade.errors.join('\n'));
+  assert.equal(resFade.warnings.length, 0, resFade.warnings.join('\n'));
+});
+
+test('C8 memvalidasi properti opsional fokus pada gerak katalog dan klip tanpa memasukkannya ke rencanaKlip', async () => {
+  const ktxOk = await ktxUji((k) => {
+    k.katalog.set.uji.gerak.g1.fokus = 'bohlam-lampu-rumah';
+    k.data.klip[0].gerak = [{jenis: 'g1', di: 'maling', fokus: ['bohlam-lampu-rumah', 'rumah-warga']}];
+    return k;
+  });
+  const resOk = await cek3dKonteks(ktxOk);
+  assert.deepEqual(resOk.errors, []);
+  assert.equal(rencanaKlip(ktxOk, ktxOk.data.klip[0]).gerak[0].fokus, undefined);
+
+  const ktxBadKat = await ktxUji((k) => {
+    k.katalog.set.uji.gerak.g1.fokus = [];
+    k.data.klip[0].gerak = [{jenis: 'g1', di: 'maling'}];
+    return k;
+  });
+  assert.ok((await cek3dKonteks(ktxBadKat)).errors.some((e) => e.includes('C8 fokus gerak "g1" di katalog')));
+
+  const ktxBadKlip = await ktxUji((k) => {
+    k.data.klip[0].gerak = [{jenis: 'g1', di: 'maling', fokus: 123}];
+    return k;
+  });
+  assert.ok((await cek3dKonteks(ktxBadKlip)).errors.some((e) => e.includes('C8 fokus gerak "g1" harus')));
 });
 
 const PYTHON_UJI_KAMERA_360 = `

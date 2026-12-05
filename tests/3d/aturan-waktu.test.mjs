@@ -34,3 +34,34 @@ test('huruf besar, ke, dan frasa diterima; mulai boleh tepat saat gerak sebelumn
   const {errors} = await cek((k) => gerak(k, [{jenis: 'g1', di: 'MALING', ke: 2}, {jenis: 'g2', di: 'lalu diam'}]));
   assert.deepEqual(errors, []);
 });
+
+test('W6 memperingatkan scene seri dengan 1 gerak saat SFX fisik terjadi >= 1.8 dtk kemudian atau scene panjang multi-kalimat', async () => {
+  const siapkanSeri = (ubah) =>
+    cek((k) => {
+      k.script.mode = 'seri';
+      k.script.scenes[2].narasi = 'Air laut melapukkan bambu. Begitu ditambah beban berat, rakitnya miring lalu tenggelam.';
+      k.kataJson['2'] = Array.from({length: 12}, (_, i) => [i * 0.65, (i + 1) * 0.65]);
+      k.script.scenes[2].sfx = [
+        {name: 'crack', di: 'melapukkan'},
+        {name: 'splash', di: 'tenggelam'},
+      ];
+      k.katalog.set.uji.gerak.g1 = {detik: 1.0, arti: 'bambu lapuk'};
+      k.katalog.set.uji.gerak.g2 = {detik: 1.0, arti: 'rakit tenggelam'};
+      k.data.klip = [{scene: 3, set: 'uji', kamera: 'l', isi: {}, gerak: [{jenis: 'g1', di: 'melapukkan'}]}];
+      k.rencanaMd = '# R\n\n## Peta Aksi\n| Shot | Klausa | Gerak |\n|---|---|---|\n| 3 | lapuk | g1 g2 |';
+      return ubah?.(k) ?? k;
+    });
+
+  const kenaSfx = await siapkanSeri();
+  assert.ok(kenaSfx.warnings.some((w) => w.includes('W6') && w.includes('tenggelam')), kenaSfx.warnings.join('\n'));
+
+  const kenaPanjang = await siapkanSeri((k) => {
+    k.script.scenes[2].sfx = [{name: 'ding', di: 'tenggelam'}];
+  });
+  assert.ok(kenaPanjang.warnings.some((w) => w.includes('W6') && w.includes('multi-kalimat')), kenaPanjang.warnings.join('\n'));
+
+  const multiBeat = await siapkanSeri((k) => {
+    k.data.klip[0].gerak.push({jenis: 'g2', di: 'tenggelam'});
+  });
+  assert.ok(!multiBeat.warnings.some((w) => w.includes('W6')), multiBeat.warnings.join('\n'));
+});

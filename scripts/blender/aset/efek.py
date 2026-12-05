@@ -5,6 +5,7 @@ import random
 
 import bpy
 
+import inti
 from inti import bahan, bola, engsel, kotak, panah, rencana, sembunyi, silinder, tampil, target_kamera, ubah, warna
 
 
@@ -241,3 +242,54 @@ def sorot_bahan(mat, warna_sorot, mulai, selesai, emisi=1.6):
     base.keyframe_insert("default_value", frame=selesai)
     em_col.keyframe_insert("default_value", frame=selesai)
     em_str.keyframe_insert("default_value", frame=selesai)
+
+
+def lontar_jatuh(o, tujuan_jatuh, tinggi_puncak, mulai, selesai, putar_derajat=None, sembunyi_akhir=False):
+    """Lontarkan objek melengkung parabolik lalu mendarat di `tujuan_jatuh` agar serpihan/cipratan tidak membeku di udara."""
+    if selesai <= mulai:
+        return
+    bpy.context.scene.frame_set(mulai)
+    x0, y0, z0 = o.location
+    tx, ty, tz = tujuan_jatuh
+    r0 = tuple(o.rotation_euler)
+    f_puncak = mulai + max(2, round((selesai - mulai) * 0.45))
+    z_puncak = max(z0, tz) + float(tinggi_puncak)
+    ubah(o, "location", ((x0 + tx) * 0.5, (y0 + ty) * 0.5, z_puncak), mulai, f_puncak, gaya="snappy")
+    ubah(o, "location", (tx, ty, tz), f_puncak, selesai, gaya="berat")
+    if putar_derajat is not None:
+        ubah(
+            o,
+            "rotation_euler",
+            (
+                r0[0] + math.radians(putar_derajat[0]),
+                r0[1] + math.radians(putar_derajat[1]),
+                r0[2] + math.radians(putar_derajat[2]),
+            ),
+            mulai,
+            selesai,
+            gaya="linear",
+        )
+    if sembunyi_akhir:
+        f_kecil = max(f_puncak, selesai - 3)
+        bpy.context.scene.frame_set(f_kecil)
+        o.keyframe_insert("scale", frame=f_kecil)
+        ubah(o, "scale", (0.001, 0.001, 0.001), f_kecil, selesai, gaya="linear")
+
+
+def kepul_asap(o, tinggi_naik, mulai, durasi=28, geser_xy=(0.25, 0.0), skala_puncak=1.35):
+    """Munculkan gumpalan asap yang naik lembut, membesar, lalu mengecil dan menghilang alami."""
+    dur = max(8, int(durasi))
+    bpy.context.scene.frame_set(mulai)
+    x0, y0, z0 = o.location
+    sx, sy, sz = inti._skala_asli.get(o.name, tuple(o.scale))
+    f_mid = mulai + max(4, round(dur * 0.45))
+    f_akhir = mulai + dur
+    o.location = (x0, y0, z0)
+    o.scale = (0.001, 0.001, 0.001)
+    if mulai > 0 and o.name not in inti._skala_asli:
+        o.keyframe_insert("scale", frame=0)
+    o.keyframe_insert("location", frame=mulai)
+    o.keyframe_insert("scale", frame=mulai)
+    ubah(o, "location", (x0 + geser_xy[0], y0 + geser_xy[1], z0 + tinggi_naik), mulai, f_akhir, gaya="linear")
+    ubah(o, "scale", (sx * skala_puncak, sy * skala_puncak, sz * skala_puncak), mulai, f_mid, gaya="halus")
+    ubah(o, "scale", (0.001, 0.001, 0.001), f_mid, f_akhir, gaya="halus")

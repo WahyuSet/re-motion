@@ -35,7 +35,7 @@ test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinema
   assert.match(seri, /^---\nname: video-seri-3d\n/);
   for (const kata of [
     '3/4',
-    'analogi',
+    'Tanpa Analogi',
     'antislop-copywriting',
     'humanizer-indonesia',
     'CHECKPOINT 1',
@@ -58,10 +58,11 @@ test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinema
   const aset = fs.readFileSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md', 'utf8');
   assert.ok(aset.includes('maskot_dorong'), 'maskot_dorong');
   const sinema = fs.readFileSync('.claude/skills/video-seri-3d/referensi/sinematografi.md', 'utf8');
-  for (const kata of ['K1-K7', 'Gaya Kamera', 'zoom-in', 'zoom-out', 'rentang', 'whip', 'napas', 'motion_blur', 'jangkar', 'Hero Anchor', 'multi-beat', 'transition']) {
-    assert.ok(seri.includes(kata) || sinema.includes(kata), kata);
+  for (const kata of ['K1-K7', 'Gaya Kamera', 'zoom-in', 'zoom-out', 'rentang', 'whip', 'napas', 'motion_blur', 'jangkar', 'Hero Anchor', 'multi-beat', 'transition', 'W6', 'halangan dekat lensa', 'Staging 9:16', 'lontar_jatuh', 'kepul_asap', 'Show What You Say', 'fokus gerak', 'Anti No-Op']) {
+    assert.ok(seri.includes(kata) || sinema.includes(kata) || aset.includes(kata), kata);
   }
-  assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/narasi-seri.md'));
+  const narasi = fs.readFileSync('.claude/skills/video-seri-3d/referensi/narasi-seri.md', 'utf8');
+  assert.ok(narasi.includes('Tanpa analogi'), 'Tanpa analogi');
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/sinematografi.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/katalog.md'));

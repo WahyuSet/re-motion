@@ -13,7 +13,7 @@ Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi ra
 | **Domino Mengalir (Default)** | **75–125 detik** | **5–7 putaran berantai** | **12–18 shot** (nyaman 4–7 dtk/shot; babak > 8,5 dtk pakai multi-beat `jalur` >= 3 titik dalam 1 scene) | **±180–300 kata** |
 | **Padat (Opsional bila diminta singkat)** | 45–60 detik | 3–4 putaran berantai | 8–12 shot (4–6 dtk/shot) | ±110–145 kata |
 
-> **Transisi & Pacing Babak:** jangan memecah 1 gagasan singkat menjadi terlalu banyak klip 3 detik yang memperlambat render. Untuk babak solusi 9–12 detik, cukup **1 scene** dengan **multi-beat `jalur`** di Blender (atau pecah 2 scene berurutan dengan `fase` identik & hard cut `'none'` bila berganti panggung/analogi). Pasang `transition: 'whip'` atau `'zoom'` hanya di **2–4 batas pergantian babak besar** (`!faseSama`), jangan di dalam babak yang sama.
+> **Transisi & Pacing Babak:** jangan memecah 1 gagasan singkat menjadi terlalu banyak klip 3 detik yang memperlambat render. Untuk babak solusi 9–12 detik, cukup **1 scene** dengan **multi-beat `jalur`** di Blender (atau pecah 2 scene berurutan dengan `fase` identik & hard cut `'none'` bila berganti panggung atau sudut cutaway internal). Pasang `transition: 'whip'` atau `'zoom'` hanya di **2–4 batas pergantian babak besar** (`!faseSama`), jangan di dalam babak yang sama.
 
 ---
 
@@ -41,15 +41,16 @@ Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi ra
 | Ketukan | Peran | Gaya Bahasa & Jatah Kata | Contoh |
 |---|---|---|---|
 | **1. Masalah + Stakes** | Kegagalan fisik + **akibat konkret ke permukaan / manusia** | 1–3 kalimat pendek (**3–9 kata/kalimat**). Boleh diawali `Tapi...` | *"Tapi dasar sungainya lumpur. Pilarnya ambles sebelah. Jalannya ikut patah."* |
-| **2. Solusi POV `"Kamu"`** | Aksi kamu merakit solusi + **analogi 1 kalimat sensasi tubuh** (*inline*, tanpa jargon) | 1–2 kalimat pendek (**6–12 kata**), aktif pakai `"kamu"`. Boleh diawali `Jadi, kamu...` | *"Jadi di bawah pilar kamu tancapkan tiang panjang sampai tanah keras."* |
+| **2. Solusi POV `"Kamu"`** | Aksi kamu merakit solusi + cara kerja fisiknya **langsung pada objek utama** (tanpa analogi, tanpa jargon) | 1–2 kalimat pendek (**6–12 kata**), aktif pakai `"kamu"`. Boleh diawali `Jadi, kamu...` | *"Jadi di bawah pilar kamu tancapkan tiang panjang sampai tanah keras."* |
 | **3. Hadiah Istilah** | Menamai benda/prinsip **setelah** penonton paham kerjanya | 3–5 kata super bersih | *"Ini namanya tiang pancang."* |
 | **4. Pemecah Pola** | Mencegah ritme `Tapi/Jadi` terasa monoton di titik balik | Pakai di babak tengah & pamungkas | Tengah: *"Terus gimana kalau..."* / *"Biar makin..."*<br>Pamungkas: *"Terakhir,..."* |
 
 ### Aturan Ritme Lisan ("Langsung Klik" untuk Orang Awam)
+- **Tanpa analogi (narasi & visual tetap urut):** dilarang menyelipkan analogi atau shot eksperimen benda lain (mis. *hand sanitizer*, *mangkuk baja*, *sedotan*, *"sama kayak..."*, *"ingat rasa..."*). Terangkan sebab-akibat fisiknya langsung pada objek utama yang sedang dibangun agar cerita mengalir dan evolusi visualnya tetap berurutan.
 - **Kalimat pendek beruntun (3–10 kata):** pecah mekanisme ganda jadi dua kalimat pendek. Jangan jejalkan 2 aksi besar ke dalam 1 kalimat 16 kata.
-- **Nol jargon fisika sebelum `"Ini namanya X."`:** ganti istilah buku teks dengan sensasi tubuh atau kerja fisik sehari-hari:
+- **Nol jargon fisika sebelum `"Ini namanya X."`:** ganti istilah buku teks dengan kerja fisik konkret langsung pada objeknya:
   - *distribusi gaya tekan* → *"gak numpuk di tengah, tapi dialirin ke pinggir"*
-  - *tekanan hidrostatis* → *"makin dalam air makin kuat dorongannya, kayak telinga makin sakit kalau nyelam"*
+  - *tekanan hidrostatis* → *"makin dalam, air mendorong dindingnya makin kuat"*
   - *torsi angin* → *"goyang-goyang dan terpuntir sampai orang di atasnya oleng"*
 - **Frasa ritmis pengunci:** gunakan kalimat super pendek 2–5 kata untuk menancapkan memori (*"Rakit lagi, dorong lagi."*, *"Terowonganmu kebanjiran."*, *"Gedung di atasnya retak."*).
 - **Wajib tulis 1 cerita utuh dulu, baru pecah ke shot:** baca keras-keras tanpa visual; bila terasa ada jeda canggung atau seperti pindah slide PowerPoint, perbaiki sambungan sebab-akibatnya sebelum dipecah ke scene.

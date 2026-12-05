@@ -1,6 +1,46 @@
-// W1-W5: setiap gerak terikat pada kata narasi dan muat di dalam scene.
+// W1-W6: setiap gerak terikat pada kata narasi, muat di dalam scene, dan sinkron antar-beat mode seri.
 import {KANVAS, waktuGerak} from '../rencana.mjs';
 import {cariKata, durasiScene, kataScene} from '../waktu.mjs';
+
+const BATAS_JEDA_SFX_FRAME = 54; // 1.8 dtk di 30 fps
+const BATAS_SCENE_PANJANG_FRAME = 225; // 7.5 dtk
+const BATAS_SISA_NARASI_FRAME = 105; // 3.5 dtk
+
+const jumlahKalimat = (teks) =>
+  String(teks ?? '')
+    .replace(/\*/g, '')
+    .split(/[.!?]+/)
+    .map((s) => s.trim())
+    .filter(Boolean).length;
+
+const cekSinkronBeatSeri = (ktx, entri, scene, kata, durasi, waktu, where, lapor) => {
+  if (ktx.script?.mode !== 'seri' || waktu.size !== 1 || !kata.length) return;
+  const satu = waktu.values().next().value;
+  let sfxAkhir = null;
+  for (const ev of scene?.sfx ?? []) {
+    if (!ev?.di || ev.name === 'ding') continue;
+    const f = cariKata(kata, String(ev.di), 1, ktx.modul).frame;
+    if (f !== null && (sfxAkhir === null || f > sfxAkhir.frame)) sfxAkhir = {frame: f, kata: ev.di};
+  }
+  if (sfxAkhir && sfxAkhir.frame - satu.mulai >= BATAS_JEDA_SFX_FRAME) {
+    const jeda = ((sfxAkhir.frame - satu.mulai) / KANVAS.fps).toFixed(1);
+    lapor.warn(
+      where,
+      `W6 hanya 1 gerak ("${satu.jenis}" di frame ${satu.mulai}), padahal SFX fisik pada kata "${sfxAkhir.kata}" baru terjadi ${jeda} dtk kemudian (frame ${sfxAkhir.frame}).`,
+      `Pecah tahapan kejadian di Python menjadi @gerak terpisah dan picu di kata "${sfxAkhir.kata}" pada ${ktx.slug}.3d.json agar visual tidak mendahului narasi.`,
+    );
+    return;
+  }
+  const akhirKata = kata[kata.length - 1]?.start ?? 0;
+  if (durasi >= BATAS_SCENE_PANJANG_FRAME && jumlahKalimat(scene?.narasi) >= 2 && akhirKata - satu.selesai >= BATAS_SISA_NARASI_FRAME) {
+    const sisa = ((akhirKata - satu.selesai) / KANVAS.fps).toFixed(1);
+    lapor.warn(
+      where,
+      `W6 scene panjang multi-kalimat (${(durasi / KANVAS.fps).toFixed(1)} dtk) hanya punya 1 gerak ("${satu.jenis}", selesai di frame ${satu.selesai}), menyisakan ${sisa} dtk narasi tanpa pemicu visual baru.`,
+      `Pecah beat visual berikutnya ke @gerak terpisah dengan kata pemicu "di" sesuai kalimat lanjutannya di ${ktx.slug}.3d.json.`,
+    );
+  }
+};
 
 const cekKataScene = (ktx, entri, where, lapor) => {
   const i = entri.scene - 1;
@@ -63,5 +103,6 @@ export const cekWaktu = (ktx, klip, lapor) =>
         }
       }
     }
+    if (sah) cekSinkronBeatSeri(ktx, entri, ktx.script.scenes[entri.scene - 1], kata, durasi, waktu, where, lapor);
     return sah;
   });

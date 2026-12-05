@@ -33,13 +33,13 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 
 | Kategori | File (`assets/3d/`) | Ukuran Nyata (`skala = 1.0`) | Kegunaan |
 |---|---|---|---|
-| **Vegetasi & Rawa** | `rumput.glb`, `rumput-daun.glb`, `bunga.glb` | Tinggi `0.45 m`, `0.55 m`, `0.38 m` | Penutup tanah organik anti-papan polos |
+| **Vegetasi & Rawa** | `rumput.glb`, `rumput-daun.glb`, `bunga.glb` | Tinggi `0.45 m`, `0.34 m` (`skala_nyata=True`, asli `1.84×1.88×0.55 m`), `0.38 m` | Penutup tanah organik anti-papan polos |
 | | `semak.glb`, `semak-besar.glb`, `teratai.glb` | Tinggi `0.78 m`, `1.15 m`, lebar `0.72 m` | Pangkal pohon/bangunan & permukaan air rawa |
-| **Batu & Tebing** | `batu-kecil.glb`, `batu-besar.glb`, `batu-tinggi.glb` | Tinggi `0.42 m`, `0.95 m`, `1.65 m` | Klaster alam, tepi sungai, dan dasar laut cutaway |
-| | `kayu-gelondong.glb`, `tebing-batu.glb` | Tinggi `0.72 m`, `3.20 m` | Dekorasi tepi hutan/proyek & dinding tebing |
-| **Variasi Pohon** | `pohon-rindang.glb`, `pohon-pinus.glb`, `pohon-palem-miring.glb` | Tinggi `5.20 m`, `5.80 m`, `5.60 m` | Variasi siluet pohon agar tidak kembar |
-| **Permukiman & Teras** | `rumah-modern.glb`, `rumah-tingkat.glb` | Tinggi `5.40 m`, `6.50 m` | Rumah 1 & 2 lantai lolos *Door Test* terhadap maskot |
-| | `pagar-kayu.glb`, `pot-tanaman.glb`, `kanopi-toko.glb` | Tinggi `0.95 m`, `0.68 m`, `0.85 m` | Pagar halaman, sudut interior/teras, & detail fasad |
+| **Batu & Tebing** | `batu-kecil.glb`, `batu-besar.glb`, `batu-tinggi.glb` | `0.79×0.79×0.42 m`, `2.87×3.71×0.95 m`, `1.63×1.13×1.65 m` | Klaster alam, tepi sungai, dan dasar laut cutaway |
+| | `kayu-gelondong.glb`, `tebing-batu.glb` | `0.88×1.48×0.72 m`, `3.20×1.34×3.20 m` | Dekorasi tepi hutan/proyek & dinding tebing alami (hindari balok kotak kaku) |
+| **Variasi Pohon** | `pohon-rindang.glb`, `pohon-pinus.glb`, `pohon-palem-miring.glb` | `3.31×2.97×5.20 m`, `2.62×3.02×5.80 m`, `3.80×4.11×5.60 m` | Variasi siluet pohon agar tidak kembar |
+| **Permukiman & Teras** | `rumah-modern.glb`, `rumah-tingkat.glb` | `7.66×4.49×5.40 m`, `8.16×8.03×6.50 m` | Rumah 1 & 2 lantai lolos *Door Test* terhadap maskot |
+| | `pagar-kayu.glb`, `pot-tanaman.glb`, `kanopi-toko.glb` | `1.67×0.26×0.95 m`, `0.58 m` (`skala_nyata=True`), `1.70×0.31×0.85 m` | Pagar halaman, sudut interior/teras, & detail fasad |
 | **Laut & Pelabuhan** | `pelampung.glb`, `pelampung-bendera.glb`, `kontainer.glb` | Tinggi `2.10 m`, `2.40 m`, `2.55 m` | Pelampung laut + peti kemas dermaga 1:1 |
 | | `perahu-nelayan.glb`, `kapal-tunda.glb` | Panjang `4.80 m`, `8.00 m` | Perahu pesisir & kapal tunda pelabuhan |
 
@@ -87,11 +87,11 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 - **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** konversi Soft-Anime `ShaderToRGB` (bayangan biru-hangat bervolume + AO kontak + rim light + **sambungan `Normal/Bump -> Diffuse`** + *painterly wash* multi-skala berbasis koordinat objek anti-swimming + **Anime Atmospheric Depth Fog** outdoor `18–58 m` ke warna horizon langit, otomatis nonaktif di interior/transparan), *Fine Grease Pencil Line Art* (`radius 0.00095`, otomatis mengecualikan air/awan/latar jauh via `tanpa_garis()`), langit 3-stop `Is Camera Ray`, air 4D beranimasi (`bahan_air()`), *camera breathing* tipis otomatis, **Motion Blur (`0.35`)**, serta `silinder()`/`bola()` halus otomatis.
 - **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
-  - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk analogi makro/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
+  - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk cutaway/X-Ray/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
 - **Kamera `inti.kamera()`:** mendukung `dari`/`ke`/`lihat`/`lihat_ke`, multi-waypoint **`jalur`**, mode **`orbit`** (`pusat`, `pusat_ke`, `radius`, `sudut`, `elevasi`, `langkah` — elevasi aman `±82°`), **`roll`** (Dutch angle), **`gaya_kamera`** (`"halus"`/`"linear"`/`"snappy"`/`"berat"`), rentang **`lensa`** (`[awal, akhir]`), serta **`"dof": 2.8`** (fokus otomatis ke `target_kamera()`).
 - **Efek Kamera & Fisika (`scripts/blender/aset/efek.py`):**
   - `getar_kamera(mulai, selesai, amplitudo=0.08, langkah=2, seed=3)` — *impact shake* meluruh pada `target_kamera()`, aman dipakai bersama `jalur`.
-  - `aliran_panah`, `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `hujan`, `tetes_meresap`, `angin`, `sorot_bahan`.
+  - `aliran_panah`, `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `lontar_jatuh` (lontaran parabolik mendarat/hilang, anti serpihan/cipratan beku di udara), `kepul_asap` (gumpalan asap naik lalu mengecil hilang alami), `hujan`, `tetes_meresap`, `angin`, `sorot_bahan`.
 - **Material & Lingkungan (`scripts/blender/aset/lookdev.py` & `inti.py`):**
   - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
 

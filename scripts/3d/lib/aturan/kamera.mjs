@@ -345,7 +345,7 @@ export const cekKamera = (ktx, klip, lapor) => {
     );
   }
 
-  // K7: transisi ciri khas antar-babak (Remotion whip/zoom atau 3D whip) & disiplin Dutch angle (roll) khusus krisis.
+  // K7: transisi ciri khas antar-babak (Remotion fade/whip/zoom atau 3D whip) & disiplin Dutch angle (roll) khusus krisis.
   let jumlahBatasBabak = 0;
   const transBatasBabak = [];
   const semuaTrans = [];
@@ -392,7 +392,7 @@ export const cekKamera = (ktx, klip, lapor) => {
       lapor.warn(
         'kamera',
         'K7 belum ada transisi ciri khas antar-babak (0 transisi Remotion & 0 shot 3D whip).',
-        'Pasang 1 transisi ciri khas ("whip" atau "zoom") di 2-4 batas pergantian babak utama, atau gunakan shot 3D whip (gaya_kamera: "whip").',
+        'Pasang 1 transisi ciri khas ("fade" cross-dissolve halus, atau "whip"/"zoom" selektif) di 2-4 batas pergantian babak utama, atau gunakan shot 3D whip (gaya_kamera: "whip").',
       );
     }
     const jenisTrans = new Set(semuaTrans);
@@ -400,7 +400,7 @@ export const cekKamera = (ktx, klip, lapor) => {
       lapor.warn(
         'kamera',
         `K7 memakai ${jenisTrans.size} jenis transisi berbeda (${[...jenisTrans].join(', ')}).`,
-        'Batasi 1-2 jenis transisi ciri khas (mis. "whip" atau "zoom") agar identitas seri konsisten.',
+        'Batasi 1-2 jenis transisi ciri khas (mis. "fade", "whip", atau "zoom") agar identitas seri konsisten.',
       );
     }
   }

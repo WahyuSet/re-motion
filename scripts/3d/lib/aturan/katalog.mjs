@@ -9,6 +9,9 @@ const adalahAngkaAtauPasang = (v) =>
   Number.isFinite(v) || (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite));
 const adalahPositifAtauPasang = (v) =>
   (Number.isFinite(v) && v > 0) || (Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n > 0));
+const adalahFokusSah = (v) =>
+  (typeof v === 'string' && v.trim().length > 0) ||
+  (Array.isArray(v) && v.length > 0 && v.every((s) => typeof s === 'string' && s.trim().length > 0));
 
 const cekSkemaKamera = (kamera, namaKamera, where, lapor) => {
   let sah = true;
@@ -171,10 +174,17 @@ const cekGerak = (set, entri, where, lapor) => {
     sah = false;
     lapor.err(where, msg, fix);
   };
-  jenis.forEach((j, i) => {
+  gerak.forEach((g, i) => {
+    const j = g.jenis;
     const def = set.gerak[j];
     if (!def) return err(`C4 gerak "${j}" tidak terdaftar.`, `Pilih: ${pilihan(set.gerak)}.`);
     if (jenis.indexOf(j) !== i) err(`C4 gerak "${j}" ditulis lebih dari sekali.`, 'Sisakan satu.');
+    if (def.fokus !== undefined && !adalahFokusSah(def.fokus)) {
+      err(`C8 fokus gerak "${j}" di katalog harus nama objek atau array nama objek non-kosong.`, 'Contoh: "fokus": "bohlam-lampu-rumah".');
+    }
+    if (g.fokus !== undefined && !adalahFokusSah(g.fokus)) {
+      err(`C8 fokus gerak "${j}" harus nama objek atau array nama objek non-kosong.`, 'Contoh: "fokus": "bohlam-lampu-rumah".');
+    }
     for (const b of def.butuh ?? []) {
       if (!jenis.includes(b)) err(`C5 gerak "${j}" butuh gerak "${b}" di klip yang sama.`, `Tambahkan {"jenis": "${b}", "di": "<kata>"} sebelum "${j}".`);
     }

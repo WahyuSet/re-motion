@@ -106,6 +106,7 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
   fs.mkdirSync(dirOut, {recursive: true});
   const lock = bacaLock(slug, dirData) ?? {versi: 1, klip: {}, gambar: {}};
   const hasil = {dirender: 0, dilewati: 0};
+  const peringatanUji = [];
   const ulang = `npm run ${uji ? '3d:uji' : '3d:render'} -- ${slug}`;
 
   const renderSatu = async (nama, rencana) => {
@@ -115,6 +116,7 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
     fs.rmSync(folder, {recursive: true, force: true});
     const r = await alat.render(rencanaFile, folder, uji);
     if (r.status !== 0) throw new Error(`Render ${nama} gagal (kode ${r.status}).\n${r.ekor}\nUlangi: ${ulang}`);
+    for (const p of r.peringatan ?? []) peringatanUji.push(`${nama}: ${p}`);
     const frame = fs.existsSync(folder) ? fileFrame(folder) : [];
     if (!uji && frame.length !== rencana.frame_akhir) {
       throw new Error(`Render ${nama} hanya menghasilkan ${frame.length} dari ${rencana.frame_akhir} frame.\nUlangi: ${ulang}`);
@@ -141,10 +143,22 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
         hasil.dilewati++;
         continue;
       }
-      const {folder} = await renderSatu(nama, rencana);
+      const cam = ktx.katalog.set[entri.set].kamera[entri.kamera];
+      const rencanaTulis = uji
+        ? {
+            ...rencana,
+            ...(cam.zona_subjek ? {zona_subjek: cam.zona_subjek} : {}),
+            gerak: rencana.gerak.map((g) => {
+              const sumber = (entri.gerak ?? []).find((x) => x.jenis === g.jenis);
+              const f = sumber?.fokus ?? ktx.katalog.set[entri.set].gerak[g.jenis]?.fokus;
+              return f ? {...g, fokus: Array.isArray(f) ? f : [f]} : g;
+            }),
+          }
+        : rencana;
+      const {folder} = await renderSatu(nama, rencanaTulis);
       hasil.dirender++;
       if (uji) {
-        await alat.lembarUji(folder, path.join(dirOut, `${nama}-uji.jpg`), ktx.katalog.set[entri.set].kamera[entri.kamera].zona_subjek);
+        await alat.lembarUji(folder, path.join(dirOut, `${nama}-uji.jpg`), cam.zona_subjek);
         continue;
       }
       await selesaikanEncode();
@@ -184,6 +198,7 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
       lock.gambar[entri.nama] = hash;
       tulisLock(slug, lock, dirData);
     }
+    if (peringatanUji.length) hasil.peringatan = peringatanUji;
     return hasil;
   } catch (err) {
     await selesaikanEncode().catch(() => {});
@@ -211,6 +226,12 @@ if (isMain) {
   try {
     const hasil = await jalankanRender(slug, {uji, paksa: args.includes('--paksa')}, buatAlat(blender));
     console.log(`✓ ${hasil.dirender} dirender, ${hasil.dilewati} dilewati.`);
+    for (const p of hasil.peringatan ?? []) {
+      const fix = p.includes('fokus gerak')
+        ? 'Arahkan jalur kamera (pan/tilt/whip) ke objek fokus saat gerak berjalan, perbesar/dekatkan framing, atau pecah jadi 2 shot.'
+        : 'Geser posisi/jalur kamera atau pindahkan kabel/prop agar lensa bersih dari halangan dekat.';
+      console.log(`  ⚠ ${p} → PERBAIKI: ${fix}`);
+    }
     if (uji) {
       console.log(`Lihat lembar kontak: out/3d/${slug}/scene-NN-uji.jpg dan pratinjau gambar: out/3d/${slug}/<nama>-uji.png.`);
     } else {
