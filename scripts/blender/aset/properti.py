@@ -12,12 +12,14 @@ from inti import (
     bahan,
     bahan_logam,
     bola,
+    fcurves_objek,
     ke_induk,
     kerucut,
     kosong,
     kotak,
     pakai_anime,
     pakai_stylized,
+    rencana,
     silinder,
     silinder_antara,
     ubah,
@@ -435,21 +437,116 @@ def awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0):
     return awan
 
 
-def buih_air(nama, posisi=(0.0, 0.0, 0.0), radius=0.65, lebar=0.14, z_offset=0.03, seed=1):
-    """Pita buih putih bergelombang organik di sekeliling tiang/pelampung/kapal yang menyentuh air."""
+def _bahan_buih_anime():
     mat = bpy.data.materials.get("anime_buih")
-    if mat is None:
-        mat = bpy.data.materials.new("anime_buih")
-        if mat.node_tree is None:
-            mat.use_nodes = True
-        nt = mat.node_tree
-        nt.nodes.clear()
-        out = nt.nodes.new("ShaderNodeOutputMaterial")
-        em = nt.nodes.new("ShaderNodeEmission")
-        em.inputs["Color"].default_value = (0.94, 0.99, 1.0, 1.0)
-        nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new("anime_buih")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.05
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sep_uv.inputs["Vector"])
+
+    # inv_v = 1.0 di tepi dalam (kontak tiang/lambung) -> 0.0 di tepi luar air.
+    inv_v = nt.nodes.new("ShaderNodeMath")
+    inv_v.operation = "SUBTRACT"
+    inv_v.inputs[0].default_value = 1.0
+    nt.links.new(sep_uv.outputs["Y"], inv_v.inputs[1])
+
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.noise_dimensions = "4D"
+    noise.inputs["Scale"].default_value = 3.2
+    noise.inputs["Detail"].default_value = 4.5
+    noise.inputs["Roughness"].default_value = 0.60
+    nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+
+    akhir = max(1, int(rencana().get("frame_akhir", 1)))
+    if akhir > 1:
+        w_in = noise.inputs["W"]
+        w_in.default_value = 0.0
+        w_in.keyframe_insert("default_value", frame=0)
+        w_in.default_value = akhir / 75.0
+        w_in.keyframe_insert("default_value", frame=akhir)
+        for fc in fcurves_objek(nt):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "LINEAR"
+
+    # Modulasi tepi buih dengan noise 4D agar bergerigi organik & bernapas mengikuti ombak.
+    n_shift = nt.nodes.new("ShaderNodeMath")
+    n_shift.operation = "MULTIPLY_ADD"
+    n_shift.inputs[1].default_value = 0.90
+    n_shift.inputs[2].default_value = -0.43
+    nt.links.new(noise.outputs["Fac"], n_shift.inputs[0])
+
+    comb = nt.nodes.new("ShaderNodeMath")
+    comb.operation = "ADD"
+    nt.links.new(inv_v.outputs["Value"], comb.inputs[0])
+    nt.links.new(n_shift.outputs["Value"], comb.inputs[1])
+
+    mr_buih = nt.nodes.new("ShaderNodeMapRange")
+    mr_buih.interpolation_type = "SMOOTHSTEP"
+    mr_buih.clamp = True
+    mr_buih.inputs["From Min"].default_value = 0.18
+    mr_buih.inputs["From Max"].default_value = 0.52
+    mr_buih.inputs["To Min"].default_value = 0.0
+    mr_buih.inputs["To Max"].default_value = 0.94
+    nt.links.new(comb.outputs["Value"], mr_buih.inputs["Value"])
+
+    # Penjaga tepi luar (v = 0.78..1.0) memastikan tidak pernah ada potongan poligon keras.
+    mr_luar = nt.nodes.new("ShaderNodeMapRange")
+    mr_luar.interpolation_type = "SMOOTHSTEP"
+    mr_luar.clamp = True
+    mr_luar.inputs["From Min"].default_value = 0.78
+    mr_luar.inputs["From Max"].default_value = 1.0
+    mr_luar.inputs["To Min"].default_value = 1.0
+    mr_luar.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep_uv.outputs["Y"], mr_luar.inputs["Value"])
+
+    alfa_akhir = nt.nodes.new("ShaderNodeMath")
+    alfa_akhir.operation = "MULTIPLY"
+    nt.links.new(mr_buih.outputs["Result"], alfa_akhir.inputs[0])
+    nt.links.new(mr_luar.outputs["Result"], alfa_akhir.inputs[1])
+
+    mix_w = nt.nodes.new("ShaderNodeMix")
+    mix_w.data_type = "RGBA"
+    wi = [i for i in mix_w.inputs if i.type == "RGBA"]
+    wo = next(o for o in mix_w.outputs if o.type == "RGBA")
+    wi[0].default_value = (0.82, 0.96, 1.0, 1.0)
+    wi[1].default_value = (0.98, 1.0, 1.0, 1.0)
+    nt.links.new(inv_v.outputs["Value"], mix_w.inputs[0])
+    nt.links.new(wo, em.inputs["Color"])
+
+    nt.links.new(alfa_akhir.outputs["Value"], mix_sh.inputs["Fac"])
+    nt.links.new(trans.outputs["BSDF"], mix_sh.inputs[1])
+    nt.links.new(em.outputs["Emission"], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
+    elif hasattr(mat, "blend_method"):
+        mat.blend_method = "BLEND"
+    if hasattr(mat, "shadow_method"):
+        mat.shadow_method = "NONE"
+    mat.use_backface_culling = False
+    return mat
+
+
+def buih_air(nama, posisi=(0.0, 0.0, 0.0), radius=0.65, lebar=0.14, z_offset=0.03, seed=1):
+    """Pita buih putih bergelombang organik beranimasi 4D di sekeliling tiang/pelampung/kapal."""
+    mat = _bahan_buih_anime()
 
     bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
     segs = 64
     dalam, luar = [], []
     for i in range(segs):
@@ -457,18 +554,24 @@ def buih_air(nama, posisi=(0.0, 0.0, 0.0), radius=0.65, lebar=0.14, z_offset=0.0
         w1 = 0.07 * math.sin(5 * t + seed * 0.7) + 0.045 * math.cos(9 * t - seed * 0.5)
         w2 = 0.10 * math.sin(5 * t + seed * 1.1) + 0.055 * math.cos(8 * t + seed * 0.3)
         r_in = max(0.12, radius + w1 * radius)
-        r_out = r_in + max(0.025, lebar + w2 * lebar * 2.5)
+        r_out = r_in + max(0.04, lebar * 1.45 + w2 * lebar * 2.5)
         dalam.append(bm.verts.new((math.cos(t) * r_in, math.sin(t) * r_in, 0.0)))
         luar.append(bm.verts.new((math.cos(t) * r_out, math.sin(t) * r_out, 0.0)))
     for i in range(segs):
         j = (i + 1) % segs
-        bm.faces.new([dalam[i], luar[i], luar[j], dalam[j]])
+        u0 = i / segs
+        u1 = (i + 1) / segs
+        face = bm.faces.new([dalam[i], luar[i], luar[j], dalam[j]])
+        for loop, uv_co in zip(face.loops, ((u0, 0.0), (u0, 1.0), (u1, 1.0), (u1, 0.0))):
+            loop[uv_layer].uv = uv_co
     me = bpy.data.meshes.new(nama)
     bm.to_mesh(me)
     bm.free()
     o = bpy.data.objects.new(nama, me)
     o.location = (posisi[0], posisi[1], posisi[2] + z_offset)
     o.data.materials.append(mat)
+    if hasattr(o, "visible_shadow"):
+        o.visible_shadow = False
     bpy.context.collection.objects.link(o)
     return tanpa_garis(o)
 

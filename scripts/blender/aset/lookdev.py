@@ -853,7 +853,7 @@ def bukit_organik(nama, posisi, radius_x=10.0, radius_y=8.0, tinggi=3.8, hexs="#
 
 
 _KATA_TANPA_GARIS = frozenset(
-    ("air", "laut", "awan", "buih", "pulau", "bukit", "hujan", "angin", "tetes", "ombak", "riak", "gelombang")
+    ("air", "laut", "awan", "buih", "pulau", "bukit", "hujan", "angin", "tetes", "ombak", "riak", "gelombang", "asap", "api", "percik", "ciprat")
 )
 _KATA_TRANSPARAN = frozenset(("air", "tembus", "kaca"))
 _KATA_AIR = frozenset(("air", "laut"))

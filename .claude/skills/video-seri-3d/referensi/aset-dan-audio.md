@@ -75,7 +75,7 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 - `pembatas_jalan(nama, posisi, panjang=1.6, hadap=0.0, skala=1.0)` — *road barrier* merah-putih berkaki.
 - `lampu_kerja(nama, posisi, hadap=0.0, skala=1.0, menyala=True)` — tiang tripod lampu kerja proyek beremisi hangat.
 - `awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0)` — klaster awan melayang kontinu sepanjang shot (otomatis bergaya Ghibli 7-gumpalan halus pada `"lookdev": "anime"`).
-- `buih_air(nama, posisi, radius=0.65, lebar=0.14, z_offset=0.03, seed=1)` — pita buih putih bergelombang organik untuk objek yang menyentuh air (`tanpa_garis`).
+- `buih_air(nama, posisi, radius=0.65, lebar=0.14, z_offset=0.03, seed=1)` — pita buih putih bergelombang organik beranimasi 4D Noise (`BLENDED`, menyatu lembut ke `bahan_air()`, `tanpa_garis`, bebas bayangan).
 - `pulau_cakrawala(nama, daftar_pulau, hexs="#6694C8")` — siluet pulau/bukit cakrawala jauh agar horizon laut/darat tidak hampa (`tanpa_garis`).
 - Daftarkan `"aset/properti.py"` di `dependensi` katalog bila memakainya.
 
@@ -89,9 +89,23 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk cutaway/X-Ray/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
 - **Kamera `inti.kamera()`:** mendukung `dari`/`ke`/`lihat`/`lihat_ke`, multi-waypoint **`jalur`**, mode **`orbit`** (`pusat`, `pusat_ke`, `radius`, `sudut`, `elevasi`, `langkah` — elevasi aman `±82°`), **`roll`** (Dutch angle), **`gaya_kamera`** (`"halus"`/`"linear"`/`"snappy"`/`"berat"`), rentang **`lensa`** (`[awal, akhir]`), serta **`"dof": 2.8`** (fokus otomatis ke `target_kamera()`).
-- **Efek Kamera & Fisika (`scripts/blender/aset/efek.py`):**
+- **Efek Kamera, Fisika & Kit VFX Prosedural EEVEE (`scripts/blender/aset/efek.py`):**
   - `getar_kamera(mulai, selesai, amplitudo=0.08, langkah=2, seed=3)` — *impact shake* meluruh pada `target_kamera()`, aman dipakai bersama `jalur`.
-  - `aliran_panah`, `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `lontar_jatuh` (lontaran parabolik mendarat/hilang, anti serpihan/cipratan beku di udara), `kepul_asap` (gumpalan asap naik lalu mengecil hilang alami), `hujan`, `tetes_meresap`, `angin`, `sorot_bahan`.
+  - **Fisika & Sorotan:** `lentur`, `puntir`, `getar`, `jatuh_roboh`, `terbang_isap`, `lontar_jatuh` (lontaran parabolik mendarat/hilang, anti serpihan beku di udara), `tetes_meresap`, `sorot_bahan`.
+  - **Aturan Keras VFX (Dilarang bikin manual primitif):** dilarang menyalin `_aliran_panah_3d()` ke dalam file set, dilarang memakai bola abu-abu polos untuk asap, dan dilarang memakai kerucut kuning statis untuk api. Pilih helper VFX sesuai medium:
+
+| Kebutuhan Visual | Helper (`aset/efek.py` / `aset/properti.py`) | Keterangan Singkat |
+|---|---|---|
+| Angin, udara, arus air melengkung | `aliran_3d(..., gaya="pita")` | 3 helai pita 3D silang berekor transparan (*Ghibli streamlines*) |
+| Fluida dalam pipa, tekanan, X-Ray | `aliran_3d(..., gaya="chevron")` | Jalur transparan berpola `> > >` berjalan kontinu (shader UV-scroll) |
+| Listrik, sinyal, daya di kabel | `aliran_3d(..., gaya="pulsa", selesai=...)` | Denyut cahaya putih-emas meluncur di kabel (otomatis padam di `selesai`) |
+| Arah putaran, torsi, belok/yaw | `panah_gaya(..., gaya="busur", arah=..., sudut=210)` | Busur melengkung *sweep-in* berujung ramping mengelilingi poros |
+| Daya apung, beban, tekanan searah | `panah_gaya(..., gaya="chevron", arah=...)` | Tumpukan 3 chevron 3D (`^ ^ ^`) berdenyut bergantian |
+| Asap, uap, gas mengepul | `asap_berkepul(...)` | Gugusan puff bervolume Soft-Anime (Fresnel + Noise 4D) naik & memudar |
+| Api, flare, pembakaran | `api_menyala(..., bara=True, lampu=True)` | 3 lidah api 4D Noise berkobar (putih-kuning-oranye) + bara & lampu kedip |
+| Hujan & hembusan angin cuaca | `hujan(..., miring_x=0.14, percik_bawah=...)`, `angin(...)` | Streak/pita transparan gradasi ekor-ke-kepala, bebas bayangan |
+| Cipratan & buih tepi air | `cipratan_air(...)`, `buih_air(...)` | Tetesan oval glossy + riak permukaan & buih 4D animasi |
+| Korsleting, percikan & efek klik/dampak | `percikan_listrik(...)`, `cincin_denyut(...)` | Zig-zag bercahaya tajam & cincin mengembang *snappy* lalu memudar |
 - **Material & Lingkungan (`scripts/blender/aset/lookdev.py` & `inti.py`):**
   - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
 

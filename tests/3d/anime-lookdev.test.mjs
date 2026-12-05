@@ -66,6 +66,11 @@ vor_air = next((n for n in mat_air.node_tree.nodes if n.type == "TEX_VORONOI"), 
 geom_air = next((n for n in mat_air.node_tree.nodes if n.type == "NEW_GEOMETRY"), None)
 assert noise_air.noise_dimensions == "4D" and len(inti.fcurves_objek(mat_air.node_tree)) > 0, "Air 4D tidak beranimasi"
 assert vor_air is not None and vor_air.voronoi_dimensions == "4D" and geom_air is not None, "Shader air stylized Voronoi 4D + posisi dunia hilang"
+mat_buih = bpy.data.materials.get("anime_buih")
+assert mat_buih is not None and getattr(mat_buih, "surface_render_method", "") == "BLENDED", "Material anime_buih harus BLENDED"
+noise_buih = next((n for n in mat_buih.node_tree.nodes if n.type == "TEX_NOISE"), None)
+assert noise_buih is not None and noise_buih.noise_dimensions == "4D" and len(inti.fcurves_objek(mat_buih.node_tree)) > 0, "buih_air tidak memakai 4D Noise beranimasi"
+assert buih.data.uv_layers and len(buih.data.uv_layers) > 0, "buih_air tidak memiliki UVMap"
 assert bpy.context.scene.render.use_motion_blur is False, "Motion Blur seharusnya opt-in (mati secara bawaan)"
 assert bpy.context.scene.eevee.use_raytracing is False, "Raytracing EEVEE seharusnya mati pada mode anime"
 assert bpy.context.scene.eevee.taa_render_samples == 6, f"Sampel bawaan anime seharusnya 6, dapat {bpy.context.scene.eevee.taa_render_samples}"

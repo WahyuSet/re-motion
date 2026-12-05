@@ -302,15 +302,29 @@ def engsel(o, pivot):
     return e
 
 
-def panah(nama, hexs, skala=1.0, emisi=0.3):
-    """Panah menghadap +X dengan titik asal di tengah."""
+def panah(nama, hexs, skala=1.0, emisi=0.35):
+    """Panah ramping menghadap +X dengan titik asal di tengah."""
     induk = kosong((0, 0, 0))
     induk.name = nama
     samping = (0, math.radians(90), 0)
-    batang = silinder(f"{nama}-batang", (-0.12 * skala, 0, 0), 0.06 * skala, 0.45 * skala, hexs, emisi, samping)
-    ujung = kerucut(f"{nama}-ujung", (0.22 * skala, 0, 0), 0.14 * skala, 0.26 * skala, hexs, emisi, samping)
-    ke_induk(batang, induk)
-    ke_induk(ujung, induk)
+    batang = silinder(
+        f"{nama}-batang",
+        (-0.13 * skala, 0, 0),
+        0.036 * skala,
+        0.46 * skala,
+        hexs,
+        emisi,
+        samping,
+        sisi=16,
+        halus=True,
+    )
+    ujung = kerucut(f"{nama}-ujung", (0.21 * skala, 0, 0), 0.105 * skala, 0.28 * skala, hexs, emisi, samping)
+    for p in ujung.data.polygons:
+        p.use_smooth = abs(p.normal.z) < 0.85
+    for bagian in (batang, ujung):
+        if hasattr(bagian, "visible_shadow"):
+            bagian.visible_shadow = False
+        ke_induk(bagian, induk)
     return induk
 
 
