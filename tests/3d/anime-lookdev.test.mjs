@@ -62,7 +62,10 @@ mat_awan = bpy.data.materials.get("anime_awan")
 mr_awan = next((n for n in mat_awan.node_tree.nodes if n.type == "MAP_RANGE"), None)
 assert mr_awan is not None and abs(mr_awan.inputs["From Min"].default_value - (-0.35)) < 1e-4, "MapRange awan -0.35 hilang"
 noise_air = next(n for n in mat_air.node_tree.nodes if n.type == "TEX_NOISE")
+vor_air = next((n for n in mat_air.node_tree.nodes if n.type == "TEX_VORONOI"), None)
+geom_air = next((n for n in mat_air.node_tree.nodes if n.type == "NEW_GEOMETRY"), None)
 assert noise_air.noise_dimensions == "4D" and len(inti.fcurves_objek(mat_air.node_tree)) > 0, "Air 4D tidak beranimasi"
+assert vor_air is not None and vor_air.voronoi_dimensions == "4D" and geom_air is not None, "Shader air stylized Voronoi 4D + posisi dunia hilang"
 assert bpy.context.scene.render.use_motion_blur is False, "Motion Blur seharusnya opt-in (mati secara bawaan)"
 assert bpy.context.scene.eevee.use_raytracing is False, "Raytracing EEVEE seharusnya mati pada mode anime"
 assert bpy.context.scene.eevee.taa_render_samples == 6, f"Sampel bawaan anime seharusnya 6, dapat {bpy.context.scene.eevee.taa_render_samples}"

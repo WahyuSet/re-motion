@@ -308,35 +308,196 @@ def bahan_stylized(
     return m
 
 
+def _warna_geser(hexs, faktor, tambah_biru=0.0):
+    r, g, b, _ = warna(hexs)
+    return (
+        min(1.0, max(0.0, r * faktor)),
+        min(1.0, max(0.0, g * faktor + tambah_biru * 0.45)),
+        min(1.0, max(0.0, b * faktor + tambah_biru)),
+        1.0,
+    )
+
+
+def _animasi_w_linear(node, w_akhir, akhir):
+    w_in = node.inputs["W"]
+    w_in.default_value = 0.0
+    w_in.keyframe_insert("default_value", frame=0)
+    w_in.default_value = w_akhir
+    w_in.keyframe_insert("default_value", frame=akhir)
+
+
 def bahan_air(hexs="#1E88C8", alfa=0.74, riak=10.0, kekuatan=0.09, kabut=None):
-    """Material air reflektif semi-transparan dengan riak 4D bergerak kontinu."""
+    """Material air stylized Soft-Anime/Diorama: koordinat meter dunia, alunan 2-skala 4D, jaring caustics Voronoi 4D, dan Fresnel horizon."""
     anime = pakai_anime()
     kunci = ("air", hexs, alfa, riak, kekuatan, kabut, anime)
     if kunci in _cache:
         return _cache[kunci]
-    m = bahan_stylized(hexs, kasar=0.06 if anime else 0.09, logam=0.0, ao=0.22, noise=riak, bump=kekuatan, kabut=kabut, unik=True)
+    m = bahan_stylized(hexs, kasar=0.05 if anime else 0.08, logam=0.0, ao=0.20, noise=0.0, bump=0.0, kabut=kabut, unik=True)
     m.name = f"air_{hexs}"
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     bsdf.inputs["Alpha"].default_value = alfa
     if "IOR" in bsdf.inputs:
         bsdf.inputs["IOR"].default_value = 1.333
-    if anime:
-        nama_emisi = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
-        bsdf.inputs[nama_emisi].default_value = warna(hexs)
-        bsdf.inputs["Emission Strength"].default_value = 0.26
-    noise_node = next((n for n in nt.nodes if n.type == "TEX_NOISE"), None)
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.85
+
     akhir = max(1, int(rencana().get("frame_akhir", 1)))
-    if noise_node is not None and akhir > 1:
-        noise_node.noise_dimensions = "4D"
-        w_in = noise_node.inputs["W"]
-        w_in.default_value = 0.0
-        w_in.keyframe_insert("default_value", frame=0)
-        w_in.default_value = akhir / 90.0
-        w_in.keyframe_insert("default_value", frame=akhir)
+    skala_dasar = max(0.25, float(riak) / 10.0)
+
+    # Posisi dunia dalam meter nyata (konsisten di laut 92 m maupun tangki 2 m meski mesh di-scale).
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (0.80, 1.45, 1.0)
+    nt.links.new(geom.outputs["Position"], mp.inputs["Vector"])
+    if akhir > 1:
+        mp.inputs["Location"].default_value = (0.0, 0.0, 0.0)
+        mp.inputs["Location"].keyframe_insert("default_value", frame=0)
+        mp.inputs["Location"].default_value = (akhir / 55.0, akhir / 85.0, 0.0)
+        mp.inputs["Location"].keyframe_insert("default_value", frame=akhir)
+
+    # Lapis 1: alunan ombak sedang 4D untuk gradasi lembah-puncak & distorsi organik.
+    noise_ombak = nt.nodes.new("ShaderNodeTexNoise")
+    noise_ombak.noise_dimensions = "4D"
+    noise_ombak.inputs["Scale"].default_value = 0.34 * skala_dasar
+    noise_ombak.inputs["Detail"].default_value = 3.5
+    noise_ombak.inputs["Roughness"].default_value = 0.55
+    nt.links.new(mp.outputs["Vector"], noise_ombak.inputs["Vector"])
+
+    # Lapis 2: riak halus 4D untuk kilau specular matahari.
+    noise_riak = nt.nodes.new("ShaderNodeTexNoise")
+    noise_riak.noise_dimensions = "4D"
+    noise_riak.inputs["Scale"].default_value = 1.85 * skala_dasar
+    noise_riak.inputs["Detail"].default_value = 4.5
+    noise_riak.inputs["Roughness"].default_value = 0.52
+    nt.links.new(mp.outputs["Vector"], noise_riak.inputs["Vector"])
+
+    # Lapis 3: jaring cahaya stylized tajam (Voronoi 4D Distance to Edge) dengan distorsi ombak halus.
+    mix_dist = nt.nodes.new("ShaderNodeMix")
+    mix_dist.data_type = "VECTOR"
+    mix_dist.inputs[0].default_value = 0.075
+    vec_in = [i for i in mix_dist.inputs if i.type == "VECTOR"]
+    vec_out = next(o for o in mix_dist.outputs if o.type == "VECTOR")
+    nt.links.new(mp.outputs["Vector"], vec_in[0])
+    nt.links.new(noise_ombak.outputs["Color"], vec_in[1])
+
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.voronoi_dimensions = "4D"
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = 0.72 * skala_dasar
+    vor.inputs["Randomness"].default_value = 0.85
+    nt.links.new(vec_out, vor.inputs["Vector"])
+
+    if akhir > 1:
+        _animasi_w_linear(noise_ombak, akhir / 90.0, akhir)
+        _animasi_w_linear(noise_riak, akhir / 65.0, akhir)
+        _animasi_w_linear(vor, akhir / 110.0, akhir)
         for fc in fcurves_objek(nt):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
+
+    # Warna dasar gelombang: lembah biru lebih kaya -> puncak lebih cerah.
+    mr_ombak = nt.nodes.new("ShaderNodeMapRange")
+    mr_ombak.clamp = True
+    mr_ombak.inputs["From Min"].default_value = 0.28
+    mr_ombak.inputs["From Max"].default_value = 0.72
+    nt.links.new(noise_ombak.outputs["Fac"], mr_ombak.inputs["Value"])
+
+    mix_gel = nt.nodes.new("ShaderNodeMix")
+    mix_gel.data_type = "RGBA"
+    gel_in = [i for i in mix_gel.inputs if i.type == "RGBA"]
+    gel_out = next(o for o in mix_gel.outputs if o.type == "RGBA")
+    gel_in[0].default_value = _warna_geser(hexs, 0.62)
+    gel_in[1].default_value = _warna_geser(hexs, 1.15, tambah_biru=0.08)
+    nt.links.new(mr_ombak.outputs["Result"], mix_gel.inputs[0])
+
+    # Caustics jaring cahaya tajam (memudar di horizon jauh agar bersih bebas shimmer).
+    mr_caus = nt.nodes.new("ShaderNodeMapRange")
+    mr_caus.interpolation_type = "SMOOTHSTEP"
+    mr_caus.clamp = True
+    mr_caus.inputs["From Min"].default_value = 0.005
+    mr_caus.inputs["From Max"].default_value = 0.072
+    mr_caus.inputs["To Min"].default_value = 1.0
+    mr_caus.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor.outputs["Distance"], mr_caus.inputs["Value"])
+
+    cam_d = nt.nodes.new("ShaderNodeCameraData")
+    mr_jarak = nt.nodes.new("ShaderNodeMapRange")
+    mr_jarak.clamp = True
+    mr_jarak.inputs["From Min"].default_value = 10.0
+    mr_jarak.inputs["From Max"].default_value = 42.0
+    mr_jarak.inputs["To Min"].default_value = 0.42 if anime else 0.32
+    mr_jarak.inputs["To Max"].default_value = 0.08
+    nt.links.new(cam_d.outputs["View Z Depth"], mr_jarak.inputs["Value"])
+
+    mul_caus = nt.nodes.new("ShaderNodeMath")
+    mul_caus.operation = "MULTIPLY"
+    nt.links.new(mr_caus.outputs["Result"], mul_caus.inputs[0])
+    nt.links.new(mr_jarak.outputs["Result"], mul_caus.inputs[1])
+
+    mix_caus = nt.nodes.new("ShaderNodeMix")
+    mix_caus.data_type = "RGBA"
+    caus_in = [i for i in mix_caus.inputs if i.type == "RGBA"]
+    caus_out = next(o for o in mix_caus.outputs if o.type == "RGBA")
+    caus_in[1].default_value = warna("#D6F8FF")
+    nt.links.new(mul_caus.outputs["Value"], mix_caus.inputs[0])
+    nt.links.new(gel_out, caus_in[0])
+
+    # Gradien Fresnel horizon (dekat lebih dalam/bening, jauh lebih cerah menyatu langit).
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.24
+    mr_fres = nt.nodes.new("ShaderNodeMapRange")
+    mr_fres.clamp = True
+    mr_fres.inputs["From Min"].default_value = 0.28
+    mr_fres.inputs["From Max"].default_value = 0.96
+    mr_fres.inputs["To Min"].default_value = 0.0
+    mr_fres.inputs["To Max"].default_value = 0.28
+    nt.links.new(lw.outputs["Facing"], mr_fres.inputs["Value"])
+
+    mix_fres = nt.nodes.new("ShaderNodeMix")
+    mix_fres.data_type = "RGBA"
+    fres_in = [i for i in mix_fres.inputs if i.type == "RGBA"]
+    fres_out = next(o for o in mix_fres.outputs if o.type == "RGBA")
+    fres_in[1].default_value = warna("#74D2FF")
+    nt.links.new(mr_fres.outputs["Result"], mix_fres.inputs[0])
+    nt.links.new(caus_out, fres_in[0])
+
+    # Sambungkan ke rantai AO/kabut yang sudah disiapkan bahan_stylized().
+    mix_ao = next((n for n in nt.nodes if n.type == "MIX" and n.data_type == "RGBA" and n.blend_type == "MULTIPLY"), None)
+    if mix_ao is not None:
+        ao_in = [i for i in mix_ao.inputs if i.type == "RGBA"]
+        nt.links.new(fres_out, ao_in[0])
+    else:
+        nt.links.new(fres_out, bsdf.inputs["Base Color"])
+
+    if anime:
+        nama_emisi = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
+        sumber_akhir = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else fres_out
+        nt.links.new(sumber_akhir, bsdf.inputs[nama_emisi])
+        bsdf.inputs["Emission Strength"].default_value = 0.20
+
+    # Gabungan bump 2-skala untuk kilau matahari tajam pada permukaan air.
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY"
+    m1.inputs[1].default_value = 0.60
+    nt.links.new(noise_ombak.outputs["Fac"], m1.inputs[0])
+
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    m2.inputs[1].default_value = 0.40
+    nt.links.new(noise_riak.outputs["Fac"], m2.inputs[0])
+
+    m_add = nt.nodes.new("ShaderNodeMath")
+    m_add.operation = "ADD"
+    nt.links.new(m1.outputs["Value"], m_add.inputs[0])
+    nt.links.new(m2.outputs["Value"], m_add.inputs[1])
+
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = min(0.55, max(0.24, float(kekuatan) * 3.0))
+    b.inputs["Distance"].default_value = 0.16
+    nt.links.new(m_add.outputs["Value"], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+
     if hasattr(m, "surface_render_method"):
         m.surface_render_method = "BLENDED"
     elif hasattr(m, "blend_method"):
