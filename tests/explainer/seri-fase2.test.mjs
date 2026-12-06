@@ -5,7 +5,7 @@ import {kotakItem} from '../../scripts/lib/explainer-cek/kotak.mjs';
 import {importTs} from '../../scripts/lib/load-script.mjs';
 
 const {hitungTransformItem} = await importTs('src/explainer/timing.ts');
-const {getExplainerDuration, slotHudScene} = await importTs('src/explainer/prep.ts');
+const {FADE_JUDUL_HOOK, getExplainerDuration, hitungOpasitasJudulHook, slotHudScene} = await importTs('src/explainer/prep.ts');
 
 // Pakai klip existing yang pasti ada di public/ agar tidak bergantung pada render baru.
 const KLIP = [
@@ -237,4 +237,62 @@ test('slotHudScene membagi rentang HUD kontigu tanpa celah atau tumpang-tindih s
   }
   const akhir = slots[slots.length - 1];
   assert.equal(akhir.from + akhir.duration, total);
+});
+
+test('skema menerima niche & formatHook valid dan menolak nilai di luar enum (S1)', async () => {
+  const ok = buatNaskahSeri(3);
+  ok.niche = 'bahaya';
+  ok.formatHook = 'pov';
+  delete ok.scenes[0].fase;
+  ok.scenes[0].narasi = 'POV: kabel lift putus di lantai tiga puluh.';
+  const resOk = await validasiExplainer(ok, 'pilot-niche-ok');
+  assert.deepEqual(resOk.errors, []);
+  assert.deepEqual(resOk.warnings, []);
+
+  const salah = buatNaskahSeri(3);
+  salah.niche = 'kuliner';
+  salah.formatHook = 'clickbait';
+  const resSalah = await validasiExplainer(salah, 'pilot-niche-salah');
+  assert.ok(resSalah.errors.some((e) => e.includes('niche "kuliner"')), resSalah.errors.join('\n'));
+  assert.ok(resSalah.errors.some((e) => e.includes('formatHook "clickbait"')), resSalah.errors.join('\n'));
+});
+
+test('H1 melonggarkan batas minimal ke 5 kata untuk mode seri non-bikin; H7 murni warning (0 error)', async () => {
+  const pendek5 = buatNaskahSeri(3);
+  pendek5.niche = 'bahaya';
+  pendek5.formatHook = 'pov';
+  delete pendek5.scenes[0].fase;
+  pendek5.scenes[0].narasi = 'Kabel lift putus, kamu jatuh?';
+  const res5 = await validasiExplainer(pendek5, 'pilot-5-kata');
+  assert.deepEqual(res5.errors, []);
+  assert.deepEqual(res5.warnings, []);
+
+  const terlaluPendek = buatNaskahSeri(3);
+  terlaluPendek.formatHook = 'pov';
+  delete terlaluPendek.scenes[0].fase;
+  terlaluPendek.scenes[0].narasi = 'Kabel lift putus sekarang?';
+  const res4 = await validasiExplainer(terlaluPendek, 'pilot-4-kata');
+  assert.ok(res4.warnings.some((w) => w.includes('H1') && w.includes('minimal 5')), res4.warnings.join('\n'));
+
+  const pakaiFase = buatNaskahSeri(3);
+  pakaiFase.formatHook = 'kenapa';
+  pakaiFase.scenes[0].narasi = 'Bayangin lembaran baja di truk dikirim digulung semua orang takut.';
+  pakaiFase.scenes[0].judulSampai = 'tidakada';
+  const resH7 = await validasiExplainer(pakaiFase, 'pilot-h7');
+  assert.deepEqual(resH7.errors, []);
+  assert.ok(resH7.warnings.some((w) => w.includes('H7') && w.includes('masih memasang fase')), resH7.warnings.join('\n'));
+  assert.ok(resH7.warnings.some((w) => w.includes('H7') && w.includes('pemanasan basi')), resH7.warnings.join('\n'));
+  assert.ok(resH7.warnings.some((w) => w.includes('H7') && w.includes('judulSampai')), resH7.warnings.join('\n'));
+});
+
+test('hitungOpasitasJudulHook memudarkan judul Frame-0 selama 6 frame tepat sebelum slot HUD Scene 2', () => {
+  assert.equal(hitungOpasitasJudulHook(0), 1);
+  assert.equal(hitungOpasitasJudulHook(120), 1);
+  assert.equal(hitungOpasitasJudulHook(100 - FADE_JUDUL_HOOK, 100), 1);
+  assert.equal(hitungOpasitasJudulHook(97, 100), 0.5);
+  assert.equal(hitungOpasitasJudulHook(100, 100), 0);
+  assert.equal(hitungOpasitasJudulHook(115, 100), 0);
+  // Mengambil batas terawal jika judulSampai lebih cepat daripada tutupJudulDi
+  assert.equal(hitungOpasitasJudulHook(60, 100, 60), 0);
+  assert.equal(hitungOpasitasJudulHook(54, 100, 60), 1);
 });

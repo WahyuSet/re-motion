@@ -3,9 +3,11 @@
 export const KATA_KONTRAS = ['kok', 'kenapa', 'padahal', 'cuma', 'ternyata', 'malah', 'bukan'];
 const MAX_BARIS = 28;
 const MIN_KATA_HOOK = 7;
+const MIN_KATA_HOOK_SERI_DINAMIS = 5;
 const MAX_KATA_HOOK = 14;
 const MIN_KANDIDAT = 5;
 const MIN_SKOR = 7;
+const PEMBUKA_BASI_HOOK = /^\s*(?:bayangin|pernah\s+(?:gak|ga|nggak|tidak)\s+sih|tahukah\s+kamu|mari\s+kita)\b/i;
 
 const bersih = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const punyaKontras = (teks) => teks.split(/\s+/).map(bersih).some((w) => KATA_KONTRAS.includes(w));
@@ -38,24 +40,50 @@ export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = fals
   const scenes = script?.scenes ?? [];
   if (script?.thumbnail) cekBaris(script.thumbnail, 'thumbnail', lapor, {cekBaris2: !legacy && !seri});
 
+  const hookDinamis = seri && Boolean(script?.formatHook) && script.formatHook !== 'bikin';
+
   for (const [i, scene] of scenes.entries()) {
     if (scene.type !== 'hook') continue;
     const where = `scene ${i + 1} (hook)`;
     if (!scene.fase) cekBaris(scene, where, lapor, {cekBaris2: !legacy && !seri});
+    if (hookDinamis && scene.fase) {
+      lapor.warn(
+        where,
+        `H7 formatHook "${script.formatHook}" masih memasang fase di scene 1 sehingga judul besar Frame 0 disembunyikan.`,
+        'Kosongkan fase di scene 1 agar baris1/baris2 tampil sejak frame 0, lalu mulai HeaderFase di scene 2.',
+      );
+    }
     if (legacy || !scene.narasi?.trim()) continue;
 
-    const n = kata.parseWords(scene.narasi.trim()).length;
-    const {min, max} = profil?.hookKata ?? {min: MIN_KATA_HOOK, max: MAX_KATA_HOOK};
+    const kataNarasi = kata.parseWords(scene.narasi.trim());
+    const n = kataNarasi.length;
     const long = profil?.format === 'landscape';
+    const min = !long && hookDinamis ? MIN_KATA_HOOK_SERI_DINAMIS : (profil?.hookKata?.min ?? MIN_KATA_HOOK);
+    const max = profil?.hookKata?.max ?? MAX_KATA_HOOK;
     const rumus = long
       ? `Pakai salah satu rumus di referensi/hook-judul.md; cold open video long ${min}-${max} kata (±5-20 detik).`
-      : 'Pakai salah satu rumus di referensi/hook-judul.md, 1 kalimat 7-14 kata.';
+      : `Pakai salah satu pola hook, 1 kalimat ${min}-${max} kata.`;
     if (n > max) {
       lapor.warn(where, `H1 Hook narasi terlalu panjang (${n} kata, batas ${max} kata${long ? '' : ' / ~3-4 detik'}).`, rumus);
     } else if (n < min) {
       lapor.warn(where, `H1 Hook narasi terlalu pendek (${n} kata, minimal ${min}).`, rumus);
     }
-    if (!seri && !punyaKontras(scene.narasi.replace(/\*/g, ''))) {
+    const polosNarasi = scene.narasi.replace(/\*/g, '');
+    if (hookDinamis && PEMBUKA_BASI_HOOK.test(polosNarasi)) {
+      lapor.warn(
+        where,
+        `H7 hook formatHook "${script.formatHook}" dibuka dengan kalimat pemanasan basi.`,
+        'Langsung mulai dari situasi, pertanyaan konkret, atau kejadian pemicu di kata pertama.',
+      );
+    }
+    if (scene.judulSampai && !kataNarasi.some((w) => bersih(w.word) === bersih(scene.judulSampai))) {
+      lapor.warn(
+        where,
+        `H7 judulSampai "${scene.judulSampai}" tidak ditemukan di narasi hook.`,
+        'Samakan kata judulSampai dengan salah satu kata di narasi scene 1, atau hapus field judulSampai.',
+      );
+    }
+    if (!seri && !punyaKontras(polosNarasi)) {
       lapor.warn(where, 'H2 hook belum punya kata kontras.', `Masukkan salah satu: ${KATA_KONTRAS.join(', ')}.`);
     }
     if (!(seri && scene.latarVideo)) cekFrameNol(scene.utama, where, lapor);

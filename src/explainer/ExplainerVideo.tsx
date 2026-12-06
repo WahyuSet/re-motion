@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {linearTiming, springTiming, TransitionSeries} from '@remotion/transitions';
 import {fade} from '@remotion/transitions/fade';
 import {slide} from '@remotion/transitions/slide';
@@ -7,10 +7,10 @@ import {wipe} from '@remotion/transitions/wipe';
 import {CHANNEL} from '../channel';
 import {Sfx, SfxContext} from '../components/Sfx';
 import {dorong, kartu, whip, zoom} from '../components/transitions';
-import {frameOfWord, rentangSuara, sceneWords, TRANSITION_FRAMES, volumeMusik} from '../lib/kata';
+import {frameOfWord, rentangSuara, sceneWords, TRANSITION_FRAMES, type TimedWord, volumeMusik} from '../lib/kata';
 import {NARASI_DELAY, narasiFile} from '../lib/narasi';
 import type {Scene as HistoryScene, TransitionType, VideoScript} from '../types';
-import {explainerTransitionFrames, getExplainerDuration, prepareExplainerScript} from './prep';
+import {explainerTransitionFrames, getExplainerDuration, prepareExplainerScript, slotHudScene} from './prep';
 import {gerakLatar} from './timing';
 import {BeatSceneView} from './scenes/BeatScene';
 import {DiagramSceneView} from './scenes/DiagramScene';
@@ -62,18 +62,15 @@ const faseSama = (a?: PhaseHeader, b?: PhaseHeader) =>
 
 const renderExplainerScene = (
   scene: ExplainerScene,
-  fps: number,
+  words: TimedWord[],
   index: number,
   format: FormatExplainer,
-  gayaSubtitle: 'kotak' | 'aktif',
-  prevFase?: PhaseHeader,
+  tutupJudulDi?: number,
 ) => {
-  const words = sceneWords(scene, fps);
   return (
     <AbsoluteFill>
       <FullSceneBackdrop scene={scene} index={index} format={format} />
-      {scene.fase ? <HeaderFase fase={scene.fase} lanjut={faseSama(scene.fase, prevFase)} /> : null}
-      {scene.type === 'hook' ? <HookSceneView scene={scene} words={words} /> : null}
+      {scene.type === 'hook' ? <HookSceneView scene={scene} words={words} tutupJudulDi={tutupJudulDi} /> : null}
       {scene.type === 'beat' ? <BeatSceneView scene={scene} words={words} /> : null}
       {scene.type === 'stage' ? <StageSceneView scene={scene} words={words} /> : null}
       {scene.type === 'diagram' ? <DiagramSceneView scene={scene} words={words} /> : null}
@@ -81,12 +78,6 @@ const renderExplainerScene = (
         const at = (ev.di ? (frameOfWord(words, ev.di) ?? 0) : 0) + (ev.delay ?? 0);
         return <ExplainerSfx key={`scene-sfx-${k}`} name={ev.name} at={at} volume={ev.volume} />;
       })}
-      <ExplainerSubtitle
-        words={words}
-        accentColor={scene.accentColor}
-        overPhoto={Boolean(scene.latar || scene.latarVideo)}
-        gaya={gayaSubtitle}
-      />
     </AbsoluteFill>
   );
 };
@@ -148,7 +139,7 @@ const renderTransition = (type: TransitionType = 'none', key: string) => {
         <TransitionSeries.Transition
           key={key}
           presentation={fade()}
-          timing={linearTiming({durationInFrames: TRANSITION_FRAMES})}
+          timing={linearTiming({durationInFrames: TRANSITION_FRAMES, easing: Easing.inOut(Easing.cubic)})}
         />
       );
   }
@@ -164,15 +155,29 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
 
   const gayaSubtitle = script.gayaSubtitle ?? (script.mode === 'seri' ? 'aktif' : 'kotak');
 
+  const wordsPerScene = script.scenes.map((scene) => sceneWords(scene, fps));
+  const hudSlots = slotHudScene(script.scenes);
+
   const children = script.scenes.flatMap((scene, i) => {
     const narasi = narasiFile(script as unknown as VideoScript, i);
     const trans = scene.transition ?? 'none';
+    const nextScene = i + 1 < script.scenes.length ? script.scenes[i + 1] : undefined;
+    // Jika Scene 1 Hook tampil tanpa HeaderFase dan Scene 2 memakai transisi + HeaderFase,
+    // pudarkan judul besar tepat sebelum slot HUD Scene 2 dimulai agar tidak saling menabrak.
+    const tutupJudulDi =
+      i === 0 &&
+      scene.type === 'hook' &&
+      !scene.fase &&
+      nextScene?.fase &&
+      explainerTransitionFrames(nextScene) > 0
+        ? hudSlots[0]?.duration
+        : undefined;
     return [
       i === 0 ? null : renderTransition(trans, `t-${i}`),
       <TransitionSeries.Sequence key={`s-${i}`} durationInFrames={scene.duration}>
-        {renderExplainerScene(scene, fps, i, profil.format, gayaSubtitle, i > 0 ? script.scenes[i - 1]?.fase : undefined)}
+        {renderExplainerScene(scene, wordsPerScene[i], i, profil.format, tutupJudulDi)}
         {tampilBanner(i, scene, profil.format) ? <BabBanner nomor={nomorBab(script.scenes, i) ?? 0} judul={scene.bab ?? ''} /> : null}
-        {i > 0 && trans !== 'none' ? <Sfx name="whoosh" at={0} /> : null}
+        {i > 0 && trans !== 'none' && trans !== 'fade' ? <Sfx name="whoosh" at={0} /> : null}
         {narasi ? (
           <Sequence from={NARASI_DELAY} layout="none">
             <Audio src={staticFile(narasi)} />
@@ -182,11 +187,28 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     ];
   });
 
+  const hudLayers = script.scenes.map((scene, i) => {
+    const slot = hudSlots[i];
+    const prevFase = i > 0 ? script.scenes[i - 1]?.fase : undefined;
+    return (
+      <Sequence key={`hud-${i}`} from={slot.from} durationInFrames={slot.duration} layout="none">
+        {scene.fase ? <HeaderFase fase={scene.fase} lanjut={faseSama(scene.fase, prevFase)} /> : null}
+        <ExplainerSubtitle
+          words={wordsPerScene[i]}
+          accentColor={scene.accentColor}
+          overPhoto={Boolean(scene.latar || scene.latarVideo)}
+          gaya={gayaSubtitle}
+        />
+      </Sequence>
+    );
+  });
+
   return (
     <SfxContext.Provider value={script.sfx !== false}>
       <GayaTeksContext.Provider value={script.gayaTeks ?? 'kotak'}>
         <AbsoluteFill style={{backgroundColor: script.bg ?? explainerTheme.bg}}>
           <TransitionSeries>{children.filter(Boolean)}</TransitionSeries>
+          {hudLayers}
           {watermarkText ? (
             // Di atas semua scene (latar foto menutup lapisan di bawahnya). Pojok kiri atas, tepat di atas
             // area aman Shorts: sisi kanan atas dipakai ikon aplikasi, judul hook mulai sekitar 13%.

@@ -197,7 +197,7 @@ const JEDA_SCENE = 0.5;
 const JEDA_SCENE_SERI = 0.3;
 /** Batas kalau profil tidak diberikan (= short). */
 const DURASI_SHORT = {min: 0, max: 60};
-/** Batas Short padat untuk seri progresif "Bikin X dari Nol" (4 putaran domino inti; target ideal 55-75 dtk). */
+/** Batas Short padat untuk seri 3D (4 putaran domino inti / 4-5 beat simulasi; target ideal 55-75 dtk). */
 const DURASI_SERI = {min: 45, max: 85};
 
 /** Perkiraan durasi tiap scene (detik), memakai kata.json kalau ada. */
@@ -222,14 +222,14 @@ export const cekDurasi = (script, kataJson, lapor, profil = null) => {
       'video',
       `D3 ${jenis} ${Math.ceil(detik)} detik (batas ${max}).`,
       seri
-        ? 'Pangkas ke 4 putaran domino inti (target 55-75 dtk / 135-185 kata) dan pindahkan detail sekunder ke deskripsi YouTube.'
+        ? 'Pangkas ke 4 putaran domino inti / 4-5 beat simulasi (target 55-75 dtk / 135-185 kata, super padat 45-58 dtk) dan pindahkan detail sekunder ke deskripsi YouTube.'
         : 'Pangkas narasi: buang kalimat yang tidak membawa fakta baru, atau gabungkan dua scene fakta.',
     );
   } else if (detik < min) {
     lapor.warn(
       'video',
       `D4 ${jenis} ${Math.floor(detik)} detik terlalu pendek untuk ${seri ? 'mode seri' : 'video long'} (minimal ${min}).`,
-      seri ? 'Tambah loop masalah -> solusi, atau pakai mode standar.' : 'Tambah bab, atau pakai format short.',
+      seri ? 'Tambah 1 beat simulasi / putaran domino (target 55-75 dtk), atau pakai mode standar.' : 'Tambah bab, atau pakai format short.',
     );
   }
 };

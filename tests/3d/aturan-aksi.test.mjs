@@ -197,3 +197,22 @@ test('A4 mengenali helper acting kepala dan reaksi maskot baru (maskot_lihat, ma
     assert.deepEqual(ok, {errors: [], warnings: []}, helper);
   }
 });
+
+test('A1-A4 tidak false-positive pada naskah observasi/simulasi niche bahaya atau rahasia tanpa verba kontak kamu', async () => {
+  const observasi = await buatSeri((k) => {
+    k.script.niche = 'rahasia';
+    k.script.formatHook = 'kenapa';
+    k.script.scenes[2].narasi = 'Saat truk mengerem mendadak, gulungan baja dua puluh ton siap menggelinding maju.';
+    k.kataJson['2'] = Array.from({length: 12}, (_, i) => [i * 0.4, (i + 1) * 0.4]);
+    k.data.klip[0].gerak = [{jenis: 'lampu-nyala', di: 'truk'}];
+    k.rencanaMd = RENCANA_OK.replace('dorong-mobil', 'lampu-nyala');
+    k.pythonSet = {
+      'uji.py': `
+@gerak("lampu-nyala")
+def lampu_nyala(obj, mulai, selesai, frame_akhir):
+    ubah(obj["lampu"], "location", (0, 0, 1), mulai, selesai)
+`,
+    };
+  });
+  assert.deepEqual(observasi, {errors: [], warnings: []});
+});

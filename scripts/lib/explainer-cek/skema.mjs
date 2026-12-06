@@ -9,6 +9,8 @@ export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'wo
 export const GAYA_TEKS = ['kotak', 'stiker'];
 export const GAYA_SUBTITLE = ['kotak', 'aktif'];
 export const MODE = ['standar', 'seri'];
+export const NICHE = ['bahaya', 'rahasia', 'bangun', 'eksperimen'];
+export const FORMAT_HOOK = ['pov', 'akibat', 'kenapa', 'peringatan', 'rahasia', 'hari-ke', 'bikin'];
 export const KIND = ['prop', 'teks', 'simbol', 'callout'];
 export const GAYA_CALLOUT = ['label', 'peringatan', 'info'];
 export const WARNA_FASE = ['biru', 'merah', 'hijau', 'gelap'];
@@ -47,6 +49,8 @@ const cekSfx = (nilai, where, lapor) => {
 export const cekSkemaNaskah = (script, lapor) => {
   cekEnum(script?.format, FORMAT, 'format', 'naskah', lapor);
   cekEnum(script?.mode, MODE, 'mode', 'naskah', lapor);
+  cekEnum(script?.niche, NICHE, 'niche', 'naskah', lapor);
+  cekEnum(script?.formatHook, FORMAT_HOOK, 'formatHook', 'naskah', lapor);
   cekEnum(script?.gayaTeks, GAYA_TEKS, 'gayaTeks', 'naskah', lapor);
   cekEnum(script?.gayaSubtitle, GAYA_SUBTITLE, 'gayaSubtitle', 'naskah', lapor);
 };

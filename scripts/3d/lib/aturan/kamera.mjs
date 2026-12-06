@@ -368,6 +368,9 @@ export const cekKamera = (ktx, klip, lapor) => {
         jumlahBatasBabak++;
         if (trans !== 'none') transBatasBabak.push(trans);
       }
+    } else if (prevScene && currScene?.fase && !prevScene?.fase) {
+      jumlahBatasBabak++;
+      if (trans !== 'none') transBatasBabak.push(trans);
     }
 
     const warnaFase = currScene?.fase?.warna;

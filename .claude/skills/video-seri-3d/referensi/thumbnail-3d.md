@@ -66,8 +66,9 @@ Setelah menghasilkan `out/explainer/<slug>/thumbnail.jpg` & `thumbnail-kecil.jpg
 1. **Ruang Langit Atas Bersih (0%–35% vertikal):** Subjek utama tidak tertabrak `baris1` dan pill kuning `baris2`.
 2. **Nyatu Gaya 3D Blender & Bebas Kubus Kompetitor:** Visual bergaya *chunky beveled low-poly* penuh tepi-ke-tepi (`edge-to-edge`), bukan kubus diorama melayang di latar krem dan bukan kotak di atas latar hitam.
 3. **Uji 1 Detik Tanpa Teks:** Tutup judulnya — dalam 1 detik penonton langsung menangkap subjek & misteri visualnya.
-4. **Rumus Judul Pertanyaan Kontras:**
-   - `baris1`: ≤ 18 karakter, subjek konkret + koma (mis. `Pipa gas di laut,`, `Kapal selam,`, `Jembatan gantung,`).
-   - `baris2`: 2–4 kata pertanyaan pancingan di pill kuning (mis. `gimana pasangnya?`, `oksigen dari mana?`, `kok gak ambles?`).
+4. **Rumus Judul Thumbnail (Pilih Sesuai `formatHook`):**
+   - **Format `kenapa` / `rahasia` (utama):** `baris1` subjek konkret (`KENAPA BAJA DI TRUK`, `Pipa gas di laut,`), `baris2` pertanyaan pemicu di pill kuning (`DIKIRIM DIGULUNG?`, `gimana pasangnya?`).
+   - **Format `pov` / `akibat` (utama):** `baris1` skenario krisis (`POV: KABEL LIFT PUTUS`, `API MINYAK DISIRAM AIR`), `baris2` taruhan/akibat di pill kuning (`LANGSUNG JATUH BEBAS?`, `SATU DAPUR MELEDAK?`).
+   - **Format `bikin` / `peringatan` / `hari-ke`:** `baris1` ≤ 18–24 karakter + `baris2` 2–4 kata kontras/pertanyaan di pill kuning.
 5. **Panah Tepat Sasaran (jika dipakai):** Ujung panah menunjuk tepat ke titik misteri/mekanisme utama, tidak menutup wajah maskot atau teks.
 6. **Terbaca di `thumbnail-kecil.jpg` (180×320):** Judul dan objek tetap jelas di ukuran kecil seperti di grid channel HP.
