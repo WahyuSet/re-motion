@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import type {TimedWord} from '../../lib/kata';
+import {frameOfWord, type TimedWord} from '../../lib/kata';
+import {hitungOpasitasJudulHook} from '../prep';
 import {Stage} from '../Stage';
 import {useProfil} from '../useProfil';
 import {explainerTheme} from '../theme';
@@ -27,7 +28,9 @@ const outlineShadow = (r: number) => {
 export const HookSceneView: React.FC<{
   scene: HookScene;
   words: TimedWord[];
-}> = ({scene, words}) => {
+  /** Batas frame untuk fade-out otomatis sebelum HeaderFase Scene 2 muncul saat transisi aktif. */
+  tutupJudulDi?: number;
+}> = ({scene, words, tutupJudulDi}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {hook: tata} = useProfil();
@@ -36,6 +39,8 @@ export const HookSceneView: React.FC<{
   const denyut = spring({frame: frame - 10, fps, config: {damping: 10, mass: 0.6}});
   const s1 = 1 + 0.04 * Math.sin(Math.PI * Math.min(1, denyut));
   const s2 = 1 + 0.04 * Math.sin(Math.PI * Math.min(1, Math.max(0, denyut - 0.15)));
+  const judulSampaiFrame = scene.judulSampai ? (frameOfWord(words, scene.judulSampai) ?? undefined) : undefined;
+  const opacityJudul = hitungOpasitasJudulHook(frame, tutupJudulDi, judulSampaiFrame);
 
   // Batas lebar 960 px; judul pendek otomatis lebih besar. Total tinggi 2 baris tetap di bawah ~28%.
   const f1 = fitThumbFontSize(scene.baris1, tata.font1, tata.lebar1);
@@ -50,7 +55,7 @@ export const HookSceneView: React.FC<{
 
   return (
     <AbsoluteFill>
-      {scene.fase ? null : (
+      {scene.fase || opacityJudul <= 0 ? null : (
       <div
         style={{
           position: 'absolute',
@@ -61,6 +66,7 @@ export const HookSceneView: React.FC<{
           flexDirection: 'column',
           alignItems: 'center',
           gap: 18,
+          opacity: opacityJudul,
           zIndex: 30,
         }}
       >

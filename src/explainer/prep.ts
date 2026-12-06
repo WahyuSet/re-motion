@@ -24,7 +24,7 @@ const TRANSISI_BAB = 'whip' as const;
 const tahanAkhir = (scenes: ExplainerScene[]): ExplainerScene[] =>
   scenes.map((s, i) => (i === scenes.length - 1 ? {...s, duration: s.duration + TAHAN_AKHIR} : s));
 
-export const explainerTransitionFrames = (scene?: ExplainerScene) =>
+export const explainerTransitionFrames = (scene?: Pick<ExplainerScene, 'transition'>) =>
   transitionFrames(scene?.transition ?? 'none');
 
 export const getExplainerDuration = (script: ExplainerScript) =>
@@ -32,6 +32,51 @@ export const getExplainerDuration = (script: ExplainerScript) =>
     (total, scene, i) => total + scene.duration - (i === 0 ? 0 : explainerTransitionFrames(scene)),
     0,
   );
+
+export type HudSlot = {from: number; duration: number};
+
+/** Lama fade-out judul Frame-0 HookScene tepat sebelum HeaderFase Scene 2 masuk atau saat judulSampai. */
+export const FADE_JUDUL_HOOK = 6;
+
+/**
+ * Opasitas judul besar 2 baris pada HookScene (tanpa `fase`).
+ * Jika `tutupJudulDi` (batas slot HUD Scene 2 saat transisi aktif) atau `judulSampaiFrame` diisi,
+ * judul memudar mulus selama 6 frame dan sudah 0 tepat pada batas terawal agar tidak menabrak HeaderFase.
+ */
+export const hitungOpasitasJudulHook = (
+  frame: number,
+  tutupJudulDi?: number,
+  judulSampaiFrame?: number,
+): number => {
+  const kandidat = [tutupJudulDi, judulSampaiFrame].filter(
+    (v): v is number => typeof v === 'number' && Number.isFinite(v),
+  );
+  if (!kandidat.length) return 1;
+  const batas = Math.min(...kandidat);
+  if (frame >= batas) return 0;
+  if (frame <= batas - FADE_JUDUL_HOOK) return 1;
+  return (batas - frame) / FADE_JUDUL_HOOK;
+};
+
+/**
+ * Rentang frame global non-tumpang-tindih untuk lapisan HUD (HeaderFase & ExplainerSubtitle)
+ * di luar <TransitionSeries>. Slot scene sebelumnya berhenti tepat saat transisi scene berikutnya
+ * dimulai, jadi HUD tidak pernah bertumpuk atau ikut tergeser/blur saat pergantian babak.
+ */
+export const slotHudScene = (scenes: Pick<ExplainerScene, 'duration' | 'transition'>[]): HudSlot[] => {
+  const starts: number[] = [];
+  let cursor = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    if (i > 0) cursor -= explainerTransitionFrames(scenes[i]);
+    starts.push(cursor);
+    cursor += scenes[i].duration;
+  }
+  const total = cursor;
+  return starts.map((from, i) => ({
+    from,
+    duration: Math.max(1, (i + 1 < starts.length ? starts[i + 1] : total) - from),
+  }));
+};
 
 /**
  * Durasi scene bernarasi = jeda awal + sampai kata terakhir selesai + ekor + `tahan` + transisi berikutnya.

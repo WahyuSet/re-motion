@@ -167,10 +167,23 @@ type BaseExplainerScene = {
   sfx?: SceneSfxEvent[];
 };
 
+export type SeriNiche = 'bahaya' | 'rahasia' | 'bangun' | 'eksperimen';
+
+export type SeriHookFormat =
+  | 'pov'
+  | 'akibat'
+  | 'kenapa'
+  | 'peringatan'
+  | 'rahasia'
+  | 'hari-ke'
+  | 'bikin';
+
 export type HookScene = BaseExplainerScene & {
   type: 'hook';
   baris1: string;
   baris2?: string;
+  /** Opsional: kata di narasi saat judul Frame-0 fade-out halus (bila kosong, tampil penuh sepanjang scene). */
+  judulSampai?: string;
   utama?: StageItem;
   items?: StageItem[];
 };
@@ -258,8 +271,12 @@ export type ExplainerThumbData = {
 
 export type ExplainerScript = {
   format?: 'short' | 'landscape';
-  /** Mode produksi: 'standar' (default @okesini-id) atau 'seri' (Extended Short 90-115 dtk bergaya builder 3D). */
+  /** Mode produksi: 'standar' (default @okesini-id) atau 'seri' (Short 3D padat 55-75 dtk, batas validator 45-85 dtk). */
   mode?: 'standar' | 'seri';
+  /** Opsional (mode seri): rumpun niche episode untuk panduan produksi & validasi. */
+  niche?: SeriNiche;
+  /** Opsional (mode seri): pola hook utama/tambahan episode (selaras dengan katalog hook). */
+  formatHook?: SeriHookFormat;
   bg?: string;
   watermark?: string | false;
   /** Gaya item teks panggung: 'kotak' (default) atau 'stiker' (die-cut, pinggiran putih, miring). */

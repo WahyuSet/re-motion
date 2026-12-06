@@ -67,6 +67,10 @@ test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinema
   assert.ok(narasi.includes('55–75') && narasi.includes('45–85') && narasi.includes('135–185'), 'standar durasi baru di narasi-seri.md');
   assert.ok(sinema.includes('9-12 scene'), 'pacing K5 9-12 scene di sinematografi.md');
   assert.ok(!seri.includes('45–150') && !narasi.includes('45–150') && !seri.includes('75–125') && !narasi.includes('75–125'), 'batas durasi lama masih tertinggal');
+  for (const kata of ['niche', 'formatHook', 'bahaya', 'rahasia', 'bangun', 'eksperimen', 'kenapa', 'pov', 'akibat', 'peringatan', 'hari-ke']) {
+    assert.ok(seri.includes(kata) && narasi.includes(kata), `kata kunci niche/hook "${kata}" harus ada di SKILL.md dan narasi-seri.md`);
+  }
+  assert.ok(narasi.includes('3 Format Hook Utama'), 'pengelompokan 3 format hook utama di narasi-seri.md');
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/sinematografi.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/katalog.md'));
