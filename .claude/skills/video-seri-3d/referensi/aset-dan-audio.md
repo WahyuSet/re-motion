@@ -104,7 +104,7 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 | Asap, uap, gas mengepul | `asap_berkepul(...)` | Gugusan puff bervolume Soft-Anime (Fresnel + Noise 4D) naik & memudar |
 | Api, flare, pembakaran | `api_menyala(..., bara=True, lampu=True)` | 3 lidah api 4D Noise berkobar (putih-kuning-oranye) + bara & lampu kedip |
 | Hujan & hembusan angin cuaca | `hujan(..., miring_x=0.14, percik_bawah=...)`, `angin(...)` | Streak/pita transparan gradasi ekor-ke-kepala, bebas bayangan |
-| Cipratan & buih tepi air | `cipratan_air(...)`, `buih_air(...)` | Tetesan oval glossy + riak permukaan & buih 4D animasi |
+| Cipratan, buih & gelombang ombak | `cipratan_air(...)`, `buih_air(...)`, `gelombang_ombak(...)` | Tetesan oval glossy + riak, buih 4D animasi, & punggungan ombak melengkung berbusa 4D (dilarang bikin ombak dari balok/silinder) |
 | Korsleting, percikan & efek klik/dampak | `percikan_listrik(...)`, `cincin_denyut(...)` | Zig-zag bercahaya tajam & cincin mengembang *snappy* lalu memudar |
 - **Material & Lingkungan (`scripts/blender/aset/lookdev.py` & `inti.py`):**
   - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
@@ -113,13 +113,14 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 
 ## 3. Lapisan Audio: SFX Fisika, BGM, & VO Ekspresif
 
-### 6 SFX Fisika di `public/sfx/` (dibuat oleh `node scripts/buat-sfx-explainer.mjs`)
+### 7 SFX Fisika di `public/sfx/` (dibuat oleh `node scripts/buat-sfx-explainer.mjs`)
 Pasang di level scene lewat `scene.sfx: [{name, di, delay?, volume?}]`:
 
 | Nama SFX | Kapan Dipakai |
 |---|---|
 | `crack` | Bambu patah, jalan/beton retak, sambungan pecah |
-| `splash` | Motor/benda nyemplung ke parit/sungai, air menyembur/meluap |
+| `splash` | Motor/benda nyemplung ke parit/sungai, air menyembur/cipratan hantaman tajam |
+| `wave` | Gulungan ombak laut naik, pecah berbuih, atau gelombang melewati tiang/kapal |
 | `wind` | Hembusan angin kencang, aliran kipas jet |
 | `clank` | Pemasangan balok baja, tiang pancang, cincin beton, kabel, rangka pengaku |
 | `rumble` | Pilar ambles, tanah longsor, mesin bor TBM menggerus batu |

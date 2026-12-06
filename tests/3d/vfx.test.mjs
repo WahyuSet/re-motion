@@ -21,6 +21,7 @@ from aset.efek import (
     asap_berkepul,
     cincin_denyut,
     cipratan_air,
+    gelombang_ombak,
     hujan,
     panah_gaya,
     percikan_listrik,
@@ -61,6 +62,7 @@ pg_ch = panah_gaya("gaya-apung", (-2.2, 0.0, 0.8), gaya="chevron", arah=(0, 0, 1
 pg_bs = panah_gaya("gaya-rotasi", (2.2, 0.0, 1.4), gaya="busur", arah=(0, 1, 0), radius=0.65, sudut=220, mulai=2, frame_akhir=45)
 asap = asap_berkepul("asap-uji", (-1.0, 0.5, 0.5), 4, 45, tinggi_naik=2.4, jumlah=4, durasi=24, jarak_spawn=6)
 ciprat = cipratan_air("ciprat-uji", (0.2, -0.4, 0.05), 6, jumlah=8, radius_sebar=0.75, tinggi=0.9, durasi=16, z_mendarat=0.02)
+ombak = gelombang_ombak("ombak-uji", x_rentang=(-4.0, 4.0), y=-1.0, z_air=0.0, mulai=0, frame_akhir=45, lebar_y=2.8, tinggi=0.58, jumlah=3)
 p_lama = inti.panah("panah-ramping", "#38BDF8", skala=0.9)
 p_lama.location = (0.0, 0.0, 2.5)
 
@@ -91,7 +93,7 @@ assert lampu_api is not None and lampu_api.data.type == "POINT", "Lampu titik ap
 assert abs(pusat_dunia(lidah_api).x - 1.8) < 0.15, "api_menyala lidah salah posisi X"
 
 # 2. Verifikasi seluruh objek VFX aman dari Line Art, bebas bayangan, dan tidak tertimpa ShaderToRGB.
-vfx_roots = (buih, pita, chev, pulsa, pg_ch, pg_bs, asap, ciprat, api, percik, cincin)
+vfx_roots = (buih, pita, chev, pulsa, pg_ch, pg_bs, asap, ciprat, ombak, api, percik, cincin)
 for root in vfx_roots:
     for obj in (root, *root.children_recursive):
         if obj.type != "MESH":

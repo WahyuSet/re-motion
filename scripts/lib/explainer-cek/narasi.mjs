@@ -197,8 +197,8 @@ const JEDA_SCENE = 0.5;
 const JEDA_SCENE_SERI = 0.3;
 /** Batas kalau profil tidak diberikan (= short). */
 const DURASI_SHORT = {min: 0, max: 60};
-/** Batas Extended Short untuk seri progresif "Bikin X dari Nol" (5-8 putaran domino). */
-const DURASI_SERI = {min: 45, max: 150};
+/** Batas Short padat untuk seri progresif "Bikin X dari Nol" (4 putaran domino inti; target ideal 55-75 dtk). */
+const DURASI_SERI = {min: 45, max: 85};
 
 /** Perkiraan durasi tiap scene (detik), memakai kata.json kalau ada. */
 export const detikScene = (script, kataJson) => {
@@ -218,7 +218,13 @@ export const cekDurasi = (script, kataJson, lapor, profil = null) => {
   const detik = perkiraanDurasi(script, kataJson);
   const jenis = kataJson ? 'durasi' : 'perkiraan durasi';
   if (detik > max) {
-    lapor.warn('video', `D3 ${jenis} ${Math.ceil(detik)} detik (batas ${max}).`, 'Pangkas narasi: buang kalimat yang tidak membawa fakta baru, atau gabungkan dua scene fakta.');
+    lapor.warn(
+      'video',
+      `D3 ${jenis} ${Math.ceil(detik)} detik (batas ${max}).`,
+      seri
+        ? 'Pangkas ke 4 putaran domino inti (target 55-75 dtk / 135-185 kata) dan pindahkan detail sekunder ke deskripsi YouTube.'
+        : 'Pangkas narasi: buang kalimat yang tidak membawa fakta baru, atau gabungkan dua scene fakta.',
+    );
   } else if (detik < min) {
     lapor.warn(
       'video',

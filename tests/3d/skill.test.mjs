@@ -63,6 +63,10 @@ test('skill video-seri-3d dan referensinya tersedia dengan aturan narasi, sinema
   }
   const narasi = fs.readFileSync('.claude/skills/video-seri-3d/referensi/narasi-seri.md', 'utf8');
   assert.ok(narasi.includes('Tanpa analogi'), 'Tanpa analogi');
+  assert.ok(seri.includes('55–75') && seri.includes('45–85') && seri.includes('9–12'), 'standar durasi baru di SKILL.md');
+  assert.ok(narasi.includes('55–75') && narasi.includes('45–85') && narasi.includes('135–185'), 'standar durasi baru di narasi-seri.md');
+  assert.ok(sinema.includes('9-12 scene'), 'pacing K5 9-12 scene di sinematografi.md');
+  assert.ok(!seri.includes('45–150') && !narasi.includes('45–150') && !seri.includes('75–125') && !narasi.includes('75–125'), 'batas durasi lama masih tertinggal');
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/sinematografi.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/aset-dan-audio.md'));
   assert.ok(fs.existsSync('.claude/skills/video-seri-3d/referensi/katalog.md'));

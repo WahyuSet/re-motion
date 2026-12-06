@@ -5,6 +5,7 @@ import {kotakItem} from '../../scripts/lib/explainer-cek/kotak.mjs';
 import {importTs} from '../../scripts/lib/load-script.mjs';
 
 const {hitungTransformItem} = await importTs('src/explainer/timing.ts');
+const {getExplainerDuration, slotHudScene} = await importTs('src/explainer/prep.ts');
 
 // Pakai klip existing yang pasti ada di public/ agar tidak bergantung pada render baru.
 const KLIP = [
@@ -18,7 +19,7 @@ const KLIP = [
 const kalimatPendek = (jumlahKalimat) =>
   Array.from({length: jumlahKalimat}, () => 'Baja berdiri kaku menahan beban berat dari atas jalan itu.').join(' ');
 
-const buatNaskahSeri = (kalimatPerScene = 4) => ({
+const buatNaskahSeri = (kalimatPerScene = 3) => ({
   format: 'short',
   mode: 'seri',
   gayaSubtitle: 'aktif',
@@ -88,32 +89,35 @@ const buatNaskahSeri = (kalimatPerScene = 4) => ({
   ],
 });
 
-test('mode seri 95 detik dengan latarVideo, fase, dan callout lulus tanpa error/peringatan', async () => {
-  const {errors, warnings} = await validasiExplainer(buatNaskahSeri(4), 'pilot-seri');
+test('mode seri 72 detik dengan latarVideo, fase, dan callout lulus tanpa error/peringatan', async () => {
+  const {errors, warnings} = await validasiExplainer(buatNaskahSeri(3), 'pilot-seri');
   assert.deepEqual(errors, []);
   assert.deepEqual(warnings, []);
 });
 
-test('mode seri menolak durasi > 150 detik (D3) dan < 45 detik (D4), menerima 125 detik', async () => {
-  const domino = await validasiExplainer(buatNaskahSeri(6), 'pilot-domino');
-  assert.deepEqual(domino.warnings, []);
+test('mode seri menolak durasi > 85 detik (D3) dan < 45 detik (D4), menerima 56-72 detik', async () => {
+  const padat = await validasiExplainer(buatNaskahSeri(2), 'pilot-padat');
+  assert.deepEqual(padat.warnings, []);
 
-  const kepanjangan = await validasiExplainer(buatNaskahSeri(9), 'pilot-panjang');
-  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3') && w.includes('batas 150')), kepanjangan.warnings.join('\n'));
+  const ideal = await validasiExplainer(buatNaskahSeri(3), 'pilot-ideal');
+  assert.deepEqual(ideal.warnings, []);
+
+  const kepanjangan = await validasiExplainer(buatNaskahSeri(4), 'pilot-panjang');
+  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3') && w.includes('batas 85')), kepanjangan.warnings.join('\n'));
 
   const kependekan = await validasiExplainer(buatNaskahSeri(0), 'pilot-pendek');
   assert.ok(kependekan.warnings.some((w) => w.includes('D4')), kependekan.warnings.join('\n'));
 });
 
 test('mode standar tetap membatasi short di 60 detik (D3 tidak longgar)', async () => {
-  const naskah = buatNaskahSeri(4);
+  const naskah = buatNaskahSeri(3);
   delete naskah.mode;
   const {warnings} = await validasiExplainer(naskah, 'pilot-standar');
   assert.ok(warnings.some((w) => w.includes('D3') && w.includes('batas 60')), warnings.join('\n'));
 });
 
 test('skema menolak mode, gayaSubtitle, gayaCallout, dan fase tidak valid', async () => {
-  const naskah = buatNaskahSeri(4);
+  const naskah = buatNaskahSeri();
   naskah.mode = 'aneh';
   naskah.gayaSubtitle = 'karoke';
   naskah.scenes[1].fase = {label: '', judul: '', warna: 'ungu'};
@@ -129,7 +133,7 @@ test('kotakItem menghitung callout dan L1 menjaga jarak bawah HeaderFase (26%)',
   const k = kotakItem(item);
   assert.ok(k && k.kanan > k.kiri && k.bawah > k.atas);
 
-  const naskah = buatNaskahSeri(4);
+  const naskah = buatNaskahSeri();
   naskah.scenes[1].items[0].y = 20;
   const {warnings} = await validasiExplainer(naskah, 'pilot-tabrak');
   assert.ok(warnings.some((w) => w.includes('L1') && w.includes('26%')), warnings.join('\n'));
@@ -148,16 +152,17 @@ test('callout tidak mengambang (float mati secara bawaan)', () => {
 });
 
 test('scene.sfx menerima SFX fisika valid dan menolak nama/kata pemicu tidak valid', async () => {
-  const ok = buatNaskahSeri(4);
+  const ok = buatNaskahSeri();
   ok.scenes[1].sfx = [
     {name: 'crack', di: 'patah', volume: 0.4},
     {name: 'splash', di: 'nyemplung'},
+    {name: 'wave', di: 'lewat', volume: 0.3},
   ];
   const resOk = await validasiExplainer(ok, 'pilot-sfx-ok');
   assert.deepEqual(resOk.errors, []);
   assert.deepEqual(resOk.warnings, []);
 
-  const salah = buatNaskahSeri(4);
+  const salah = buatNaskahSeri();
   salah.scenes[1].sfx = [
     {name: 'ledakan-nuklir', di: 'patah'},
     {name: 'rumble', di: 'kata-ga-ada'},
@@ -168,7 +173,7 @@ test('scene.sfx menerima SFX fisika valid dan menolak nama/kata pemicu tidak val
 });
 
 test('opsi praRender melewati cek eksistensi file latarVideo & thumbnail.latar yang belum dirender', async () => {
-  const naskah = buatNaskahSeri(4);
+  const naskah = buatNaskahSeri();
   naskah.thumbnail = {baris1: 'BIKIN JEMBATAN', baris2: 'DARI NOL!', latar: 'latar/belum-ada-thumb.png'};
   naskah.scenes.forEach((s, i) => {
     s.latarVideo = `klip/belum-ada/scene-0${i + 1}.mp4`;
@@ -184,20 +189,52 @@ test('opsi praRender melewati cek eksistensi file latarVideo & thumbnail.latar y
 });
 
 test('validasi scene.transition: menolak enum tidak valid (S1), memperingatkan scene 1 & intra-babak, meloloskan antar-babak', async () => {
-  const ok = buatNaskahSeri(4);
+  const ok = buatNaskahSeri();
+  ok.scenes[1].transition = 'fade';
   ok.scenes[2].transition = 'whip';
   ok.scenes[4].transition = 'zoom';
   const resOk = await validasiExplainer(ok, 'pilot-trans-ok');
   assert.deepEqual(resOk.errors, []);
   assert.deepEqual(resOk.warnings, []);
 
-  const salah = buatNaskahSeri(4);
+  const salah = buatNaskahSeri();
   salah.scenes[0].transition = 'whip';
   salah.scenes[1].transition = 'whip-pan';
   salah.scenes[3].fase = {...salah.scenes[2].fase};
-  salah.scenes[3].transition = 'whip';
+  salah.scenes[3].transition = 'fade';
   const resSalah = await validasiExplainer(salah, 'pilot-trans-salah');
   assert.ok(resSalah.errors.some((e) => e.includes('S1 transition "whip-pan"')), resSalah.errors.join('\n'));
   assert.ok(resSalah.warnings.some((w) => w.includes('pada scene 1 diabaikan engine')), resSalah.warnings.join('\n'));
   assert.ok(resSalah.warnings.some((w) => w.includes('di dalam babak fase yang sama')), resSalah.warnings.join('\n'));
+});
+
+test('slotHudScene membagi rentang HUD kontigu tanpa celah atau tumpang-tindih saat transisi aktif', () => {
+  assert.deepEqual(slotHudScene([]), []);
+
+  const tanpaTrans = [{duration: 100, transition: 'none'}, {duration: 120, transition: 'none'}, {duration: 90, transition: 'none'}];
+  assert.deepEqual(slotHudScene(tanpaTrans), [
+    {from: 0, duration: 100},
+    {from: 100, duration: 120},
+    {from: 220, duration: 90},
+  ]);
+
+  const campur = [
+    {duration: 100},
+    {duration: 120, transition: 'fade'},
+    {duration: 110, transition: 'none'},
+    {duration: 90, transition: 'whip'},
+  ];
+  const slots = slotHudScene(campur);
+  const total = getExplainerDuration({scenes: campur});
+  assert.deepEqual(slots, [
+    {from: 0, duration: 82},
+    {from: 82, duration: 120},
+    {from: 202, duration: 92},
+    {from: 294, duration: 90},
+  ]);
+  for (let i = 1; i < slots.length; i++) {
+    assert.equal(slots[i - 1].from + slots[i - 1].duration, slots[i].from);
+  }
+  const akhir = slots[slots.length - 1];
+  assert.equal(akhir.from + akhir.duration, total);
 });

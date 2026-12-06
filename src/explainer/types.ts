@@ -46,7 +46,8 @@ export type ExplainerSfxName =
   | 'wind'
   | 'clank'
   | 'rumble'
-  | 'switch';
+  | 'switch'
+  | 'wave';
 
 export type SceneSfxEvent = {
   name: ExplainerSfxName;

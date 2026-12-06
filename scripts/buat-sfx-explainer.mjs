@@ -215,6 +215,33 @@ const buatSwitch = () => {
   });
 };
 
+// 12. wave: gulungan ombak laut naik, pecah berbuih, lalu surut alami
+const buatWave = () => {
+  const rand = prng(1212);
+  let lpSub = 0;
+  let lpMid = 0;
+  let lpHi = 0;
+  return buatSamples(1.65, (t, p) => {
+    const n = rand();
+    // Envelope gulungan naik cepat -> puncak pecah di ~38% -> surut panjang alami.
+    const swellEnv = Math.sin(Math.PI * Math.pow(p, 0.72)) ** 1.35;
+    const crestEnv = Math.exp(-(((p - 0.42) / 0.17) ** 2)) * 0.95 + Math.exp(-Math.max(0, p - 0.42) * 3.8) * 0.55 * (p > 0.30 ? Math.min(1, (p - 0.30) / 0.12) : 0);
+    const churn = 0.86 + 0.14 * Math.sin(TAU * 4.2 * t + 0.7 * Math.sin(TAU * 1.6 * t));
+
+    const cutSub = 0.016 + 0.018 * swellEnv;
+    lpSub += (n - lpSub) * cutSub;
+
+    const cutMid = 0.09 + 0.18 * Math.min(1, crestEnv);
+    lpMid += (n - lpMid) * cutMid;
+    lpHi += (lpMid - lpHi) * 0.032;
+    const foam = (lpMid - lpHi) * crestEnv * churn;
+
+    const tailFade = p > 0.86 ? (1 - p) / 0.14 : 1;
+    const headFade = Math.min(1, t / 0.06);
+    return (lpSub * 4.2 * swellEnv + foam * 2.1) * headFade * tailFade;
+  });
+};
+
 const outDir = path.resolve('public/sfx');
 await fs.mkdir(outDir, {recursive: true});
 
@@ -230,6 +257,7 @@ const daftar = [
   ['clank.wav', buatClank()],
   ['rumble.wav', buatRumble()],
   ['switch.wav', buatSwitch()],
+  ['wave.wav', buatWave()],
 ];
 
 const timpa = process.argv.includes('--timpa');

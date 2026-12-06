@@ -4,14 +4,14 @@ Narasi seri 3D ditulis seperti mengajak teman merakit sesuatu dari nol dalam **1
 
 ---
 
-## 1. Standar Durasi & Pacing (Default: Domino Mengalir 75–125 Detik)
+## 1. Standar Durasi & Pacing (Default: Short Padat Mengalir 55–75 Detik)
 
-Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi rapat (`EKOR_SERI = 2` frame) agar suara mengalir satu napas antar shot.
+Validator `DURASI_SERI` mengizinkan **`45–85 detik`** dengan ekor transisi rapat (`EKOR_SERI = 2` frame) agar suara mengalir satu napas antar shot dan durasi tidak membengkak mendekati 2 menit.
 
 | Mode | Durasi Total | Jumlah Putaran Domino | Estimasi Shot | Total Kata |
 |---|---|---|---|---|
-| **Domino Mengalir (Default)** | **75–125 detik** | **5–7 putaran berantai** | **12–18 shot** (nyaman 4–7 dtk/shot; babak > 8,5 dtk pakai multi-beat `jalur` >= 3 titik dalam 1 scene) | **±180–300 kata** |
-| **Padat (Opsional bila diminta singkat)** | 45–60 detik | 3–4 putaran berantai | 8–12 shot (4–6 dtk/shot) | ±110–145 kata |
+| **Short Padat Mengalir (Default)** | **55–75 detik** | **4 putaran domino inti** | **9–12 shot** (nyaman 4–7 dtk/shot; babak > 8,5 dtk pakai multi-beat `jalur` >= 3 titik dalam 1 scene) | **±135–185 kata** |
+| **Super Padat (`< 1 Menit`, Opsional)** | 45–58 detik | 3–4 putaran berantai | 8–10 shot (4–6 dtk/shot) | ±110–140 kata |
 
 > **Transisi & Pacing Babak:** jangan memecah 1 gagasan singkat menjadi terlalu banyak klip 3 detik yang memperlambat render. Untuk babak solusi 9–12 detik, cukup **1 scene** dengan **multi-beat `jalur`** di Blender (atau pecah 2 scene berurutan dengan `fase` identik & hard cut `'none'` bila berganti panggung atau sudut cutaway internal). Pasang `transition: 'whip'` atau `'zoom'` hanya di **2–4 batas pergantian babak besar** (`!faseSama`), jangan di dalam babak yang sama.
 
@@ -30,7 +30,7 @@ Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi ra
    - *Contoh domino kuat:* TBM maju → *tabung bajanya ikut maju, belakangnya kosong & ambrol* → pasang cincin beton → *cincin lebih kecil dari lubang galian, gedung di atas retak* → suntik semen (`grouting`) → *sambungan beton masih rembes, terowongan kebanjiran* → pasang karet (`gasket`).
    - *Contoh lemah (hindari):* Atap melengkung → *(putus)* ganti topik ke TBM → *(putus)* ganti topik ke kipas jet.
 4. **1 *Mid-Video Wow Fact* + *Real-World Payoff* Wajib:**
-   - **Di pertengahan video (detik 45–85):** sisipkan 1 fakta/angka tak terduga (*"nunggu dinginnya bisa sampai seratus dua puluh lima tahun"*, *"dicangkul sampai tua gak kelar"*) atau *Chekhov's Gun* (komponen awal dipakai lagi di babak akhir) sebagai lonjakan retensi.
+   - **Di pertengahan video (detik 20–45):** sisipkan 1 fakta/angka tak terduga (*"nunggu dinginnya bisa sampai seratus dua puluh lima tahun"*, *"dicangkul sampai tua gak kelar"*) atau *Chekhov's Gun* (komponen awal dipakai lagi di babak akhir) sebagai lonjakan retensi.
    - **Di penutup sebelum CTA:** wajib tutup dengan **momen "oh pantesan!" dunia nyata** (`Makanya kalau kamu naik MRT, dinding terowongannya bergaris-garis...` / `Ini namanya jembatan kabel kayak Suramadu.`), baru masuk penutup jujur: **`Selamat, kamu udah bikin [X]. Besok mau bikin apa lagi?`**
    - *(Opsional)* Catchphrase `Oke, sini gue jelasin.` bersifat **opsional** — default-nya tidak perlu diselipkan di Shot 3 agar tidak memotong rantai domino awal.
 
@@ -46,6 +46,7 @@ Validator `DURASI_SERI` mengizinkan **`45–150 detik`** dengan ekor transisi ra
 | **4. Pemecah Pola** | Mencegah ritme `Tapi/Jadi` terasa monoton di titik balik | Pakai di babak tengah & pamungkas | Tengah: *"Terus gimana kalau..."* / *"Biar makin..."*<br>Pamungkas: *"Terakhir,..."* |
 
 ### Aturan Ritme Lisan ("Langsung Klik" untuk Orang Awam)
+- **Disiplin 4 putaran inti (~14–20 kata/shot):** pilih 4 rantai masalah-solusi paling berdampak agar tiap ~5–7 detik selalu ada eskalasi visual baru. Simpan mekanisme sekunder (putaran ke-5+) ke deskripsi YouTube atau *pinned comment*, jangan dipaksa masuk narasi Short.
 - **Tanpa analogi (narasi & visual tetap urut):** dilarang menyelipkan analogi atau shot eksperimen benda lain (mis. *hand sanitizer*, *mangkuk baja*, *sedotan*, *"sama kayak..."*, *"ingat rasa..."*). Terangkan sebab-akibat fisiknya langsung pada objek utama yang sedang dibangun agar cerita mengalir dan evolusi visualnya tetap berurutan.
 - **Kalimat pendek beruntun (3–10 kata):** pecah mekanisme ganda jadi dua kalimat pendek. Jangan jejalkan 2 aksi besar ke dalam 1 kalimat 16 kata.
 - **Nol jargon fisika sebelum `"Ini namanya X."`:** ganti istilah buku teks dengan kerja fisik konkret langsung pada objeknya:

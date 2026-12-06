@@ -2040,3 +2040,279 @@ def cincin_denyut(
     _animasi_linear_nt(nt)
     o.data.materials.append(mat)
     return _tandai_vfx(o, bayangan=False)
+
+
+def _mesh_punggungan_ombak(nama, panjang_x, lebar_y, tinggi, arah=1, seed=1, segs_x=22, segs_y=24):
+    """Punggungan ombak melengkung asimetris (*cresting wave*) dengan ujung melandai halus ke permukaan air."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    sgn = 1.0 if arah >= 0 else -1.0
+    t_crest = 0.72
+    grid = []
+    for iy in range(segs_y + 1):
+        v = iy / segs_y
+        y = (v - 0.5) * float(lebar_y)
+        env_v = math.sin(math.pi * v) ** 0.55
+        x_sway = 0.14 * float(panjang_x) * math.sin(2.0 * math.pi * v + seed * 1.1) * math.sin(math.pi * v)
+        h_var = 1.0 + 0.14 * math.sin(3.0 * math.pi * v + seed * 0.7)
+        baris = []
+        for ix in range(segs_x + 1):
+            u = ix / segs_x
+            if u <= t_crest:
+                h_u = math.sin(0.5 * math.pi * (u / t_crest)) ** 1.35
+            else:
+                h_u = math.cos(0.5 * math.pi * ((u - t_crest) / (1.0 - t_crest))) ** 0.75
+            curl = 0.12 * float(panjang_x) * math.exp(-(((u - 0.72) / 0.17) ** 2))
+            x = ((u - 0.5) * float(panjang_x) + curl * env_v + x_sway) * sgn
+            z = float(tinggi) * h_u * env_v * h_var - 0.04
+            baris.append(bm.verts.new((x, y, z)))
+        grid.append(baris)
+
+    for iy in range(segs_y):
+        v0, v1 = iy / segs_y, (iy + 1) / segs_y
+        for ix in range(segs_x):
+            u0, u1 = ix / segs_x, (ix + 1) / segs_x
+            face = bm.faces.new([grid[iy][ix], grid[iy][ix + 1], grid[iy + 1][ix + 1], grid[iy + 1][ix]])
+            for loop, uv_co in zip(face.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+                loop[uv_layer].uv = uv_co
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(nama)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new(nama, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def _shader_ombak_anime(nama, tinggi, hexs_dalam, hexs_puncak, hexs_buih, mulai, f_end, selesai=None):
+    mat, nt, em, mix_sh = _buat_mat_vfx(nama)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sep_uv.inputs["Vector"])
+
+    sep_obj = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep_obj.inputs["Vector"])
+
+    h_norm = nt.nodes.new("ShaderNodeMapRange")
+    h_norm.clamp = True
+    h_norm.inputs["From Min"].default_value = 0.0
+    h_norm.inputs["From Max"].default_value = max(0.08, float(tinggi))
+    nt.links.new(sep_obj.outputs["Z"], h_norm.inputs["Value"])
+
+    # Noise 4D posisi dunia untuk buih puncak (whitecap) organik yang terus bergerak.
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.noise_dimensions = "4D"
+    noise.inputs["Scale"].default_value = 2.6
+    noise.inputs["Detail"].default_value = 4.5
+    noise.inputs["Roughness"].default_value = 0.62
+    nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+    dur_f = max(1, int(f_end) - int(mulai))
+    w_in = noise.inputs["W"]
+    w_in.default_value = 0.0
+    w_in.keyframe_insert("default_value", frame=int(mulai))
+    w_in.default_value = dur_f / 42.0
+    w_in.keyframe_insert("default_value", frame=int(f_end))
+
+    # Gradasi tubuh air ombak: biru dalam -> pirus cerah tembus cahaya -> cyan muda.
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "EASE"
+    e0, e1 = ramp.color_ramp.elements[0], ramp.color_ramp.elements[1]
+    e0.position = 0.0
+    e0.color = warna(hexs_dalam)
+    e1.position = 0.56
+    e1.color = warna(hexs_puncak)
+    e2 = ramp.color_ramp.elements.new(0.86)
+    e2.color = warna("#A5F3FC")
+    nt.links.new(h_norm.outputs["Result"], ramp.inputs["Fac"])
+
+    # Masker buih putih bergerigi di bibir puncak ombak.
+    n_shift = nt.nodes.new("ShaderNodeMath")
+    n_shift.operation = "MULTIPLY_ADD"
+    n_shift.inputs[1].default_value = 0.52
+    n_shift.inputs[2].default_value = -0.24
+    nt.links.new(noise.outputs["Fac"], n_shift.inputs[0])
+
+    foam_drive = nt.nodes.new("ShaderNodeMath")
+    foam_drive.operation = "ADD"
+    nt.links.new(h_norm.outputs["Result"], foam_drive.inputs[0])
+    nt.links.new(n_shift.outputs["Value"], foam_drive.inputs[1])
+
+    busa = nt.nodes.new("ShaderNodeMapRange")
+    busa.interpolation_type = "SMOOTHSTEP"
+    busa.clamp = True
+    busa.inputs["From Min"].default_value = 0.66
+    busa.inputs["From Max"].default_value = 0.86
+    nt.links.new(foam_drive.outputs["Value"], busa.inputs["Value"])
+
+    mix_w = nt.nodes.new("ShaderNodeMix")
+    mix_w.data_type = "RGBA"
+    wi = [i for i in mix_w.inputs if i.type == "RGBA"]
+    wo = next(o for o in mix_w.outputs if o.type == "RGBA")
+    wi[1].default_value = warna(hexs_buih)
+    nt.links.new(busa.outputs["Result"], mix_w.inputs[0])
+    nt.links.new(ramp.outputs["Color"], wi[0])
+    nt.links.new(wo, em.inputs["Color"])
+
+    em_str = nt.nodes.new("ShaderNodeMath")
+    em_str.operation = "MULTIPLY_ADD"
+    em_str.inputs[1].default_value = 0.35
+    em_str.inputs[2].default_value = 1.05
+    nt.links.new(busa.outputs["Result"], em_str.inputs[0])
+    nt.links.new(em_str.outputs["Value"], em.inputs["Strength"])
+
+    # Pemudaran halus pada seluruh tepi (depan, belakang, kiri, kanan, dan dasar) agar menyatu ke bahan_air().
+    u_in = nt.nodes.new("ShaderNodeMapRange")
+    u_in.interpolation_type = "SMOOTHSTEP"
+    u_in.clamp = True
+    u_in.inputs["From Min"].default_value = 0.0
+    u_in.inputs["From Max"].default_value = 0.18
+    nt.links.new(sep_uv.outputs["X"], u_in.inputs["Value"])
+
+    u_out = nt.nodes.new("ShaderNodeMapRange")
+    u_out.interpolation_type = "SMOOTHSTEP"
+    u_out.clamp = True
+    u_out.inputs["From Min"].default_value = 0.90
+    u_out.inputs["From Max"].default_value = 1.0
+    u_out.inputs["To Min"].default_value = 1.0
+    u_out.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep_uv.outputs["X"], u_out.inputs["Value"])
+
+    v_in = nt.nodes.new("ShaderNodeMapRange")
+    v_in.interpolation_type = "SMOOTHSTEP"
+    v_in.clamp = True
+    v_in.inputs["From Min"].default_value = 0.0
+    v_in.inputs["From Max"].default_value = 0.16
+    nt.links.new(sep_uv.outputs["Y"], v_in.inputs["Value"])
+
+    v_out = nt.nodes.new("ShaderNodeMapRange")
+    v_out.interpolation_type = "SMOOTHSTEP"
+    v_out.clamp = True
+    v_out.inputs["From Min"].default_value = 0.84
+    v_out.inputs["From Max"].default_value = 1.0
+    v_out.inputs["To Min"].default_value = 1.0
+    v_out.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep_uv.outputs["Y"], v_out.inputs["Value"])
+
+    h_fade = nt.nodes.new("ShaderNodeMapRange")
+    h_fade.interpolation_type = "SMOOTHSTEP"
+    h_fade.clamp = True
+    h_fade.inputs["From Min"].default_value = 0.0
+    h_fade.inputs["From Max"].default_value = 0.18
+    h_fade.inputs["To Min"].default_value = 0.0
+    h_fade.inputs["To Max"].default_value = 0.92
+    nt.links.new(h_norm.outputs["Result"], h_fade.inputs["Value"])
+
+    m_uv1 = nt.nodes.new("ShaderNodeMath")
+    m_uv1.operation = "MULTIPLY"
+    nt.links.new(u_in.outputs["Result"], m_uv1.inputs[0])
+    nt.links.new(u_out.outputs["Result"], m_uv1.inputs[1])
+
+    m_uv2 = nt.nodes.new("ShaderNodeMath")
+    m_uv2.operation = "MULTIPLY"
+    nt.links.new(v_in.outputs["Result"], m_uv2.inputs[0])
+    nt.links.new(v_out.outputs["Result"], m_uv2.inputs[1])
+
+    m_uv = nt.nodes.new("ShaderNodeMath")
+    m_uv.operation = "MULTIPLY"
+    nt.links.new(m_uv1.outputs["Value"], m_uv.inputs[0])
+    nt.links.new(m_uv2.outputs["Value"], m_uv.inputs[1])
+
+    a_badan = nt.nodes.new("ShaderNodeMath")
+    a_badan.operation = "MULTIPLY"
+    nt.links.new(m_uv.outputs["Value"], a_badan.inputs[0])
+    nt.links.new(h_fade.outputs["Result"], a_badan.inputs[1])
+
+    a_siklus = nt.nodes.new("ShaderNodeValue")
+    a_siklus.outputs[0].default_value = 1.0
+
+    a_total = nt.nodes.new("ShaderNodeMath")
+    a_total.operation = "MULTIPLY"
+    nt.links.new(a_badan.outputs["Value"], a_total.inputs[0])
+    nt.links.new(a_siklus.outputs[0], a_total.inputs[1])
+
+    alfa_gate = _pasang_gerbang_tampil(nt, a_total.outputs["Value"], mulai, selesai=selesai, fade_in=4, fade_out=6)
+    nt.links.new(alfa_gate, mix_sh.inputs["Fac"])
+    return mat, nt, a_siklus.outputs[0]
+
+
+def gelombang_ombak(
+    nama,
+    x_rentang=(-7.0, 7.0),
+    y=0.0,
+    z_air=0.0,
+    mulai=0,
+    frame_akhir=150,
+    lebar_y=3.2,
+    tinggi=0.62,
+    panjang_x=1.85,
+    jumlah=3,
+    arah=1,
+    detik_siklus=2.6,
+    hexs_dalam="#0E6BA8",
+    hexs_puncak="#38BDF8",
+    hexs_buih="#F0FBFF",
+    selesai=None,
+    seed=1,
+):
+    """Deretan punggungan ombak melengkung berbusa 4D Noise yang bergulung menyatu dengan `bahan_air()`."""
+    acak = random.Random(seed)
+    fps = max(1, int(rencana().get("fps", 30)))
+    siklus = max(20, round(fps * max(0.6, float(detik_siklus))))
+    f_end = int(selesai) if selesai is not None else max(int(mulai) + 1, int(frame_akhir))
+    x0, x1 = (float(x_rentang[0]), float(x_rentang[1])) if arah >= 0 else (float(x_rentang[1]), float(x_rentang[0]))
+    induk = kosong((0.0, float(y), float(z_air)))
+    induk.name = nama
+
+    n_gel = max(1, int(jumlah))
+    for k in range(n_gel):
+        w_y = float(lebar_y) * acak.uniform(0.86, 1.16)
+        h_k = float(tinggi) * acak.uniform(0.85, 1.15)
+        p_x = float(panjang_x) * acak.uniform(0.90, 1.12)
+        o = _mesh_punggungan_ombak(f"{nama}-g{k}", p_x, w_y, h_k, arah=arah, seed=seed * 19 + k)
+        mat, nt, a_out = _shader_ombak_anime(
+            f"{nama}_g{k}",
+            h_k,
+            hexs_dalam,
+            hexs_puncak,
+            hexs_buih,
+            mulai,
+            f_end,
+            selesai=selesai,
+        )
+        o.data.materials.append(mat)
+        _anak_lokal(o, induk)
+
+        y_off = acak.uniform(-0.35, 0.35)
+        f = int(mulai) - siklus + round(k * siklus / n_gel)
+        resets = set()
+        while f < f_end + siklus:
+            f_in = f + max(3, round(siklus * 0.16))
+            f_puncak = f + max(6, round(siklus * 0.55))
+            f_turun = f + max(8, round(siklus * 0.80))
+            f_out = f + siklus - 1
+            if f_out >= 0:
+                o.location = (x0, y_off, 0.0)
+                o.scale = (1.0, 1.0, 0.72)
+                o.keyframe_insert("location", frame=f)
+                o.keyframe_insert("scale", frame=f)
+
+                o.scale = (1.0, 1.0, 1.14)
+                o.keyframe_insert("scale", frame=f_puncak)
+
+                o.location = (x1, y_off, 0.0)
+                o.scale = (1.0, 1.0, 0.68)
+                o.keyframe_insert("location", frame=f_out)
+                o.keyframe_insert("scale", frame=f_out)
+                resets.add(f_out)
+
+                for fr, val in ((f, 0.0), (f_in, 1.0), (f_turun, 0.92), (f_out, 0.0)):
+                    a_out.default_value = val
+                    a_out.keyframe_insert("default_value", frame=fr)
+            f += siklus
+        _setel_siklus_reset_konstan(o, resets)
+        _animasi_linear_nt(nt)
+
+    return _tandai_vfx(induk, bayangan=False)

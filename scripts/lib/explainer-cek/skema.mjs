@@ -5,7 +5,7 @@
 export const MASUK = ['pop', 'drop', 'slide-left', 'slide-right', 'slide-up', 'grow-up', 'fade', 'none'];
 export const KELUAR = ['fade', 'pop-out', 'slide-left', 'slide-right', 'slide-down', 'none'];
 export const SIMBOL = ['larang', 'centang', 'silang', 'panah', 'tanya', 'retak', 'tetes-air', 'gelombang-air'];
-export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'womp', 'slap', 'ding', 'fahh', 'ack', 'crack', 'splash', 'wind', 'clank', 'rumble', 'switch'];
+export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'womp', 'slap', 'ding', 'fahh', 'ack', 'crack', 'splash', 'wind', 'clank', 'rumble', 'switch', 'wave'];
 export const GAYA_TEKS = ['kotak', 'stiker'];
 export const GAYA_SUBTITLE = ['kotak', 'aktif'];
 export const MODE = ['standar', 'seri'];

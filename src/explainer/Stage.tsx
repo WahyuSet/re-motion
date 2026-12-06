@@ -65,6 +65,7 @@ const EXPLAINER_SFX_VOL: Record<ExplainerSfxName, number> = {
   clank: 0.34,
   rumble: 0.34,
   switch: 0.30,
+  wave: 0.30,
 };
 
 export const ExplainerSfx: React.FC<{name: ExplainerSfxName; at?: number; volume?: number}> = ({
