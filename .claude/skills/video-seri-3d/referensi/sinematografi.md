@@ -108,11 +108,11 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 
 ## 4. Disiplin Overlay Remotion (`HookScene`, `HeaderFase` & `Callout`)
 
-1. **Frame-0 Hook Besar untuk Format Non-`bikin` (`HookScene` Tanpa `fase`):**
-   - Pada episode dengan `formatHook` selain `'bikin'` (`kenapa`, `rahasia`, `pov`, `akibat`, `peringatan`, `hari-ke`), **kosongkan `fase` di Scene 1** agar judul besar 2 baris (`baris1`/`baris2`) tampil tegas di Frame 0 di atas klip 3D.
-   - Saat Scene 2 memakai `fase` dan `transition` aktif (`fade`/`whip`/`zoom`), engine otomatis memudarkan judul Frame-0 selama 6 frame tepat sebelum `HeaderFase` Scene 2 muncul sehingga tidak pernah bertabrakan. Bila ingin judul hilang lebih awal di kata tertentu, pasang opsional `judulSampai: '<kata>'`.
+1. **Frame-0 Hook Besar (`HookScene` Tanpa `fase`):**
+   - Pada episode dengan `formatHook` selain `'bikin'` (`kenapa`, `rahasia`, `pov`, `akibat`, `peringatan`, `hari-ke`), **kosongkan `fase` di Scene 1** agar judul besar 2 baris (`baris1`/`baris2`) tampil tegas di Frame 0 di atas klip 3D. Untuk `formatHook: 'bikin'`, **fleksibel**: boleh mengosongkan `fase` di Scene 1 agar memakai Judul Besar Frame-0, atau langsung memasang `HeaderFase` sejak Scene 1 bila visual pembuka membutuhkan ruang atas lega.
+   - Saat Scene 1 tanpa `fase` lalu Scene 2 memakai `fase` dan `transition` aktif (`fade`/`whip`/`zoom`), engine otomatis memudarkan judul Frame-0 selama 6 frame tepat sebelum `HeaderFase` Scene 2 muncul sehingga tidak pernah bertabrakan. Bila ingin judul hilang lebih awal di kata tertentu, pasang opsional `judulSampai: '<kata>'`.
 2. **`HeaderFase` Berkelanjutan Per Babak (Anti "Ganti Slide Tiap 4 Detik"):**
-   - `HeaderFase` memakai gradasi krem tipis **26%** di atas (dimulai di Scene 2 untuk format non-`bikin`). Jika 1 babak terdiri dari 2–3 shot berurutan (mis. Masalah → Close-Up Detail), **pakai `fase` yang identik** agar `ExplainerVideo.tsx` otomatis mengaktifkan `lanjut={true}` (header bertahan tenang tanpa *spring* berulang).
+   - `HeaderFase` memakai gradasi krem tipis **26%** di atas (dimulai di Scene 2 bila Scene 1 memakai Judul Besar Frame-0). Jika 1 babak terdiri dari 2–3 shot berurutan (mis. Masalah → Close-Up Detail), **pakai `fase` yang identik** agar `ExplainerVideo.tsx` otomatis mengaktifkan `lanjut={true}` (header bertahan tenang tanpa *spring* berulang).
    - Buat `fase.judul` super ringkas (**1–3 kata kunci**, contoh: `Pasang *pelengkung*`, `Lubang *ke samping*`, `Rebah *ke atas*`).
 3. **Diet Ketat `Callout` (Maks. 3–5 per Episode):**
    - Gunakan `callout` **hanya** untuk: (a) label komponen internal (`ULIR`, `GASKET`), (b) nama istilah teknik baru yang perlu diingat, atau (c) angka/fakta *wow* (`125 TAHUN`).

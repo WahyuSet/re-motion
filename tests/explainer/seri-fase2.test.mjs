@@ -257,7 +257,7 @@ test('skema menerima niche & formatHook valid dan menolak nilai di luar enum (S1
   assert.ok(resSalah.errors.some((e) => e.includes('formatHook "clickbait"')), resSalah.errors.join('\n'));
 });
 
-test('H1 melonggarkan batas minimal ke 5 kata untuk mode seri non-bikin; H7 murni warning (0 error)', async () => {
+test('H1 melonggarkan batas minimal ke 5 kata untuk mode seri berformatHook (termasuk bikin); H7 murni warning (0 error)', async () => {
   const pendek5 = buatNaskahSeri(3);
   pendek5.niche = 'bahaya';
   pendek5.formatHook = 'pov';
@@ -266,6 +266,24 @@ test('H1 melonggarkan batas minimal ke 5 kata untuk mode seri non-bikin; H7 murn
   const res5 = await validasiExplainer(pendek5, 'pilot-5-kata');
   assert.deepEqual(res5.errors, []);
   assert.deepEqual(res5.warnings, []);
+
+  // formatHook 'bikin' juga menerima 5 kata dan fleksibel memakai atau mengosongkan fase di Scene 1 tanpa warning H7.
+  const bikinPendek = buatNaskahSeri(3);
+  bikinPendek.niche = 'bangun';
+  bikinPendek.formatHook = 'bikin';
+  delete bikinPendek.scenes[0].fase;
+  bikinPendek.scenes[0].narasi = 'Kipas angin gak bikin dingin?';
+  const resBikin5 = await validasiExplainer(bikinPendek, 'pilot-bikin-5-kata');
+  assert.deepEqual(resBikin5.errors, []);
+  assert.deepEqual(resBikin5.warnings, []);
+
+  const bikinDenganFase = buatNaskahSeri(3);
+  bikinDenganFase.niche = 'bangun';
+  bikinDenganFase.formatHook = 'bikin';
+  bikinDenganFase.scenes[0].narasi = 'Kipas angin gak bikin dingin?';
+  const resBikinFase = await validasiExplainer(bikinDenganFase, 'pilot-bikin-fase');
+  assert.deepEqual(resBikinFase.errors, []);
+  assert.deepEqual(resBikinFase.warnings, []);
 
   const terlaluPendek = buatNaskahSeri(3);
   terlaluPendek.formatHook = 'pov';

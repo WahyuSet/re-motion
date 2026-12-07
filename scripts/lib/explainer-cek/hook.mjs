@@ -40,7 +40,8 @@ export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = fals
   const scenes = script?.scenes ?? [];
   if (script?.thumbnail) cekBaris(script.thumbnail, 'thumbnail', lapor, {cekBaris2: !legacy && !seri});
 
-  const hookDinamis = seri && Boolean(script?.formatHook) && script.formatHook !== 'bikin';
+  const seriBerformat = seri && Boolean(script?.formatHook);
+  const hookDinamis = seriBerformat && script.formatHook !== 'bikin';
 
   for (const [i, scene] of scenes.entries()) {
     if (scene.type !== 'hook') continue;
@@ -58,7 +59,7 @@ export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = fals
     const kataNarasi = kata.parseWords(scene.narasi.trim());
     const n = kataNarasi.length;
     const long = profil?.format === 'landscape';
-    const min = !long && hookDinamis ? MIN_KATA_HOOK_SERI_DINAMIS : (profil?.hookKata?.min ?? MIN_KATA_HOOK);
+    const min = !long && seriBerformat ? MIN_KATA_HOOK_SERI_DINAMIS : (profil?.hookKata?.min ?? MIN_KATA_HOOK);
     const max = profil?.hookKata?.max ?? MAX_KATA_HOOK;
     const rumus = long
       ? `Pakai salah satu rumus di referensi/hook-judul.md; cold open video long ${min}-${max} kata (±5-20 detik).`
