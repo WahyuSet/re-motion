@@ -2,7 +2,7 @@
 
 ## 1. Identitas Visual, 6 Kuadran Sudut, 7 Gaya Gerak & Pacing (`K1-K7`)
 
-**Standar Identitas Visual:** *Stylized 3D Educational Explainer (Blender Diorama Style)*. Pertahankan lookdev & material Soft-Anime yang konsisten di seluruh episode, sementara sudut dan gerak kamera selalu menyesuaikan informasi teknis yang sedang dijelaskan (jangan mengunci seluruh video ke sudut isometric yang sama).
+**Standar Identitas Visual:** *Stylized 3D Educational Explainer (Blender Diorama Style)*. Pertahankan lookdev & material 3D Stylized Diorama (Soft-PBR) yang konsisten di seluruh episode, sementara sudut dan gerak kamera selalu menyesuaikan informasi teknis yang sedang dijelaskan (jangan mengunci seluruh video ke sudut isometric yang sama).
 
 **Aturan Sinematografi Wajib (`K1-K7` di `cek:3d`):**
 - **Sudut (`K1-K3`):** dilarang menembak seluruh video dari koridor depan (`az = -25°..+25°`) pada ketinggian mata terus-menerus. Dua shot berurutan tidak boleh kembar sudut + gaya gerak (`|Δaz| >= 15°`, `|Δel| >= 10°`, beda jarak `>= 25%`, sapuan `orbit`, atau ganti gaya gerak nyata seperti `diam` -> `punch-in`).
@@ -124,7 +124,7 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 
 - [ ] **Self-Critique Kepadatan Detail:** tidak ada shot dengan langit/laut/horizon hampa (`panggung_alam`/`panggung_laut`/`panggung_ruangan` atau `pulau_cakrawala()`/`bukit_organik()` + `awan_gerak()` Ghibli terpasang), objek air memiliki `buih_air()`, dan subjek tidak terlalu mungil/jauh.
 - [ ] **Proporsi 1:1 (*Door Test*), Kontak & Anti-Floating-Stage:** skala rumah/pintu/meja/pohon/kendaraan proporsional terhadap maskot `1.74 m` (`skala_nyata=True` / aset 1:1), semua prop menapak presisi (`duduk_di()`), tidak ada objek sendirian di papan kosong, dan tidak ada prop menembus bangunan/maskot.
-- [ ] **Soft-Anime & Line Shading Bersih:** `"lookdev": "anime"` aktif, bayangan berwarna terbaca tanpa *overexposure*, dan garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
+- [ ] **Shading Soft-PBR Diorama Bersih:** `"lookdev": "anime"` aktif, material logam/keramik/kain/matte terbaca berbeda tanpa *overexposure*, kabut atmosfer & kontras `AgX - Punchy` seimbang, dan bila `LINEART_3D=1` diaktifkan, garis *Line Art* tipis rapi hanya pada hero/bangunan/maskot (air/awan/latar jauh memakai `tanpa_garis()`).
 - [ ] **Anti-Monoton, Pacing, Hero Anchor & Transisi (`K1-K7`):** shot memadukan kuadran depan-kiri/kanan, samping, *bird's-eye* (`≥35°`), *low-angle* (`≤0°`), dan/atau OTS (`±135°`) dengan latar 360° aman (`keliling=True` / `dinding=3`); memvariasikan gaya gerak nyata (`diam`, `zoom-in`/`punch-in`, `zoom-out`, `geser`, `whip`, `orbit <= 40%`); shot `> 8,5` dtk memakai multi-beat `jalur` (`>= 3` titik) dan tanpa `snappy` polos `> 6` dtk (`K5`); episode `>= 8` shot punya `>= 2` Hero Anchor `"jangkar": true` non-berurutan (`K6`); transisi ciri khas (`fade` cross-dissolve sebagai default, atau `whip`/`zoom` selektif di batas babak / `3D whip`) konsisten tanpa transisi intra-babak, dan `roll` khusus krisis (`K7`).
 - [ ] **3-Layer Depth:** shot luar/cutaway memiliki elemen FG, MG, BG dan micro-life kontinu sejak frame 0.
 - [ ] **Mood Cahaya:** pergeseran `suasana` (`siang`/`tegang`/`mendung`/`studio`/`emas`) terbaca jelas tanpa membuat adegan gelap kusam.

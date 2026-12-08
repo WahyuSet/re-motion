@@ -498,16 +498,21 @@ def bangun_warga(nama="warga", peran="warga", posisi=(0, 0, 0), skala=None, hada
 
     pakai_glb = os.path.isfile(os.path.join(ROOT_ASET, "maskot.glb"))
     if pakai_glb:
+        frame_awal = bpy.context.scene.frame_current
         rig = impor_maskot(nama=nama, posisi=(0, 0, 0), skala=1.0, hadap=0.0)
-        bpy.context.scene.frame_set(1)
-        bpy.context.view_layer.update()
-        _warnai_warga_rig(rig, jaket=opsi.get("jaket"), celana=opsi.get("celana"), rambut=opsi.get("rambut"))
-        if peran == "ibu" and kerudung:
-            _tambah_kerudung_ibu(nama, kerudung, rig)
-        elif peran == "pekerja" and helm:
-            _tambah_helm_proyek(nama, helm, rig)
-        elif peran == "lansia":
-            _tambah_tongkat_lansia(nama, rig)
+        try:
+            bpy.context.scene.frame_set(1)
+            bpy.context.view_layer.update()
+            _warnai_warga_rig(rig, jaket=opsi.get("jaket"), celana=opsi.get("celana"), rambut=opsi.get("rambut"))
+            if peran == "ibu" and kerudung:
+                _tambah_kerudung_ibu(nama, kerudung, rig)
+            elif peran == "pekerja" and helm:
+                _tambah_helm_proyek(nama, helm, rig)
+            elif peran == "lansia":
+                _tambah_tongkat_lansia(nama, rig)
+        finally:
+            if bpy.context.scene.frame_current != frame_awal:
+                bpy.context.scene.frame_set(frame_awal)
     else:
         rig = bangun_maskot(nama=nama, posisi=(0, 0, 0), skala=1.0, hadap=0.0, **opsi)
         if peran == "ibu" and kerudung:

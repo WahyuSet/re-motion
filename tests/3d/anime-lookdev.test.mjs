@@ -14,7 +14,7 @@ import bpy
 sys.path[:0] = [os.path.abspath("scripts/blender"), os.path.abspath("scripts/blender/aset")]
 import inti
 from aset.efek import sorot_bahan
-from aset.lookdev import aktifkan_panggung_stylized, bahan_air, bahan_stylized
+from aset.lookdev import aktifkan_panggung_stylized, bahan_air, bahan_kain, bahan_keramik_kilap, bahan_stylized
 from aset.properti import awan_gerak, buih_air, pulau_cakrawala
 
 tmp = tempfile.mkdtemp(prefix="uji-anime-")
@@ -178,6 +178,28 @@ try:
 finally:
     for k in ("MOTION_BLUR_3D", "LINEART_INTERSECTION_3D", "SAMPLES_3D"):
         os.environ.pop(k, None)
+
+# 5. Regresi: Specular kustom & tex_* bebas noise tambahan + compositor dibersihkan saat beralih ke uji=True.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+inti.mulai(renc)
+inti.lampu(False, "siang")
+inti.dunia(renc["langit"], 1.0)
+inti.kamera({"dari": (0, -5, 2), "ke": (0, -5, 2), "lihat": (0, 0, 1), "lensa": 35}, 20)
+m_kain = bahan_kain("regresi-kain", "#3B82F6")
+m_ker = bahan_keramik_kilap("regresi-ker")
+inti.kotak("reg-kain", (0, 0, 1), (1, 1, 1), "#3B82F6", bahan_obj=m_kain)
+inti.kotak("reg-ker", (2, 0, 1), (1, 1, 1), "#F5EFE4", bahan_obj=m_ker)
+inti.atur_render(tmp, uji=False)
+bsdf_kain = m_kain.node_tree.nodes.get("Principled BSDF")
+bsdf_ker = m_ker.node_tree.nodes.get("Principled BSDF")
+assert abs(bsdf_kain.inputs["Specular IOR Level"].default_value - 0.22) < 1e-3, f"Specular bahan_kain tertimpa: {bsdf_kain.inputs['Specular IOR Level'].default_value}"
+assert not any(n.type == "TEX_NOISE" for n in m_kain.node_tree.nodes), "bahan_kain tidak seharusnya ditambah TEX_NOISE"
+assert abs(bsdf_ker.inputs["Specular IOR Level"].default_value - 0.58) < 1e-3, f"Specular bahan_keramik tertimpa: {bsdf_ker.inputs['Specular IOR Level'].default_value}"
+assert abs(bsdf_ker.inputs["Coat Roughness"].default_value - 0.14) < 1e-3, f"Coat Roughness bahan_keramik tertimpa: {bsdf_ker.inputs['Coat Roughness'].default_value}"
+assert not any(n.type == "TEX_NOISE" for n in m_ker.node_tree.nodes), "bahan_keramik tidak seharusnya ditambah TEX_NOISE"
+assert getattr(bpy.context.scene, "compositing_node_group", None) is not None, "Compositor seharusnya aktif di render penuh"
+inti.atur_render(tmp, uji=True)
+assert getattr(bpy.context.scene, "compositing_node_group", None) is None, "Compositor seharusnya dibersihkan saat beralih ke uji=True"
 
 print(json.dumps({"ok": True, "amb_interior": round(amb_vals[0], 3), "clouds": len(awan)}))
 `;

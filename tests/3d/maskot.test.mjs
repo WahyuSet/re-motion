@@ -201,7 +201,9 @@ def _tinggi_rig(rig):
 tinggi_warga = {}
 mat_skin_utama = mesh_s.data.materials[0]
 for idx, peran in enumerate(("warga", "ibu", "lansia", "anak", "pekerja")):
+    bpy.context.scene.frame_set(37)
     w = bangun_warga(f"uji-{peran}", peran=peran, posisi=(4.0 + idx * 1.2, 0, 0), hadap=15 * idx)
+    assert bpy.context.scene.frame_current == 37, f"bangun_warga({peran}) tidak memulihkan frame aktif: {bpy.context.scene.frame_current}"
     for kunci in ("induk", "badan", "kepala", "lengan_kiri", "lengan_kanan", "kaki_kiri", "kaki_kanan", "tangan_kiri", "tangan_kanan", "armature"):
         assert kunci in w and w[kunci] is not None, (peran, kunci)
     assert len(w["armature"].data.bones) == 45, f"{peran} tidak memakai rig 45-tulang"

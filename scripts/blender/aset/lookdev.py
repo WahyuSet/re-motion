@@ -1191,7 +1191,7 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=4, kabut_jarak=None, transi
         albedo_sock = rgb.outputs[0]
 
     # Variasi painterly & micro-roughness halus berbasis koordinat Object (anti-swimming saat objek bergerak).
-    if not any(n.type == "TEX_IMAGE" for n in nt.nodes):
+    if not mat.name.startswith("tex_") and not any(n.type == "TEX_IMAGE" for n in nt.nodes):
         tc = nt.nodes.new("ShaderNodeTexCoord")
         n_besar = nt.nodes.new("ShaderNodeTexNoise")
         n_besar.inputs["Scale"].default_value = 1.6
@@ -1244,22 +1244,25 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=4, kabut_jarak=None, transi
             nt.links.new(n_detail.outputs["Fac"], mr_r.inputs["Value"])
             nt.links.new(mr_r.outputs["Result"], rough_in)
 
-    # Kalibrasi kelas bahan agar logam, keramik/satin, dan matte merespons cahaya berbeda.
+    # Kalibrasi kelas bahan agar logam, keramik/satin, dan matte merespons cahaya berbeda
+    # tanpa menimpa Specular IOR Level atau clearcoat kustom yang sudah disetel eksplisit.
+    spec_in = bsdf.inputs.get("Specular IOR Level")
+    spec_default = spec_in is not None and not spec_in.is_linked and abs(spec_in.default_value - 0.5) < 1e-3
     if metallic >= 0.35:
         if not rough_in.is_linked:
             rough_in.default_value = min(0.42, roughness)
-        if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.65
+        if spec_default:
+            spec_in.default_value = 0.65
     elif roughness <= 0.45:
-        if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.56
+        if spec_default:
+            spec_in.default_value = 0.56
         if "Coat Weight" in bsdf.inputs and bsdf.inputs["Coat Weight"].default_value < 0.05:
             bsdf.inputs["Coat Weight"].default_value = 0.14
-        if "Coat Roughness" in bsdf.inputs:
-            bsdf.inputs["Coat Roughness"].default_value = 0.18
+            if "Coat Roughness" in bsdf.inputs:
+                bsdf.inputs["Coat Roughness"].default_value = 0.18
     else:
-        if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.38
+        if spec_default:
+            spec_in.default_value = 0.38
 
     ao_ada = next((n for n in nt.nodes if n.type == "AMBIENT_OCCLUSION"), None)
     if ao_ada is not None:
@@ -1459,6 +1462,8 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
 
     if not uji and not bool(rencana().get("transparan", False)):
         _pasang_compositor_diorama(scene, palet)
+    elif hasattr(scene, "compositing_node_group"):
+        scene.compositing_node_group = None
 
     eevee = scene.eevee
     if hasattr(eevee, "use_raytracing"):

@@ -353,34 +353,8 @@ def buat_rumah():
     ekspor("rumah.glb")
 
 
-# 7. POHON STYLIZED (batang meruncing bercabang + multi-cluster tajuk 2 nuansa hijau)
-def buat_pohon():
-    reset()
-    m_batang = mat("batang", "#6D4C41", kasar=0.84)
-    m_daun1 = mat("daun-utama", "#558B2F", kasar=0.72)
-    m_daun2 = mat("daun-cerah", "#7CB342", kasar=0.68)
-
-    bpy.ops.mesh.primitive_cone_add(vertices=9, radius1=0.22, radius2=0.11, depth=1.45, location=(0, 0, 0.725))
-    btg = bpy.context.active_object
-    btg.name = "batang"
-    btg.data.materials.append(m_batang)
-
-    for nama, pos, rad, m in (
-        ("tajuk-1", (0.0, 0.0, 1.85), 0.76, m_daun1),
-        ("tajuk-2", (-0.42, -0.18, 1.58), 0.52, m_daun2),
-        ("tajuk-3", (0.44, 0.14, 1.64), 0.54, m_daun1),
-        ("tajuk-4", (0.05, 0.22, 2.28), 0.50, m_daun2),
-    ):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=rad, location=pos)
-        o = bpy.context.active_object
-        o.name = nama
-        o.scale = (1.05, 0.96, 0.88)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        o.data.materials.append(m)
-    ekspor("pohon.glb")
-
-
-# 8. PESAWAT PENUMPANG STYLIZED (menghadap +X, alas roda di z=0, sayap swept bmesh + winglet menyatu, 2 mesin turbin, ekor, kokpit)
+# 7. PESAWAT PENUMPANG STYLIZED (menghadap +X, alas roda di z=0, sayap swept bmesh + winglet menyatu, 2 mesin turbin, ekor, kokpit)
+# Catatan: generator `pohon.glb` kini dipindahkan ke `scripts/blender/bangun-aset-diorama.py`.
 def buat_pesawat():
     reset()
     m_putih = mat("badan-putih", "#F8FAFC", kasar=0.28, logam=0.08)
@@ -528,7 +502,6 @@ def main():
         "kapal": buat_kapal,
         "maskot": buat_maskot,
         "rumah": buat_rumah,
-        "pohon": buat_pohon,
         "pesawat": buat_pesawat,
     }
     hanya = None
