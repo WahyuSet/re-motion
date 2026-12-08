@@ -17,6 +17,8 @@ from aset.impor import impor_glb, impor_maskot
 from aset.maskot import (
     _solusi_pose_armature,
     bangun_maskot,
+    bangun_warga,
+    kerumunan_warga,
     maskot_angguk,
     maskot_angkat_tangan,
     maskot_dorong,
@@ -36,10 +38,12 @@ from inti import kotak
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-# 1. Uji impor_glb statis ("maskot.glb"): Idle aktif (bukan T-pose), tinggi ~1.74m, alas z~0.
+# 1. Uji impor_glb statis ("maskot.glb"): Idle aktif (bukan T-pose), tinggi ~1.74m, alas z~0, kepala+rambut anime 3D.
 statis = impor_glb("maskot-statis", "maskot.glb", posisi=(0, 0, 0), skala=1.0)
 arm_s = next(c for c in statis.children if c.type == "ARMATURE")
-mesh_s = next(c for c in statis.children_recursive if c.type == "MESH")
+meshes_s = [c for c in statis.children_recursive if c.type == "MESH"]
+assert len(meshes_s) == 1, f"Harus 1 mesh tunggal, dapat {len(meshes_s)}"
+mesh_s = meshes_s[0]
 bpy.context.scene.frame_set(10)
 deps = bpy.context.evaluated_depsgraph_get()
 me = mesh_s.evaluated_get(deps)
@@ -48,8 +52,34 @@ dx_s = max(p.x for p in pts) - min(p.x for p in pts)
 dz_s = max(p.z for p in pts) - min(p.z for p in pts)
 min_z_s = min(p.z for p in pts)
 has_tex = any(n.type == "TEX_IMAGE" and n.image for n in mesh_s.data.materials[0].node_tree.nodes)
+mat_names = [m.name.lower() for m in mesh_s.data.materials if m]
+poly_count = len(mesh_s.data.polygons)
 assert len(arm_s.data.bones) == 45, f"bone={len(arm_s.data.bones)}"
 assert has_tex, "Tekstur kulit maskot tidak terpasang"
+assert mesh_s.data.materials[0].node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value == 0.0, "Skin maskot.glb masih metallic=1"
+assert len(mat_names) == 2 and any("rambut" in nm for nm in mat_names), f"Material slot harus [skin, rambut], dapat {mat_names}"
+assert 1800 <= poly_count <= 6500, f"Poligon maskot di luar batas ringan (1800..6500): {poly_count}"
+head_idx = mesh_s.vertex_groups["Head"].index
+head_verts = [v for v in mesh_s.data.vertices if any(g.group == head_idx and g.weight > 0.5 for g in v.groups)]
+head_local_zs = [v.co.z for v in head_verts]
+head_bone_z = arm_s.data.bones["Head"].head_local.z
+assert min(head_local_zs) <= head_bone_z - 0.02, f"Pangkal kepala terlalu tinggi dari leher: {min(head_local_zs)} vs {head_bone_z}"
+head_eval_zs = [(me.matrix_world @ v.co).z for v in head_verts]
+head_ratio = (max(head_eval_zs) - min(head_eval_zs)) / dz_s
+assert head_ratio <= 0.24, f"Kepala masih terlalu besar (rasio {head_ratio:.3f}, target <= 0.24)"
+uv_s = mesh_s.data.uv_layers.active.data
+front_uvs = []
+head_mid_z = head_bone_z + 0.34
+for poly in mesh_s.data.polygons:
+    if poly.material_index != 0:
+        continue
+    for li in poly.loop_indices:
+        v = mesh_s.data.vertices[mesh_s.data.loops[li].vertex_index]
+        if (head_bone_z + 0.12) <= v.co.z <= (head_mid_z + 0.16) and v.co.y < -0.18 and abs(v.co.x) < 0.22:
+            uv = uv_s[li].uv
+            front_uvs.append((uv.x * 1024.0, (1.0 - uv.y) * 1024.0))
+assert len(front_uvs) >= 12, f"Vertex wajah depan terlalu sedikit: {len(front_uvs)}"
+assert all(160 <= u <= 480 and 130 <= v <= 390 for u, v in front_uvs), f"UV wajah depan keluar area SVG: {front_uvs[:5]}"
 assert abs(dz_s - 1.74) < 0.08, f"Tinggi Idle {dz_s}"
 assert dx_s < 1.0, f"Terjebak T-pose lebar={dx_s}"
 assert abs(min_z_s) < 0.06, f"Alas z={min_z_s}"
@@ -155,6 +185,43 @@ assert "armature" not in blok
 maskot_dorong(blok, (0, 3, 0), (0, 2.5, 0), 1, 20)
 maskot_idle(blok, 1, 40)
 
+# 5. Uji bangun_warga() 5 preset berbasis rig 45-tulang maskot.glb + UV recolor + aksesori + kerumunan_warga().
+def _tinggi_rig(rig):
+    bpy.context.scene.frame_set(10)
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    zs = []
+    for o in rig["induk"].children_recursive:
+        if o.type == "MESH":
+            oe = o.evaluated_get(deps)
+            for b in oe.bound_box:
+                zs.append((oe.matrix_world @ Vector(b)).z)
+    return max(zs) - min(zs), min(zs)
+
+tinggi_warga = {}
+mat_skin_utama = mesh_s.data.materials[0]
+for idx, peran in enumerate(("warga", "ibu", "lansia", "anak", "pekerja")):
+    bpy.context.scene.frame_set(37)
+    w = bangun_warga(f"uji-{peran}", peran=peran, posisi=(4.0 + idx * 1.2, 0, 0), hadap=15 * idx)
+    assert bpy.context.scene.frame_current == 37, f"bangun_warga({peran}) tidak memulihkan frame aktif: {bpy.context.scene.frame_current}"
+    for kunci in ("induk", "badan", "kepala", "lengan_kiri", "lengan_kanan", "kaki_kiri", "kaki_kanan", "tangan_kiri", "tangan_kanan", "armature"):
+        assert kunci in w and w[kunci] is not None, (peran, kunci)
+    assert len(w["armature"].data.bones) == 45, f"{peran} tidak memakai rig 45-tulang"
+    w_meshes = [o for o in w["induk"].children_recursive if o.type == "MESH" and o.parent == w["armature"]]
+    assert w_meshes and w_meshes[0].data.materials[0] is not mat_skin_utama, f"{peran} menimpa material maskot utama"
+    assert any(n.type == "SEPXYZ" for n in w_meshes[0].data.materials[0].node_tree.nodes), f"{peran} tidak punya UV mask recolor baju"
+    h_w, min_zw = _tinggi_rig(w)
+    assert abs(min_zw) < 0.06, f"Alas {peran} melayang: {min_zw}"
+    tinggi_warga[peran] = round(h_w, 3)
+    maskot_jalan(w, (4.0 + idx * 1.2, 0, 0), (4.0 + idx * 1.2, -0.5, 0), 1, 20)
+    maskot_kaget(w, 22, 36)
+    maskot_lihat(w, 20, 10, 38, 50)
+    maskot_idle(w, 1, 60)
+
+assert tinggi_warga["anak"] < tinggi_warga["lansia"] < tinggi_warga["warga"], f"Proporsi tinggi salah: {tinggi_warga}"
+rombongan = kerumunan_warga([(4.0, 2.5, 0), (5.0, 2.5, 0), (6.0, 2.5, 0), (7.0, 2.5, 0)], idle_akhir=60)
+assert len(rombongan) == 4 and len({r["induk"].name for r in rombongan}) == 4
+
 print(json.dumps({
     "dz": round(dz_s, 3),
     "dx": round(dx_s, 3),
@@ -163,6 +230,7 @@ print(json.dumps({
     "tunjuk_xy": [round(tunjuk_rh.x, 3), round(tunjuk_rh.y, 3)],
     "pegang_dist": round(pegang_dist_30, 4),
     "hold_f520_y": round(rh_520.y, 3),
+    "tinggi_warga": tinggi_warga,
 }))
 `;
 

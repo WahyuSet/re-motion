@@ -12,8 +12,11 @@ from mathutils import Matrix, Vector
 from aset.impor import impor_glb
 from aset.lookdev import (
     bahan_air,
+    bahan_beton,
     bahan_dinding_plaster,
     bahan_kayu_papan,
+    bahan_keramik_kilap,
+    bahan_logam_brushed,
     bahan_rumput,
     bahan_stylized,
     bukit_organik,
@@ -222,30 +225,6 @@ def _tanah_berkontur(nama, lebar, dalam, z_perm, zona_larang, hexs, amplitudo=0.
     bpy.context.collection.objects.link(o)
     tanpa_garis(o)
     return o
-
-
-def _bahan_lantai_ubin(nama_mat, warna_a, warna_b, warna_nat, skala=5.5):
-    mat = bpy.data.materials.new(nama_mat)
-    if mat.node_tree is None:
-        mat.use_nodes = True
-    nt = mat.node_tree
-    bsdf = nt.nodes.get("Principled BSDF")
-    bsdf.inputs["Roughness"].default_value = 0.52
-
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    brick = nt.nodes.new("ShaderNodeTexBrick")
-    brick.offset = 0.0
-    brick.inputs["Scale"].default_value = skala
-    brick.inputs["Mortar Size"].default_value = 0.010
-    brick.inputs["Mortar Smooth"].default_value = 0.20
-    brick.inputs["Brick Width"].default_value = 0.50
-    brick.inputs["Row Height"].default_value = 0.50
-    brick.inputs["Color1"].default_value = warna(warna_a)
-    brick.inputs["Color2"].default_value = warna(warna_b)
-    brick.inputs["Mortar"].default_value = warna(warna_nat)
-    nt.links.new(tc.outputs["Object"], brick.inputs["Vector"])
-    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
-    return mat
 
 
 # ---------- 3 template panggung siap pakai ----------
@@ -555,8 +534,11 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     hd = dalam * 0.5
     tebal_d = 0.16
 
-    # Lantai ubin (permukaan atas tepat di z_lantai; bakar scale ke mesh agar rasio ubin selalu bujur sangkar 1:1).
-    mat_lantai = _bahan_lantai_ubin(f"{nama}-mat-lantai", w_u1, w_u2, w_nat, skala=0.72 if gaya != "bengkel" else 0.55)
+    # Lantai ubin keramik kilap (dapur/studio) atau beton bengkel (permukaan atas tepat di z_lantai; scale dibakar 1:1).
+    if gaya == "bengkel":
+        mat_lantai = bahan_beton(f"{nama}-lantai-beton", warna_dasar=w_u1, kasar=0.82, skala=3.8)
+    else:
+        mat_lantai = bahan_keramik_kilap(f"{nama}-lantai-{gaya}", w_u1, w_u2, w_nat, skala=0.72, kasar=0.26)
     ekstra_x = 2.4 if dinding >= 3 else 1.6
     lantai = kotak(
         f"{nama}-lantai",
@@ -660,7 +642,7 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     mw, md, mh = 2.50, 0.84, 0.90
     mat_kayu = bahan_kayu_papan(f"{nama}-kayu-{gaya}", w_kayu, skala=1.85)
     mat_kab = bahan_stylized("#FAF7F2" if gaya != "bengkel" else "#334155", kasar=0.46, ao=0.30)
-    mat_logam = bahan_stylized("#64748B", kasar=0.35, logam=0.65, ao=0.25)
+    mat_logam = bahan_logam_brushed(f"{nama}-logam-{gaya}", "#64748B", kasar=0.30, logam=0.82)
 
     papan_atas = kotak(f"{nama}-meja-atas", (mx, my, z_lantai + mh - 0.03), (mw + 0.08, md + 0.06, 0.06), w_kayu, bahan_obj=mat_kayu)
     ke_induk(papan_atas, meja_induk)
