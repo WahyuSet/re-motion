@@ -37,6 +37,21 @@ TINGGI_NYATA = {
     "gedung.glb": 16.00,
 }
 
+# Palet harmonisasi otomatis untuk material mentah Kenney Nature Kit (mengganti cyan-mint & salmon neon).
+_PALET_ALAM_GLB = {
+    "grass": ("#58923C", 0.86, 0.0),
+    "leafsgreen": ("#4B8938", 0.82, 0.0),
+    "leafsdark": ("#2E6437", 0.84, 0.0),
+    "woodbark": ("#6D4A35", 0.88, 0.0),
+    "woodbarkdark": ("#4E3426", 0.90, 0.0),
+    "woodinner": ("#C79E72", 0.78, 0.0),
+    "coloryellow": ("#F2B738", 0.75, 0.0),
+    "colorred": ("#D85B66", 0.75, 0.0),
+}
+
+_KENDARAAN_GLB = ("mobil", "taksi", "ambulans", "truk", "ekskavator", "motor", "pesawat")
+_LAUT_GLB = ("kapal", "perahu", "pelampung", "kontainer")
+
 _cache_glb = {}
 
 
@@ -192,9 +207,84 @@ def _siapkan_idle_armature(objek_baru):
             siapkan_idle_armature(arm)
 
 
-def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
+def _profil_kasar_glb(nama_berkas):
+    dasar = os.path.splitext(os.path.basename(nama_berkas))[0].lower()
+    if any(dasar.startswith(k) for k in _KENDARAAN_GLB):
+        return 0.34, 0.58
+    if any(dasar.startswith(k) for k in _LAUT_GLB):
+        return 0.44, 0.52
+    if dasar == "gedung":
+        return 0.38, 0.60
+    return 0.76, 0.40
+
+
+def _harmonisasi_material_glb(objek_baru, berkas):
+    """Selaraskan palet & roughness aset GLB Kenney agar menyatu dengan diorama (dan perbaiki metallic=1.0 pada maskot.glb)."""
+    from inti import warna
+
+    nama_berkas = os.path.basename(berkas).lower()
+    if nama_berkas == "maskot.glb":
+        for o in objek_baru:
+            if o.type != "MESH" or not o.data:
+                continue
+            for mat in o.data.materials:
+                if mat is None or not mat.use_nodes or mat.node_tree is None:
+                    continue
+                bsdf = mat.node_tree.nodes.get("Principled BSDF")
+                if bsdf is None:
+                    continue
+                # Pastikan kulit & baju maskot selalu non-logam matte-satin (fix glTF metallic=1.0 bawaan Kenney).
+                bsdf.inputs["Metallic"].default_value = 0.0
+                bsdf.inputs["Roughness"].default_value = 0.76
+                if "Specular IOR Level" in bsdf.inputs:
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.28
+        return
+    adalah_batu = nama_berkas.startswith(("batu", "tebing"))
+    kasar_tex, spec_tex = _profil_kasar_glb(nama_berkas)
+    diproses = set()
+    for o in objek_baru:
+        if o.type != "MESH" or not o.data:
+            continue
+        for mat in o.data.materials:
+            if mat is None or mat.name in diproses or not mat.use_nodes or mat.node_tree is None:
+                continue
+            diproses.add(mat.name)
+            nt = mat.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            if bsdf is None:
+                continue
+            kunci_mat = mat.name.split(".")[0].lower()
+            base_in = bsdf.inputs["Base Color"]
+            if kunci_mat == "dirt" and not base_in.is_linked:
+                hexs, kasar, logam = ("#7C7870", 0.88, 0.0) if adalah_batu else ("#7D5C43", 0.90, 0.0)
+                base_in.default_value = warna(hexs)
+                bsdf.inputs["Roughness"].default_value = kasar
+                bsdf.inputs["Metallic"].default_value = logam
+            elif kunci_mat in _PALET_ALAM_GLB and not base_in.is_linked:
+                hexs, kasar, logam = _PALET_ALAM_GLB[kunci_mat]
+                base_in.default_value = warna(hexs)
+                bsdf.inputs["Roughness"].default_value = kasar
+                bsdf.inputs["Metallic"].default_value = logam
+            elif any(n.type == "TEX_IMAGE" for n in nt.nodes) and base_in.is_linked:
+                if not any(n.type == "HUE_SAT" for n in nt.nodes):
+                    asal = base_in.links[0].from_socket
+                    nt.links.remove(base_in.links[0])
+                    hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                    hsv.inputs["Hue"].default_value = 0.50
+                    hsv.inputs["Saturation"].default_value = 1.06
+                    hsv.inputs["Value"].default_value = 1.02
+                    nt.links.new(asal, hsv.inputs["Color"])
+                    nt.links.new(hsv.outputs["Color"], base_in)
+                bsdf.inputs["Metallic"].default_value = 0.0
+                if not bsdf.inputs["Roughness"].is_linked:
+                    bsdf.inputs["Roughness"].default_value = kasar_tex
+                if "Specular IOR Level" in bsdf.inputs:
+                    bsdf.inputs["Specular IOR Level"].default_value = spec_tex
+
+
+def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True, harmoni=True):
     jalur = _jalur(berkas)
-    kunci = (os.path.abspath(jalur), round(float(ao), 4), warna_bodi, bool(alas_nol))
+    kunci = (os.path.abspath(jalur), round(float(ao), 4), warna_bodi, bool(alas_nol), bool(harmoni))
     entri = _cache_glb.get(kunci)
     if entri is not None:
         try:
@@ -223,6 +313,8 @@ def _muat_glb_terpusat(nama, berkas, ao=0.32, warna_bodi=None, alas_nol=True):
         for o in bpy.data.objects
         if o not in sebelum and not any(c.name.startswith("glTF_not_exported") for c in o.users_collection)
     ]
+    if harmoni:
+        _harmonisasi_material_glb(baru, berkas)
     if warna_bodi:
         _warnai_ulang(baru, "bodi", warna_bodi)
     _pasang_ao_ke_objek(baru, ao=ao)
@@ -262,8 +354,9 @@ def impor_glb(
     warna_bodi=None,
     skala_nyata=False,
     tinggi_target=None,
+    harmoni=True,
 ):
-    induk, baru = _muat_glb_terpusat(nama, berkas, ao=ao, warna_bodi=warna_bodi, alas_nol=alas_nol)
+    induk, baru = _muat_glb_terpusat(nama, berkas, ao=ao, warna_bodi=warna_bodi, alas_nol=alas_nol, harmoni=harmoni)
     target = tinggi_target if tinggi_target is not None else (
         TINGGI_NYATA.get(os.path.basename(berkas)) if skala_nyata else None
     )

@@ -539,8 +539,8 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
     if anime:
         interior = bool(_panggung.get("interior", False))
         spec_lampu = {
-            "fill": (10.0 if suasana_akhir == "malam" else (55.0 if interior else 18.0), palet["amb_warna"]),
-            "rim": (40.0 if suasana_akhir == "malam" else 85.0, palet["sun_warna"]),
+            "fill": (18.0 if suasana_akhir == "malam" else (110.0 if interior else 52.0), palet["amb_warna"]),
+            "rim": (65.0 if suasana_akhir == "malam" else 145.0, palet["sun_warna"]),
         }
         for kunci, (en_baru, wr_baru) in spec_lampu.items():
             lampu_obj = _panggung.get(kunci)
@@ -572,7 +572,7 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
     if anime:
         if "ramp" not in d:
             return
-        amb_kuat = 0.45 if _panggung.get("interior", False) else palet["amb_kuat"]
+        amb_kuat = 0.56 if _panggung.get("interior", False) else palet["amb_kuat"]
         amb_w = palet["amb_warna"]
         kuat = d["bg"].inputs["Strength"]
         col = d["bg"].inputs["Color"]

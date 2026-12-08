@@ -68,6 +68,9 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
   - `maskot_kaget(m, mulai, selesai, mundur=0.35)` — kedua lengan naik defensif, badan condong mundur, kepala mendongak, langkah mundur pendek.
   - `maskot_sorak(m, mulai, selesai)` — kedua lengan terangkat tinggi merayakan hasil (*payoff*).
   - `maskot_idle(m, mulai, frame_akhir, siklus=45, sudut=1.8)` — ayunan napas badan super halus sepanjang shot.
+- **Karakter pendamping / keluarga / warga (untuk *Human Stakes*):**
+  - `bangun_warga(nama, peran="warga", posisi=(0,0,0), skala=None, hadap=0.0, **warna)` — 5 preset siap pakai (`"warga"`, `"ibu"` kerudung halus, `"lansia"` rambut perak + tongkat, `"anak"` skala `0.62`, `"pekerja"` helm proyek halus) berbasis **rig 45-tulang `maskot.glb`** dengan pewarnaan baju/celana via UV mask shader & 100% kompatibel dengan seluruh helper `maskot_*`.
+  - `kerumunan_warga(posisi_daftar, peran_daftar=None, hadap=0.0, prefix="warga", idle_akhir=None)` — menempatkan beberapa figur warga/keluarga sekaligus dengan rotasi peran, warna baju variatif, dan `maskot_idle()` tergeser fase agar organik.
 
 ### Kit Props Lapangan, Micro-Life & Branding (`scripts/blender/aset/properti.py`)
 - `papan_merek(nama, teks="OKE SINI", posisi=(x, y, z), skala=1.0, hadap=0.0, tiang=True, ...)` — papan nama channel organik di shot establishing.
@@ -81,10 +84,10 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 
 ---
 
-## 2. Look-Dev Soft-Anime, Motion & Efek (`inti.py`, `lookdev.py`, `efek.py`)
+## 2. Look-Dev 3D Stylized Diorama (Soft-PBR), Motion & Efek (`inti.py`, `lookdev.py`, `efek.py`)
 
-Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `scripts/blender/katalog.json`:
-- **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** konversi Soft-Anime `ShaderToRGB` (bayangan biru-hangat bervolume + AO kontak + rim light + **sambungan `Normal/Bump -> Diffuse`** + *painterly wash* multi-skala berbasis koordinat objek anti-swimming + **Anime Atmospheric Depth Fog** outdoor `18–58 m` ke warna horizon langit, otomatis nonaktif di interior/transparan), *Fine Grease Pencil Line Art* (`radius 0.00095`, otomatis mengecualikan air/awan/latar jauh via `tanpa_garis()`), langit 3-stop `Is Camera Ray`, air 4D beranimasi (`bahan_air()`), *camera breathing* tipis otomatis, **Motion Blur (`0.35`)**, serta `silinder()`/`bola()` halus otomatis.
+Aktifkan **`"lookdev": "anime"`** (default baru — sekarang berarsitektur **3D Stylized Diorama / Soft-PBR**) atau `"stylized"` (legacy) di `scripts/blender/katalog.json`:
+- **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** mempertahankan `Principled BSDF` nyata per kelas bahan (logam mengilap, keramik/satin berkilau halus + coat, matte ber-micro-roughness `Object`-space anti-swimming), color management **`AgX - Punchy`**, **World Split `Camera OR Glossy`** (permukaan logam/kaca/air memantulkan langit 3-stop tanpa raytracing mahal), 3-point lighting tanpa bayangan ganda (`use_shadow=False` pada fill/rim), **Atmospheric Depth Fog** outdoor `18–58 m` via `MixShader + Emission`, **GPU Compositor** (*Fog Glow* + *Color Balance* per suasana, otomatis nonaktif saat `uji`/`transparan`), harmonisasi palet & roughness GLB otomatis di `impor.py` (membuang cyan-mint/salmon Kenney Nature Kit & mengkalibrasi `colormap` kecuali `maskot.glb`), serta `silinder()`/`bola()` halus otomatis. Grease Pencil Line Art dimatikan default agar render lebih cepat dan bersih (opt-in via `LINEART_3D=1`).
 - **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk cutaway/X-Ray/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
@@ -107,7 +110,7 @@ Aktifkan **`"lookdev": "anime"`** (default baru) atau `"stylized"` (legacy) di `
 | Cipratan, buih & gelombang ombak | `cipratan_air(...)`, `buih_air(...)`, `gelombang_ombak(...)` | Tetesan oval glossy + riak, buih 4D animasi, & punggungan ombak melengkung berbusa 4D (dilarang bikin ombak dari balok/silinder) |
 | Korsleting, percikan & efek klik/dampak | `percikan_listrik(...)`, `cincin_denyut(...)` | Zig-zag bercahaya tajam & cincin mengembang *snappy* lalu memudar |
 - **Material & Lingkungan (`scripts/blender/aset/lookdev.py` & `inti.py`):**
-  - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
+  - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_beton(...)` (pori & belang beton/lantai bengkel), `bahan_logam_brushed(...)` (sapuan logam anisotropic 12:1), `bahan_kain(...)` (tenunan mikro + sheen untuk selimut/karpet/kain), `bahan_keramik_kilap(...)` (ubin 1:1 kilap satin + nat cekung matte), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
 
 ---
 

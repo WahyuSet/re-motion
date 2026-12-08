@@ -51,8 +51,12 @@ import inti
 from aset.impor import impor_glb
 from aset.lookdev import (
     aktifkan_panggung_stylized,
+    bahan_beton,
     bahan_dinding_plaster,
+    bahan_kain,
     bahan_kayu_papan,
+    bahan_keramik_kilap,
+    bahan_logam_brushed,
     bahan_rumput,
     bahan_stylized,
 )
@@ -165,15 +169,15 @@ inti.ubah_suasana("malam", 5, 20)
 inti.atur_render(tmp, uji=True)
 assert alam["air"] is not None and len(alam["bukit"]) >= 3 and len(alam["props"]) > 0
 assert any(n.type == "BUMP" for n in alam["tanah"].data.materials[0].node_tree.nodes), "Tekstur rumput alam kehilangan bump"
-assert any(n.type == "SHADERTORGB" for n in alam["tanah"].data.materials[0].node_tree.nodes), "Material rumput alam tidak terkonversi ke Soft-Anime"
-diff_tanah = next(n for n in alam["tanah"].data.materials[0].node_tree.nodes if n.type == "BSDF_DIFFUSE")
-assert diff_tanah.inputs["Normal"].is_linked, "Normal/Bump tidak tersambung ke Diffuse pada mode anime"
+assert alam["tanah"].data.materials[0].get("diorama_pbr") is True, "Material rumput alam tidak ditingkatkan ke Soft-PBR Diorama"
+bsdf_tanah = next(n for n in alam["tanah"].data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+assert bsdf_tanah.inputs["Normal"].is_linked, "Normal/Bump tidak tersambung ke Principled BSDF pada mode diorama"
 for p in alam["props"]:
     assert p.location.z >= -0.08 + 0.015, f"Prop darat tergenang air rawa: {p.name} z={p.location.z}"
 cam_nodes = [n for n in mat_uji_out.node_tree.nodes if n.type == "CAMERA"]
-assert cam_nodes, "Depth Fog tidak terpasang di outdoor anime"
-mix_fog = next(n for n in mat_uji_out.node_tree.nodes if n.type == "MIX" and n.blend_type == "MIX")
-fog_col_in = [i for i in mix_fog.inputs if i.type == "RGBA"][1]
+assert cam_nodes, "Depth Fog tidak terpasang di outdoor diorama"
+fog_em = next(n for n in mat_uji_out.node_tree.nodes if n.type == "EMISSION")
+fog_col_in = fog_em.inputs["Color"]
 bpy.context.scene.frame_set(5)
 c_siang = tuple(fog_col_in.default_value[:3])
 bpy.context.scene.frame_set(20)
@@ -224,7 +228,7 @@ assert abs(pv.scale.y - ph.scale.y) > 0.002, "palang-v dan palang-h koplanar"
 assert tuple(round(v, 3) for v in ruang["lantai"].scale) == (1.0, 1.0, 1.0), f"Scale lantai belum dibakar: {ruang['lantai'].scale}"
 mat_db = ruang["dinding_belakang"].data.materials[0]
 mat_meja = bpy.data.objects["ruangan-meja-atas"].data.materials[0]
-assert any(n.type == "SHADERTORGB" for n in mat_db.node_tree.nodes), "Dinding plaster tidak terkonversi ke Soft-Anime"
+assert mat_db.get("diorama_pbr") is True and any(n.type == "BSDF_PRINCIPLED" for n in mat_db.node_tree.nodes), "Dinding plaster tidak ditingkatkan ke Soft-PBR Diorama"
 assert any(n.type == "TEX_BRICK" for n in mat_meja.node_tree.nodes) and any(n.type == "TEX_WAVE" for n in mat_meja.node_tree.nodes), "Tekstur papan/serat kayu meja hilang"
 
 # M1: painterly wash pada _konversi_bahan_soft_anime memakai TexCoord -> Object (anti-swimming saat objek bergerak).
@@ -262,6 +266,18 @@ assert any(n.type == "AMBIENT_OCCLUSION" for n in mat_r_raw.node_tree.nodes), "b
 assert mat_r_raw is bahan_rumput("cek"), "Cache bahan_rumput tidak aktif"
 assert bahan_kayu_papan("cek") is bahan_kayu_papan("cek"), "Cache bahan_kayu_papan tidak aktif"
 assert bahan_dinding_plaster("cek") is bahan_dinding_plaster("cek"), "Cache bahan_dinding_plaster tidak aktif"
+
+# Tahap 3: pustaka 4 tekstur Soft-PBR (beton, logam brushed, kain, keramik kilap) + integrasi panggung_ruangan.
+m_beton = bahan_beton("uji-b")
+m_logam = bahan_logam_brushed("uji-l")
+m_kain = bahan_kain("uji-k")
+m_keramik = bahan_keramik_kilap("uji-kr")
+assert m_beton is bahan_beton("uji-b") and any(n.type == "BUMP" for n in m_beton.node_tree.nodes) and any(n.type == "AMBIENT_OCCLUSION" for n in m_beton.node_tree.nodes), "bahan_beton rusak"
+assert m_logam is bahan_logam_brushed("uji-l") and m_logam.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value >= 0.8 and any(n.type == "MAPPING" for n in m_logam.node_tree.nodes), "bahan_logam_brushed rusak"
+assert m_kain is bahan_kain("uji-k") and sum(1 for n in m_kain.node_tree.nodes if n.type == "TEX_WAVE") == 2, "bahan_kain rusak"
+assert m_keramik is bahan_keramik_kilap("uji-kr") and any(n.type == "TEX_BRICK" for n in m_keramik.node_tree.nodes) and any(n.type == "BUMP" for n in m_keramik.node_tree.nodes), "bahan_keramik_kilap rusak"
+assert any(n.type == "TEX_BRICK" for n in ruang["lantai"].data.materials[0].node_tree.nodes) and any(n.type == "BUMP" for n in ruang["lantai"].data.materials[0].node_tree.nodes), "Lantai dapur tidak memakai bahan_keramik_kilap"
+assert any(n.type == "TEX_NOISE" for n in bengkel["lantai"].data.materials[0].node_tree.nodes) and any(n.type == "BUMP" for n in bengkel["lantai"].data.materials[0].node_tree.nodes), "Lantai bengkel tidak memakai bahan_beton"
 
 print(json.dumps({"ok": True, "alam_props": len(alam["props"]), "laut_buih": len(laut["buih"])}))
 `;

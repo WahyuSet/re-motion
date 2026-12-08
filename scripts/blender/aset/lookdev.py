@@ -27,88 +27,109 @@ from inti import (
 
 PALET_ANIME = {
     "siang": {
-        "langit": ("#FFF2D4", "#45B8FA", "#1668D6"),
-        "amb_warna": (0.50, 0.72, 0.98),
-        "amb_kuat": 0.24,
+        "langit": ("#FFECC8", "#2B9CF2", "#0D4EB8"),
+        "amb_warna": (0.72, 0.84, 0.99),
+        "amb_kuat": 0.42,
         "bayangan": (0.36, 0.46, 0.68),
         "sorotan": (1.05, 1.02, 0.94),
         "tinta": (0.055, 0.045, 0.095),
-        "sun_rot": (48, 10, -46),
-        "sun_energi": 2.7,
-        "sun_warna": (1.0, 0.96, 0.88),
-        "exposure": -0.08,
+        "sun_rot": (46, 10, -42),
+        "sun_energi": 6.2,
+        "sun_warna": (1.0, 0.95, 0.85),
+        "exposure": 0.72,
+        "grade_lift": (0.960, 0.970, 0.995),
+        "grade_gamma": (1.02, 1.01, 0.99),
+        "grade_gain": (1.12, 1.10, 1.06),
     },
     "emas": {
-        "langit": ("#FFDFAD", "#6BC2FA", "#1E66D4"),
-        "amb_warna": (0.52, 0.66, 0.95),
-        "amb_kuat": 0.22,
+        "langit": ("#FFD89A", "#46A8F5", "#1252BE"),
+        "amb_warna": (0.68, 0.78, 0.96),
+        "amb_kuat": 0.36,
         "bayangan": (0.36, 0.42, 0.65),
         "sorotan": (1.06, 1.00, 0.90),
         "tinta": (0.065, 0.045, 0.090),
-        "sun_rot": (56, 10, -52),
-        "sun_energi": 2.65,
-        "sun_warna": (1.0, 0.91, 0.76),
-        "exposure": -0.10,
+        "sun_rot": (58, 10, -52),
+        "sun_energi": 6.4,
+        "sun_warna": (1.0, 0.87, 0.68),
+        "exposure": 0.68,
+        "grade_lift": (0.958, 0.964, 0.995),
+        "grade_gamma": (1.03, 1.00, 0.97),
+        "grade_gain": (1.16, 1.10, 1.03),
     },
     "sore": {
-        "langit": ("#FFC78C", "#F28D77", "#3D5599"),
-        "amb_warna": (0.58, 0.56, 0.86),
-        "amb_kuat": 0.24,
+        "langit": ("#FFBE78", "#E87A64", "#2E468A"),
+        "amb_warna": (0.68, 0.64, 0.88),
+        "amb_kuat": 0.34,
         "bayangan": (0.36, 0.34, 0.58),
         "sorotan": (1.08, 0.94, 0.82),
         "tinta": (0.080, 0.045, 0.085),
         "sun_rot": (68, 8, -50),
-        "sun_energi": 2.5,
-        "sun_warna": (1.0, 0.80, 0.58),
-        "exposure": -0.08,
+        "sun_energi": 5.4,
+        "sun_warna": (1.0, 0.76, 0.50),
+        "exposure": 0.62,
+        "grade_lift": (0.958, 0.960, 0.996),
+        "grade_gamma": (1.03, 1.00, 0.97),
+        "grade_gain": (1.17, 1.09, 1.02),
     },
     "tegang": {
-        "langit": ("#D8E6F2", "#7C9BB8", "#355378"),
-        "amb_warna": (0.52, 0.64, 0.82),
-        "amb_kuat": 0.26,
+        "langit": ("#C8DCEB", "#6286A8", "#27446B"),
+        "amb_warna": (0.58, 0.70, 0.88),
+        "amb_kuat": 0.38,
         "bayangan": (0.30, 0.37, 0.54),
         "sorotan": (1.02, 1.03, 1.05),
         "tinta": (0.040, 0.050, 0.090),
         "sun_rot": (54, 8, -24),
-        "sun_energi": 2.4,
+        "sun_energi": 4.8,
         "sun_warna": (0.92, 0.96, 1.0),
-        "exposure": -0.08,
+        "exposure": 0.54,
+        "grade_lift": (0.952, 0.966, 0.998),
+        "grade_gamma": (0.99, 1.00, 1.01),
+        "grade_gain": (1.06, 1.08, 1.11),
     },
     "mendung": {
-        "langit": ("#D4DFEA", "#8FA6BC", "#516B85"),
-        "amb_warna": (0.62, 0.70, 0.82),
-        "amb_kuat": 0.34,
+        "langit": ("#CFDCE8", "#7F99B2", "#435E7A"),
+        "amb_warna": (0.70, 0.78, 0.90),
+        "amb_kuat": 0.48,
         "bayangan": (0.38, 0.44, 0.56),
         "sorotan": (1.00, 1.01, 1.03),
         "tinta": (0.050, 0.060, 0.100),
         "sun_rot": (60, 6, -28),
-        "sun_energi": 1.85,
-        "sun_warna": (0.88, 0.93, 0.98),
-        "exposure": -0.06,
+        "sun_energi": 3.4,
+        "sun_warna": (0.90, 0.94, 0.98),
+        "exposure": 0.58,
+        "grade_lift": (0.965, 0.972, 0.990),
+        "grade_gamma": (1.00, 1.00, 1.00),
+        "grade_gain": (1.08, 1.09, 1.10),
     },
     "studio": {
-        "langit": ("#FFFDF8", "#E6F0FA", "#BDD8F2"),
-        "amb_warna": (0.85, 0.90, 0.98),
-        "amb_kuat": 0.36,
+        "langit": ("#FFFDF8", "#DFECFA", "#AED0EE"),
+        "amb_warna": (0.90, 0.94, 0.99),
+        "amb_kuat": 0.54,
         "bayangan": (0.48, 0.54, 0.68),
         "sorotan": (1.03, 1.02, 0.99),
         "tinta": (0.060, 0.060, 0.100),
         "sun_rot": (44, 10, -36),
-        "sun_energi": 2.4,
-        "sun_warna": (1.0, 0.99, 0.96),
-        "exposure": -0.06,
+        "sun_energi": 5.2,
+        "sun_warna": (1.0, 0.98, 0.93),
+        "exposure": 0.72,
+        "grade_lift": (0.975, 0.980, 0.992),
+        "grade_gamma": (1.02, 1.01, 1.00),
+        "grade_gain": (1.12, 1.10, 1.08),
     },
     "malam": {
-        "langit": ("#243A61", "#14223D", "#081024"),
-        "amb_warna": (0.24, 0.36, 0.64),
-        "amb_kuat": 0.32,
+        "langit": ("#1D3154", "#0E1B33", "#050B1A"),
+        "amb_warna": (0.24, 0.38, 0.68),
+        "amb_kuat": 0.30,
         "bayangan": (0.16, 0.21, 0.38),
         "sorotan": (0.82, 0.90, 1.06),
         "tinta": (0.020, 0.030, 0.060),
         "sun_rot": (42, 0, 25),
-        "sun_energi": 0.95,
-        "sun_warna": (0.58, 0.74, 1.0),
-        "exposure": -0.05,
+        "sun_energi": 1.80,
+        "sun_warna": (0.62, 0.78, 1.0),
+        "exposure": 0.34,
+        "grade_lift": (0.955, 0.966, 1.005),
+        "grade_gamma": (0.98, 0.99, 1.01),
+        "grade_gain": (1.04, 1.07, 1.13),
     },
 }
 
@@ -131,11 +152,11 @@ def _atur_ao_sampel(jumlah):
 def _sampel_anime(uji=False):
     if uji:
         return 4
-    return max(4, int(os.environ.get("SAMPLES_3D", "6")))
+    return max(4, int(os.environ.get("SAMPLES_3D", "8")))
 
 
 def _optimasi_render_stylized(scene, *_):
-    """Preset render cepat untuk panggung stylized & Soft-Anime."""
+    """Preset render cepat untuk panggung stylized & Diorama Soft-PBR."""
     uji = scene.render.resolution_percentage < 100
     anime = pakai_anime()
     eevee = scene.eevee
@@ -157,7 +178,7 @@ def _optimasi_render_stylized(scene, *_):
             eevee.shadow_ray_count = 1
         if hasattr(eevee, "taa_render_samples"):
             eevee.taa_render_samples = _sampel_anime(uji)
-        _atur_ao_sampel(2 if uji else 3)
+        _atur_ao_sampel(2 if uji else 4)
         return
 
     if hasattr(eevee, "shadow_resolution_scale"):
@@ -215,17 +236,21 @@ def aktifkan_panggung_stylized(suasana="siang"):
     bpy.ops.object.light_add(type="AREA", location=(-14.0, -10.0, 12.0), rotation=(math.radians(52), 0, math.radians(-48)))
     fill = bpy.context.active_object
     fill.name = "lookdev-fill"
-    fill.data.energy = (10.0 if suasana == "malam" else 18.0) if anime else spec["fill_energi"]
+    fill.data.energy = (14.0 if suasana == "malam" else 38.0) if anime else spec["fill_energi"]
     fill.data.size = 18.0
     fill.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["amb_warna"] if anime else spec["fill_warna"]
+    if anime and hasattr(fill.data, "use_shadow"):
+        fill.data.use_shadow = False
 
     # Rim Light tipis dari belakang-atas agar tepi objek & maskot terpisah tajam dari latar.
     bpy.ops.object.light_add(type="AREA", location=(10.0, 16.0, 11.0), rotation=(math.radians(-125), 0, math.radians(-28)))
     rim = bpy.context.active_object
     rim.name = "lookdev-rim"
-    rim.data.energy = (40.0 if suasana == "malam" else 85.0) if anime else spec["rim_energi"]
+    rim.data.energy = (55.0 if suasana == "malam" else 120.0) if anime else spec["rim_energi"]
     rim.data.size = 12.0
     rim.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["sun_warna"] if anime else spec["rim_warna"]
+    if anime and hasattr(rim.data, "use_shadow"):
+        rim.data.use_shadow = False
     daftar_lampu_lookdev(fill, rim)
     return {"fill": fill, "rim": rim}
 
@@ -474,7 +499,7 @@ def bahan_air(hexs="#1E88C8", alfa=0.74, riak=10.0, kekuatan=0.09, kabut=None):
         nama_emisi = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
         sumber_akhir = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else fres_out
         nt.links.new(sumber_akhir, bsdf.inputs[nama_emisi])
-        bsdf.inputs["Emission Strength"].default_value = 0.20
+        bsdf.inputs["Emission Strength"].default_value = 0.08
 
     # Gabungan bump 2-skala untuk kilau matahari tajam pada permukaan air.
     m1 = nt.nodes.new("ShaderNodeMath")
@@ -752,6 +777,203 @@ def bahan_dinding_plaster(
     return m
 
 
+def bahan_beton(nama="beton", warna_dasar="#B8BDC2", kasar=0.84, skala=4.5):
+    """Material beton prosedural diorama (belang kelembapan luas + pori agregat halus + micro-bump + AO)."""
+    kunci = ("tex_beton", nama, warna_dasar, kasar, skala)
+    if kunci in _cache:
+        return _cache[kunci]
+
+    m, nt, bsdf = _mulai_mat(f"tex_beton_{nama}", kasar=kasar)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+
+    n_luas = nt.nodes.new("ShaderNodeTexNoise")
+    n_luas.inputs["Scale"].default_value = skala * 0.28
+    n_luas.inputs["Detail"].default_value = 4.0
+    n_luas.inputs["Roughness"].default_value = 0.62
+    nt.links.new(geo.outputs["Position"], n_luas.inputs["Vector"])
+
+    n_pori = nt.nodes.new("ShaderNodeTexNoise")
+    n_pori.inputs["Scale"].default_value = skala * 2.4
+    n_pori.inputs["Detail"].default_value = 6.0
+    n_pori.inputs["Roughness"].default_value = 0.72
+    nt.links.new(geo.outputs["Position"], n_pori.inputs["Vector"])
+
+    r_w = nt.nodes.new("ShaderNodeValToRGB")
+    r_w.color_ramp.elements[0].position = 0.25
+    r_w.color_ramp.elements[0].color = _warna_geser(warna_dasar, 0.84)
+    r_w.color_ramp.elements[1].position = 0.78
+    r_w.color_ramp.elements[1].color = _warna_geser(warna_dasar, 1.08)
+    nt.links.new(n_luas.outputs["Fac"], r_w.inputs["Fac"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["From Min"].default_value = 0.25
+    mr_r.inputs["From Max"].default_value = 0.75
+    mr_r.inputs["To Min"].default_value = max(0.45, kasar - 0.12)
+    mr_r.inputs["To Max"].default_value = min(0.98, kasar + 0.10)
+    nt.links.new(n_luas.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    _pasang_ao(nt, r_w.outputs["Color"], bsdf, ao=0.30)
+    _tambah_bump(nt, bsdf, n_pori.outputs["Fac"], kuat=0.11, jarak=0.04)
+    _cache[kunci] = m
+    return m
+
+
+def bahan_logam_brushed(nama="logam", warna_dasar="#94A3B8", kasar=0.30, logam=0.88, skala=16.0, arah="X"):
+    """Material logam brushed dengan sapuan anisotropic 12:1, variasi roughness, dan micro-bump."""
+    kunci = ("tex_logam", nama, warna_dasar, kasar, logam, skala, arah)
+    if kunci in _cache:
+        return _cache[kunci]
+
+    m, nt, bsdf = _mulai_mat(f"tex_logam_{nama}", kasar=kasar)
+    bsdf.inputs["Metallic"].default_value = logam
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.68
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    regang = (1.0, 12.0, 12.0) if arah.upper() == "X" else ((12.0, 1.0, 12.0) if arah.upper() == "Y" else (12.0, 12.0, 1.0))
+    mp.inputs["Scale"].default_value = regang
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    n_sapu = nt.nodes.new("ShaderNodeTexNoise")
+    n_sapu.inputs["Scale"].default_value = skala
+    n_sapu.inputs["Detail"].default_value = 5.0
+    n_sapu.inputs["Roughness"].default_value = 0.60
+    nt.links.new(mp.outputs["Vector"], n_sapu.inputs["Vector"])
+
+    r_col = nt.nodes.new("ShaderNodeValToRGB")
+    r_col.color_ramp.elements[0].position = 0.25
+    r_col.color_ramp.elements[0].color = _warna_geser(warna_dasar, 0.90)
+    r_col.color_ramp.elements[1].position = 0.78
+    r_col.color_ramp.elements[1].color = _warna_geser(warna_dasar, 1.08)
+    nt.links.new(n_sapu.outputs["Fac"], r_col.inputs["Fac"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["From Min"].default_value = 0.25
+    mr_r.inputs["From Max"].default_value = 0.78
+    mr_r.inputs["To Min"].default_value = max(0.10, kasar - 0.06)
+    mr_r.inputs["To Max"].default_value = min(0.65, kasar + 0.08)
+    nt.links.new(n_sapu.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    _pasang_ao(nt, r_col.outputs["Color"], bsdf, ao=0.24)
+    _tambah_bump(nt, bsdf, n_sapu.outputs["Fac"], kuat=0.06, jarak=0.02)
+    _cache[kunci] = m
+    return m
+
+
+def bahan_kain(nama="kain", warna_dasar="#3B82F6", kasar=0.90, skala=28.0):
+    """Material kain tenun lembut (selimut, karpet, bantal) dengan micro-weave silang & fabric sheen."""
+    kunci = ("tex_kain", nama, warna_dasar, kasar, skala)
+    if kunci in _cache:
+        return _cache[kunci]
+
+    m, nt, bsdf = _mulai_mat(f"tex_kain_{nama}", kasar=kasar)
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.45
+    if "Sheen Roughness" in bsdf.inputs:
+        bsdf.inputs["Sheen Roughness"].default_value = 0.55
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wx = nt.nodes.new("ShaderNodeTexWave")
+    wx.wave_type = "BANDS"
+    wx.bands_direction = "X"
+    wx.inputs["Scale"].default_value = skala
+    wx.inputs["Distortion"].default_value = 0.8
+    nt.links.new(tc.outputs["Object"], wx.inputs["Vector"])
+
+    wy = nt.nodes.new("ShaderNodeTexWave")
+    wy.wave_type = "BANDS"
+    wy.bands_direction = "Y"
+    wy.inputs["Scale"].default_value = skala
+    wy.inputs["Distortion"].default_value = 0.8
+    nt.links.new(tc.outputs["Object"], wy.inputs["Vector"])
+
+    tenun = nt.nodes.new("ShaderNodeMath")
+    tenun.operation = "ADD"
+    nt.links.new(wx.outputs["Fac"], tenun.inputs[0])
+    nt.links.new(wy.outputs["Fac"], tenun.inputs[1])
+
+    tenun_norm = nt.nodes.new("ShaderNodeMath")
+    tenun_norm.operation = "MULTIPLY"
+    tenun_norm.inputs[1].default_value = 0.5
+    nt.links.new(tenun.outputs["Value"], tenun_norm.inputs[0])
+
+    r_k = nt.nodes.new("ShaderNodeValToRGB")
+    r_k.color_ramp.elements[0].position = 0.15
+    r_k.color_ramp.elements[0].color = _warna_geser(warna_dasar, 0.90)
+    r_k.color_ramp.elements[1].position = 0.85
+    r_k.color_ramp.elements[1].color = _warna_geser(warna_dasar, 1.06)
+    nt.links.new(tenun_norm.outputs["Value"], r_k.inputs["Fac"])
+
+    _pasang_ao(nt, r_k.outputs["Color"], bsdf, ao=0.28)
+    _tambah_bump(nt, bsdf, tenun_norm.outputs["Value"], kuat=0.08, jarak=0.015)
+    _cache[kunci] = m
+    return m
+
+
+def bahan_keramik_kilap(
+    nama="keramik",
+    warna_a="#F5EFE4",
+    warna_b="#ECE4D5",
+    warna_nat="#CFC4B2",
+    skala=0.72,
+    kasar=0.24,
+):
+    """Material lantai ubin keramik satin-kilap 1:1 dengan nat cekung matte & clearcoat halus."""
+    kunci = ("tex_keramik", nama, warna_a, warna_b, warna_nat, skala, kasar)
+    if kunci in _cache:
+        return _cache[kunci]
+
+    m, nt, bsdf = _mulai_mat(f"tex_keramik_{nama}", kasar=kasar)
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.58
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.18
+    if "Coat Roughness" in bsdf.inputs:
+        bsdf.inputs["Coat Roughness"].default_value = 0.14
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.offset = 0.0
+    brick.inputs["Scale"].default_value = skala
+    brick.inputs["Mortar Size"].default_value = 0.011
+    brick.inputs["Mortar Smooth"].default_value = 0.22
+    brick.inputs["Brick Width"].default_value = 0.50
+    brick.inputs["Row Height"].default_value = 0.50
+    brick.inputs["Color1"].default_value = warna(warna_a)
+    brick.inputs["Color2"].default_value = warna(warna_b)
+    brick.inputs["Mortar"].default_value = warna(warna_nat)
+    nt.links.new(tc.outputs["Object"], brick.inputs["Vector"])
+
+    # Ubin halus mengilap (kasar), sedangkan nat di antara ubin tetap matte (0.80).
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["From Min"].default_value = 0.0
+    mr_r.inputs["From Max"].default_value = 1.0
+    mr_r.inputs["To Min"].default_value = float(kasar)
+    mr_r.inputs["To Max"].default_value = 0.80
+    nt.links.new(brick.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    # Nat cekung ke dalam (-1.0 * Fac + 1.0).
+    inv_nat = nt.nodes.new("ShaderNodeMath")
+    inv_nat.operation = "MULTIPLY_ADD"
+    inv_nat.inputs[1].default_value = -1.0
+    inv_nat.inputs[2].default_value = 1.0
+    nt.links.new(brick.outputs["Fac"], inv_nat.inputs[0])
+
+    _pasang_ao(nt, brick.outputs["Color"], bsdf, ao=0.22)
+    _tambah_bump(nt, bsdf, inv_nat.outputs["Value"], kuat=0.14, jarak=0.025)
+    _cache[kunci] = m
+    return m
+
+
 def permukaan_jalan(nama, panjang, lebar, posisi, segmen=18, pagar=True):
     """Dek jalan aspal stylized lengkap dengan trotoar, marka putih putus-putus, dan pagar pengaman."""
     x0, y0, z0 = posisi
@@ -849,7 +1071,7 @@ def bukit_organik(nama, posisi, radius_x=10.0, radius_y=8.0, tinggi=3.8, hexs="#
     return o
 
 
-# ---------- panggung Soft-Anime (Opsi B v2: ShaderToRGB + Fine Line Art) ----------
+# ---------- panggung 3D Stylized Diorama (Soft-PBR + AgX + GPU Compositor) ----------
 
 
 _KATA_TANPA_GARIS = frozenset(
@@ -865,16 +1087,20 @@ def _cocok_kata(teks, kata_set):
 
 
 def bangun_dunia_anime(w, suasana="siang", interior=False):
-    """Bangun langit 3-stop (kamera) vs ambient lembut (cahaya) lewat `Is Camera Ray`."""
+    """Bangun langit 3-stop (kamera + refleksi glossy) vs ambient lembut (diffuse) lewat `LightPath`."""
     palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
     nt = w.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
     lp = nt.nodes.new("ShaderNodeLightPath")
+    cam_or_glossy = nt.nodes.new("ShaderNodeMath")
+    cam_or_glossy.operation = "MAXIMUM"
+    nt.links.new(lp.outputs["Is Camera Ray"], cam_or_glossy.inputs[0])
+    nt.links.new(lp.outputs["Is Glossy Ray"], cam_or_glossy.inputs[1])
     mix_sh = nt.nodes.new("ShaderNodeMixShader")
 
     bg_cam = nt.nodes.new("ShaderNodeBackground")
-    bg_cam.inputs["Strength"].default_value = 1.02
+    bg_cam.inputs["Strength"].default_value = 0.92
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
@@ -893,9 +1119,9 @@ def bangun_dunia_anime(w, suasana="siang", interior=False):
     amb_w = palet["amb_warna"]
     bg_amb = nt.nodes.new("ShaderNodeBackground")
     bg_amb.inputs["Color"].default_value = (amb_w[0], amb_w[1], amb_w[2], 1.0)
-    bg_amb.inputs["Strength"].default_value = 0.45 if interior else palet["amb_kuat"]
+    bg_amb.inputs["Strength"].default_value = 0.56 if interior else palet["amb_kuat"]
 
-    nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
+    nt.links.new(cam_or_glossy.outputs["Value"], mix_sh.inputs["Fac"])
     nt.links.new(bg_amb.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
     nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
@@ -940,13 +1166,11 @@ def _adalah_bahan_dilewati_anime(mat):
     return False
 
 
-def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transisi=()):
-    """Konversi material solid Principled BSDF ke Soft-Anime (bayangan berwarna + painterly + rim light + depth fog)."""
-    if _adalah_bahan_dilewati_anime(mat):
+def _konversi_bahan_soft_anime(mat, palet, ao_sampel=4, kabut_jarak=None, transisi=()):
+    """Tingkatkan material solid Principled BSDF ke Soft-PBR Diorama (materiality nyata + AO + micro-roughness + depth fog)."""
+    if _adalah_bahan_dilewati_anime(mat) or mat.get("diorama_pbr"):
         return
     nt = mat.node_tree
-    if any(n.type == "SHADERTORGB" for n in nt.nodes):
-        return
     bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
     if bsdf is None or out is None:
@@ -955,9 +1179,9 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
     base_in = bsdf.inputs["Base Color"]
     src_socket = base_in.links[0].from_socket if base_in.is_linked else None
     base_col = tuple(base_in.default_value)
-    metallic = bsdf.inputs["Metallic"].default_value
-    norm_in = bsdf.inputs.get("Normal")
-    norm_socket = norm_in.links[0].from_socket if (norm_in and norm_in.is_linked) else None
+    metallic = float(bsdf.inputs["Metallic"].default_value)
+    rough_in = bsdf.inputs["Roughness"]
+    roughness = float(rough_in.default_value)
 
     if src_socket is not None:
         albedo_sock = src_socket
@@ -966,17 +1190,17 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
         rgb.outputs[0].default_value = base_col
         albedo_sock = rgb.outputs[0]
 
-    # Variasi painterly multi-skala berbasis koordinat Object (tidak bergeser saat objek bergerak/beranimasi).
+    # Variasi painterly & micro-roughness halus berbasis koordinat Object (anti-swimming saat objek bergerak).
     if not any(n.type == "TEX_IMAGE" for n in nt.nodes):
         tc = nt.nodes.new("ShaderNodeTexCoord")
         n_besar = nt.nodes.new("ShaderNodeTexNoise")
-        n_besar.inputs["Scale"].default_value = 1.4
+        n_besar.inputs["Scale"].default_value = 1.6
         n_besar.inputs["Detail"].default_value = 2.5
         n_besar.inputs["Roughness"].default_value = 0.55
         nt.links.new(tc.outputs["Object"], n_besar.inputs["Vector"])
 
         n_detail = nt.nodes.new("ShaderNodeTexNoise")
-        n_detail.inputs["Scale"].default_value = 4.2
+        n_detail.inputs["Scale"].default_value = 4.8
         n_detail.inputs["Detail"].default_value = 4.0
         n_detail.inputs["Roughness"].default_value = 0.60
         nt.links.new(tc.outputs["Object"], n_detail.inputs["Vector"])
@@ -994,45 +1218,48 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
 
         rp = nt.nodes.new("ShaderNodeValToRGB")
         rp.color_ramp.elements[0].position = 0.25
-        rp.color_ramp.elements[0].color = (0.85, 0.88, 0.94, 1.0)
+        rp.color_ramp.elements[0].color = (0.91, 0.93, 0.97, 1.0)
         rp.color_ramp.elements[1].position = 0.78
-        rp.color_ramp.elements[1].color = (1.06, 1.04, 0.98, 1.0)
+        rp.color_ramp.elements[1].color = (1.05, 1.03, 0.99, 1.0)
         nt.links.new(mix_n.outputs["Value"], rp.inputs["Fac"])
 
         mp = nt.nodes.new("ShaderNodeMix")
         mp.data_type = "RGBA"
         mp.blend_type = "MULTIPLY"
-        mp.inputs[0].default_value = 0.60
+        mp.inputs[0].default_value = 0.42
         pin = [i for i in mp.inputs if i.type == "RGBA"]
         pout = next(o for o in mp.outputs if o.type == "RGBA")
         nt.links.new(albedo_sock, pin[0])
         nt.links.new(rp.outputs["Color"], pin[1])
         albedo_sock = pout
 
-    diff = nt.nodes.new("ShaderNodeBsdfDiffuse")
-    diff.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    diff.inputs["Roughness"].default_value = 0.65
-    if norm_socket is not None:
-        nt.links.new(norm_socket, diff.inputs["Normal"])
-    s2rgb = nt.nodes.new("ShaderNodeShaderToRGB")
-    nt.links.new(diff.outputs["BSDF"], s2rgb.inputs["Shader"])
-    rgb2bw = nt.nodes.new("ShaderNodeRGBToBW")
-    nt.links.new(s2rgb.outputs["Color"], rgb2bw.inputs["Color"])
+        if not rough_in.is_linked:
+            r_dasar = min(0.42, roughness) if metallic >= 0.35 else roughness
+            mr_r = nt.nodes.new("ShaderNodeMapRange")
+            mr_r.clamp = True
+            mr_r.inputs["From Min"].default_value = 0.25
+            mr_r.inputs["From Max"].default_value = 0.75
+            mr_r.inputs["To Min"].default_value = max(0.06, r_dasar - 0.08)
+            mr_r.inputs["To Max"].default_value = min(0.96, r_dasar + 0.08)
+            nt.links.new(n_detail.outputs["Fac"], mr_r.inputs["Value"])
+            nt.links.new(mr_r.outputs["Result"], rough_in)
 
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "EASE"
-    e0, e1 = ramp.color_ramp.elements[0], ramp.color_ramp.elements[1]
-    bay = palet["bayangan"]
-    sor = palet["sorotan"]
-    e0.position = 0.08
-    e0.color = (bay[0], bay[1], bay[2], 1.0)
-    e1.position = 0.36
-    e1.color = (0.78, 0.81, 0.88, 1.0)
-    e2 = ramp.color_ramp.elements.new(0.68)
-    e2.color = (0.98, 0.96, 0.93, 1.0)
-    e3 = ramp.color_ramp.elements.new(0.95)
-    e3.color = (sor[0], sor[1], sor[2], 1.0)
-    nt.links.new(rgb2bw.outputs["Val"], ramp.inputs["Fac"])
+    # Kalibrasi kelas bahan agar logam, keramik/satin, dan matte merespons cahaya berbeda.
+    if metallic >= 0.35:
+        if not rough_in.is_linked:
+            rough_in.default_value = min(0.42, roughness)
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.65
+    elif roughness <= 0.45:
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.56
+        if "Coat Weight" in bsdf.inputs and bsdf.inputs["Coat Weight"].default_value < 0.05:
+            bsdf.inputs["Coat Weight"].default_value = 0.14
+        if "Coat Roughness" in bsdf.inputs:
+            bsdf.inputs["Coat Roughness"].default_value = 0.18
+    else:
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.38
 
     ao_ada = next((n for n in nt.nodes if n.type == "AMBIENT_OCCLUSION"), None)
     if ao_ada is not None:
@@ -1041,54 +1268,18 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
     else:
         ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
         ao.samples = ao_sampel
-        ao.inputs["Distance"].default_value = 0.78
+        ao.inputs["Distance"].default_value = 0.65
         mix_ao = nt.nodes.new("ShaderNodeMix")
         mix_ao.data_type = "RGBA"
         mix_ao.blend_type = "MULTIPLY"
-        mix_ao.inputs[0].default_value = 0.38
+        mix_ao.inputs[0].default_value = 0.34
         ao_in = [i for i in mix_ao.inputs if i.type == "RGBA"]
         ao_out = next(o for o in mix_ao.outputs if o.type == "RGBA")
         nt.links.new(albedo_sock, ao_in[0])
         nt.links.new(ao.outputs["Color"], ao_in[1])
 
-    mix_lit = nt.nodes.new("ShaderNodeMix")
-    mix_lit.data_type = "RGBA"
-    mix_lit.blend_type = "MULTIPLY"
-    mix_lit.inputs[0].default_value = 1.0
-    lit_in = [i for i in mix_lit.inputs if i.type == "RGBA"]
-    lit_out = next(o for o in mix_lit.outputs if o.type == "RGBA")
-    nt.links.new(ao_out, lit_in[0])
-    nt.links.new(ramp.outputs["Color"], lit_in[1])
+    nt.links.new(ao_out, base_in)
 
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.24
-    rim_r = nt.nodes.new("ShaderNodeValToRGB")
-    rim_r.color_ramp.elements[0].position = 0.64
-    rim_r.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    rim_r.color_ramp.elements[1].position = 0.90
-    rim_r.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
-    nt.links.new(lw.outputs["Facing"], rim_r.inputs["Fac"])
-
-    m_rim = nt.nodes.new("ShaderNodeMath")
-    m_rim.operation = "MULTIPLY"
-    nt.links.new(rim_r.outputs["Color"], m_rim.inputs[0])
-    nt.links.new(rgb2bw.outputs["Val"], m_rim.inputs[1])
-
-    m_str = nt.nodes.new("ShaderNodeMath")
-    m_str.operation = "MULTIPLY"
-    m_str.inputs[1].default_value = 0.26 if metallic > 0.3 else 0.16
-    nt.links.new(m_rim.outputs["Value"], m_str.inputs[0])
-
-    mix_rim = nt.nodes.new("ShaderNodeMix")
-    mix_rim.data_type = "RGBA"
-    mix_rim.blend_type = "SCREEN"
-    r_in = [i for i in mix_rim.inputs if i.type == "RGBA"]
-    r_out = next(o for o in mix_rim.outputs if o.type == "RGBA")
-    r_in[1].default_value = (1.0, 0.93, 0.78, 1.0)
-    nt.links.new(m_str.outputs["Value"], mix_rim.inputs[0])
-    nt.links.new(lit_out, r_in[0])
-
-    hasil_akhir = r_out
     if kabut_jarak is not None and not any(n.type == "CAMERA" for n in nt.nodes):
         mulai, akhir, maks = kabut_jarak
         cam = nt.nodes.new("ShaderNodeCameraData")
@@ -1098,28 +1289,71 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=6, kabut_jarak=None, transi
         mr.inputs["From Max"].default_value = akhir
         mr.inputs["To Min"].default_value = 0.0
         mr.inputs["To Max"].default_value = maks
-        mix_fog = nt.nodes.new("ShaderNodeMix")
-        mix_fog.data_type = "RGBA"
-        fog_in = [i for i in mix_fog.inputs if i.type == "RGBA"]
-        fog_out = next(o for o in mix_fog.outputs if o.type == "RGBA")
-        fog_in[1].default_value = warna(palet["langit"][0])
-        for f0, f1, hex_t in transisi:
-            fog_in[1].keyframe_insert("default_value", frame=f0)
-            fog_in[1].default_value = warna(hex_t)
-            fog_in[1].keyframe_insert("default_value", frame=f1)
         nt.links.new(cam.outputs["View Z Depth"], mr.inputs["Value"])
-        nt.links.new(mr.outputs["Result"], mix_fog.inputs[0])
-        nt.links.new(r_out, fog_in[0])
-        hasil_akhir = fog_out
 
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Strength"].default_value = 1.0
-    nt.links.new(hasil_akhir, em.inputs["Color"])
-    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+        fog_em = nt.nodes.new("ShaderNodeEmission")
+        fog_em.name = "DioramaDepthFog"
+        fog_em.inputs["Color"].default_value = warna(palet["langit"][0])
+        fog_em.inputs["Strength"].default_value = 0.92
+        for f0, f1, hex_t in transisi:
+            fog_em.inputs["Color"].keyframe_insert("default_value", frame=f0)
+            fog_em.inputs["Color"].default_value = warna(hex_t)
+            fog_em.inputs["Color"].keyframe_insert("default_value", frame=f1)
+
+        mix_fog = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(mr.outputs["Result"], mix_fog.inputs["Fac"])
+        nt.links.new(bsdf.outputs["BSDF"], mix_fog.inputs[1])
+        nt.links.new(fog_em.outputs["Emission"], mix_fog.inputs[2])
+        nt.links.new(mix_fog.outputs["Shader"], out.inputs["Surface"])
+
+    mat["diorama_pbr"] = True
+
+
+def _pasang_compositor_diorama(scene, palet):
+    """Pasang GPU Compositor ringan (Fog Glow + Color Balance per suasana) untuk finishing sinematik."""
+    if not hasattr(scene, "compositing_node_group"):
+        return
+    ng = bpy.data.node_groups.get("DioramaComp")
+    if ng is not None:
+        bpy.data.node_groups.remove(ng)
+    ng = bpy.data.node_groups.new("DioramaComp", "CompositorNodeTree")
+    ng.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    scene.compositing_node_group = ng
+
+    rl = ng.nodes.new("CompositorNodeRLayers")
+    glare = ng.nodes.new("CompositorNodeGlare")
+    if "Type" in glare.inputs:
+        glare.inputs["Type"].default_value = "Fog Glow"
+    if "Quality" in glare.inputs:
+        glare.inputs["Quality"].default_value = "Medium"
+    if "Threshold" in glare.inputs:
+        glare.inputs["Threshold"].default_value = 1.60
+    if "Strength" in glare.inputs:
+        glare.inputs["Strength"].default_value = 0.18
+    if "Size" in glare.inputs:
+        glare.inputs["Size"].default_value = 7
+
+    cb = ng.nodes.new("CompositorNodeColorBalance")
+    if "Factor" in cb.inputs:
+        cb.inputs["Factor"].default_value = 0.75
+    lift = palet.get("grade_lift", (0.98, 0.988, 1.01))
+    gamma = palet.get("grade_gamma", (0.96, 0.96, 0.96))
+    gain = palet.get("grade_gain", (1.15, 1.13, 1.10))
+    rgba_ins = [inp for inp in cb.inputs if inp.type == "RGBA"]
+    # Urutan RGBA di CompositorNodeColorBalance Blender 5.3: [Image, Lift, Gamma, Gain, ...]
+    if len(rgba_ins) >= 4:
+        rgba_ins[1].default_value = (lift[0], lift[1], lift[2], 1.0)
+        rgba_ins[2].default_value = (gamma[0], gamma[1], gamma[2], 1.0)
+        rgba_ins[3].default_value = (gain[0], gain[1], gain[2], 1.0)
+
+    out = ng.nodes.new("NodeGroupOutput")
+    ng.links.new(rl.outputs["Image"], glare.inputs["Image"])
+    ng.links.new(glare.outputs["Image"], cb.inputs["Image"])
+    ng.links.new(cb.outputs["Image"], out.inputs["Image"])
 
 
 def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
-    """Post-pass otomatis untuk mode `lookdev: anime` (Soft-Anime shader + World Split + Fine Line Art)."""
+    """Post-pass otomatis untuk mode `lookdev: anime` (3D Stylized Diorama Soft-PBR + AgX Punchy + GPU Compositor)."""
     scene = bpy.context.scene
     palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
 
@@ -1127,16 +1361,19 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
         bpy.app.handlers.render_init.append(_optimasi_render_stylized)
 
     try:
-        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.view_transform = "AgX"
         scene.view_settings.exposure = palet["exposure"]
         try:
-            scene.view_settings.look = "Medium Contrast"
+            scene.view_settings.look = "AgX - Punchy"
         except TypeError:
-            pass
+            try:
+                scene.view_settings.look = "AgX - Medium High Contrast"
+            except TypeError:
+                pass
     except TypeError:
         pass
 
-    # Kalibrasi matahari & redam over-fill agar bayangan biru-hangat anime tegas dan bervolume.
+    # Kalibrasi matahari & lampu fill/rim (tanpa bayangan ganda) agar volume diorama hangat dan tegas.
     for o in bpy.data.objects:
         if o.type != "LIGHT":
             continue
@@ -1145,24 +1382,28 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
                 o.rotation_euler = tuple(math.radians(a) for a in palet["sun_rot"])
                 o.data.energy = palet["sun_energi"]
                 o.data.color = palet["sun_warna"]
-                o.data.angle = math.radians(4.5)
+                o.data.angle = math.radians(5.5)
         elif "fill" in o.name.lower():
+            if hasattr(o.data, "use_shadow"):
+                o.data.use_shadow = False
             if not (o.data.animation_data and o.data.animation_data.action):
-                o.data.energy = 55.0 if interior else 18.0
+                o.data.energy = 110.0 if interior else (18.0 if suasana == "malam" else 52.0)
         elif "rim" in o.name.lower():
+            if hasattr(o.data, "use_shadow"):
+                o.data.use_shadow = False
             if not (o.data.animation_data and o.data.animation_data.action):
-                o.data.energy = 85.0
+                o.data.energy = 65.0 if suasana == "malam" else 145.0
 
-    # Pisahkan langit kamera (cerah 3-stop) vs ambient dunia (lembut 0.22 / 0.45 interior) lewat Is Camera Ray.
+    # Pisahkan langit kamera+glossy (cerah 3-stop) vs ambient diffuse lewat LightPath.
     w = scene.world
     if w and w.node_tree and pakai_lingkungan():
         nt = w.node_tree
         if not (nt.animation_data and nt.animation_data.action):
             bangun_dunia_anime(w, suasana=suasana, interior=interior)
 
-    # Konversi seluruh material solid + jaga air tetap cerah berkilau & kecualikan utilitas dari Line Art.
-    ao_sampel = 2 if uji else 3
-    kabut_jarak = (18.0, 58.0, 0.68) if (not interior and pakai_lingkungan()) else None
+    # Tingkatkan seluruh material solid ke Soft-PBR Diorama & kecualikan utilitas dari Line Art (jika opt-in).
+    ao_sampel = 2 if uji else 4
+    kabut_jarak = (18.0, 58.0, 0.65) if (not interior and pakai_lingkungan()) else None
     daftar_transisi = transisi_kabut() if kabut_jarak is not None else ()
     diproses = set()
     for o in bpy.data.objects:
@@ -1184,17 +1425,23 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
                             nt_m.links.new(base_in.links[0].from_socket, bsdf.inputs[nama_em])
                         else:
                             bsdf.inputs[nama_em].default_value = tuple(base_in.default_value)
-                        bsdf.inputs["Emission Strength"].default_value = 0.24
+                        bsdf.inputs["Emission Strength"].default_value = 0.10
                 continue
             semua_transparan = False
             if mat.name not in diproses:
                 diproses.add(mat.name)
+                if not mat.get("diorama_emisi") and mat.node_tree is not None and not mat.name.startswith("anime_"):
+                    bsdf_e = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if bsdf_e is not None and bsdf_e.inputs["Emission Strength"].default_value >= 0.75:
+                        bsdf_e.inputs["Emission Strength"].default_value *= 3.40
+                        mat["diorama_emisi"] = True
                 _konversi_bahan_soft_anime(mat, palet, ao_sampel=ao_sampel, kabut_jarak=kabut_jarak, transisi=daftar_transisi)
         if (kecuali or semua_transparan) and hasattr(o, "lineart"):
             o.lineart.usage = "EXCLUDE"
 
-    # Pasang Grease Pencil Fine Line Art sekali per scene.
-    if bpy.data.objects.get("AnimeLineArt") is None:
+    # Grease Pencil Line Art kini opt-in saja (LINEART_3D=1 / LINEART_INTERSECTION_3D=1) agar render lebih cepat & bersih.
+    pakai_lineart = os.environ.get("LINEART_3D", "0") == "1" or os.environ.get("LINEART_INTERSECTION_3D", "0") == "1"
+    if pakai_lineart and bpy.data.objects.get("AnimeLineArt") is None:
         bpy.ops.object.grease_pencil_add(type="LINEART_SCENE")
         gp = bpy.context.active_object
         gp.name = "AnimeLineArt"
@@ -1209,6 +1456,9 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
         if gp.data.materials:
             t = palet["tinta"]
             gp.data.materials[0].grease_pencil.color = (t[0], t[1], t[2], 1.0)
+
+    if not uji and not bool(rencana().get("transparan", False)):
+        _pasang_compositor_diorama(scene, palet)
 
     eevee = scene.eevee
     if hasattr(eevee, "use_raytracing"):

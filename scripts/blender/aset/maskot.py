@@ -2,13 +2,15 @@
 # Tinggi total ~1.74 unit pada skala 1.0, menghadap -Y (sisi anatomis: kiri = +X, kanan = -X).
 
 import math
+import os
 
+import bmesh
 import bpy
 from mathutils import Euler, Vector
 
-from aset.impor import siapkan_idle_armature
+from aset.impor import ROOT_ASET, impor_maskot, siapkan_idle_armature
 from aset.lookdev import bahan_stylized
-from inti import bahan, ke_induk, kosong, kotak, pakai_stylized, ubah
+from inti import bahan, ke_induk, kosong, kotak, pakai_stylized, silinder, ubah, warna
 
 _PETA_LENGAN_ARM = {
     "kiri": ("LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand"),
@@ -302,6 +304,242 @@ def bangun_maskot(
     induk.scale = (skala, skala, skala)
     induk.rotation_euler = (0, 0, math.radians(hadap))
     return _paket_sendi(induk, badan, kepala, lengan, kaki, tangan)
+
+
+_PRESET_WARGA = {
+    "warga": {"skala": 0.98, "jaket": "#0F766E", "celana": "#334155", "kaos": "#F8FAFC", "rambut": "#2D1F14"},
+    "ibu": {"skala": 0.93, "jaket": "#D97706", "celana": "#475569", "kaos": "#FEF3C7", "rambut": "#3A261A", "kerudung": "#B45309"},
+    "lansia": {"skala": 0.88, "jaket": "#78716C", "celana": "#44403C", "kaos": "#F5F5F4", "rambut": "#CBD5E1"},
+    "anak": {"skala": 0.62, "jaket": "#EAB308", "celana": "#2563EB", "kaos": "#FFFFFF", "rambut": "#2B1D12"},
+    "pekerja": {"skala": 1.0, "jaket": "#EA580C", "celana": "#1E293B", "kaos": "#FACC15", "rambut": "#2B1D12", "helm": "#FACC15"},
+}
+
+_PALET_BAJU_WARGA = ("#0F766E", "#2563EB", "#D97706", "#059669", "#7C3AED", "#DC2626")
+
+
+def _mask_kotak_uv(nt, u_sock, v_sock, u_min, u_max, v_min, v_max):
+    """Kembalikan socket float 1.0 jika (u, v) berada di dalam kotak UV target, selain itu 0.0."""
+    def _gt(sock, batas):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = "GREATER_THAN"
+        nt.links.new(sock, n.inputs[0])
+        n.inputs[1].default_value = batas
+        return n.outputs["Value"]
+
+    def _lt(sock, batas):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = "LESS_THAN"
+        nt.links.new(sock, n.inputs[0])
+        n.inputs[1].default_value = batas
+        return n.outputs["Value"]
+
+    def _mul(a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = "MULTIPLY"
+        nt.links.new(a, n.inputs[0])
+        nt.links.new(b, n.inputs[1])
+        return n.outputs["Value"]
+
+    u_ok = _mul(_gt(u_sock, u_min), _lt(u_sock, u_max))
+    v_ok = _mul(_gt(v_sock, v_min), _lt(v_sock, v_max))
+    return _mul(u_ok, v_ok)
+
+
+def _warnai_warga_rig(rig, jaket=None, celana=None, rambut=None):
+    """Salin material rig maskot.glb dan ubah warna baju/celana (via UV mask) + rambut tanpa PNG tambahan."""
+    meshes = [o for o in rig["induk"].children_recursive if o.type == "MESH" and o.data]
+    for o in meshes:
+        for idx, mat in enumerate(o.data.materials):
+            if mat is None or not mat.use_nodes or mat.node_tree is None:
+                continue
+            salin = mat.copy()
+            salin.name = f"{rig['induk'].name}-{mat.name.split('.')[0]}"
+            o.data.materials[idx] = salin
+            nt = salin.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            if bsdf is None:
+                continue
+            nama_dasar = mat.name.split(".")[0].lower()
+            if "rambut" in nama_dasar and rambut:
+                w_r = warna(rambut)
+                base_in = bsdf.inputs["Base Color"]
+                if base_in.is_linked and base_in.links[0].from_node.bl_idname == "ShaderNodeMix":
+                    rgba_in = [i for i in base_in.links[0].from_node.inputs if i.type == "RGBA"]
+                    if rgba_in:
+                        for lnk in list(rgba_in[0].links):
+                            nt.links.remove(lnk)
+                        rgba_in[0].default_value = w_r
+                else:
+                    for lnk in list(base_in.links):
+                        nt.links.remove(lnk)
+                    base_in.default_value = w_r
+            elif any(n.type == "TEX_IMAGE" for n in nt.nodes) and (jaket or celana):
+                tex_node = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+                out_links = list(tex_node.outputs["Color"].links)
+                if not out_links:
+                    continue
+                tc = nt.nodes.new("ShaderNodeTexCoord")
+                sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+                nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+                u_s, v_s = sep.outputs["X"], sep.outputs["Y"]
+                cur = tex_node.outputs["Color"]
+
+                if jaket:
+                    # Area kaus SVG (x=160..483, y=490..1024 -> u=0.156..0.472, v=0.0..0.521), menutup logo dada maskot.
+                    m_baju = _mask_kotak_uv(nt, u_s, v_s, 0.154, 0.474, -0.01, 0.522)
+                    mix_b = nt.nodes.new("ShaderNodeMix")
+                    mix_b.data_type = "RGBA"
+                    bi = [i for i in mix_b.inputs if i.type == "RGBA"]
+                    bo = next(out_s for out_s in mix_b.outputs if out_s.type == "RGBA")
+                    bi[1].default_value = warna(jaket)
+                    nt.links.new(m_baju, mix_b.inputs[0])
+                    nt.links.new(cur, bi[0])
+                    cur = bo
+
+                if celana:
+                    # Area celana SVG (x=611..1024, y=764..1024 -> u=0.596..1.0, v=0.0..0.254).
+                    m_cel = _mask_kotak_uv(nt, u_s, v_s, 0.595, 1.01, -0.01, 0.256)
+                    mix_c = nt.nodes.new("ShaderNodeMix")
+                    mix_c.data_type = "RGBA"
+                    ci = [i for i in mix_c.inputs if i.type == "RGBA"]
+                    co = next(out_s for out_s in mix_c.outputs if out_s.type == "RGBA")
+                    ci[1].default_value = warna(celana)
+                    nt.links.new(m_cel, mix_c.inputs[0])
+                    nt.links.new(cur, ci[0])
+                    cur = co
+
+                for lnk in out_links:
+                    dst_sock = lnk.to_socket
+                    nt.links.remove(lnk)
+                    nt.links.new(cur, dst_sock)
+
+
+def _mesh_halus(nama, bm, hexs, induk, kasar=0.62):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(nama)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new(nama, me)
+    o.data.materials.append(_bahan_maskot(hexs, kasar=kasar))
+    bpy.context.collection.objects.link(o)
+    ke_induk(o, induk)
+    return o
+
+
+def _tambah_helm_proyek(nama, hexs, rig):
+    """Helm keselamatan halus (kubah + visor melengkung) di kepala rig 45-tulang."""
+    bm = bmesh.new()
+    res = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
+    cx, cy, cz = 0.0, 0.004, 1.595
+    for v in res["verts"]:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        if z < -0.08:
+            z = -0.08
+        # Sedikit memanjang ke depan (-Y) untuk visor proyek.
+        visor = 1.24 if (y < -0.45 and z < 0.22) else 1.0
+        v.co = Vector((cx + x * 0.172, cy + y * 0.184 * visor, cz + z * 0.172))
+    # Bibir lingkar tipis di tepi bawah helm.
+    res_b = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=20, radius1=0.188, radius2=0.180, depth=0.022)
+    for v in res_b["verts"]:
+        y_shift = -0.022 if v.co.y < 0 else 0.0
+        v.co = Vector((cx + v.co.x, cy + v.co.y * 1.12 + y_shift, cz - 0.012 + v.co.z))
+    _mesh_halus(f"{nama}-helm", bm, hexs, rig["kepala"], kasar=0.32)
+
+
+def _tambah_kerudung_ibu(nama, hexs, rig):
+    """Kerudung halus memeluk kepala (membuka wajah -Y) + lipatan bahu rapi."""
+    bm = bmesh.new()
+    res = bmesh.ops.create_uvsphere(bm, u_segments=22, v_segments=14, radius=1.0)
+    cx, cy, cz = 0.0, 0.016, 1.562
+    for v in res["verts"]:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        # Cekung ke belakang di area wajah depan (-Y) agar wajah anime tetap tampak utuh.
+        if y < -0.35 and -0.58 <= z <= 0.42:
+            y = -0.35
+        v.co = Vector((cx + x * 0.188, cy + y * 0.198, cz + z * 0.222))
+    _mesh_halus(f"{nama}-kerudung", bm, hexs, rig["kepala"], kasar=0.78)
+
+    bm_b = bmesh.new()
+    res_b = bmesh.ops.create_cone(bm_b, cap_ends=True, cap_tris=False, segments=20, radius1=0.22, radius2=0.145, depth=0.22)
+    for v in res_b["verts"]:
+        v.co = Vector((v.co.x * 1.05, 0.012 + v.co.y * 0.78, 1.295 + v.co.z))
+    _mesh_halus(f"{nama}-kerudung-bahu", bm_b, hexs, rig["badan"], kasar=0.78)
+
+
+def _tambah_tongkat_lansia(nama, rig):
+    """Tongkat kayu halus di tangan kanan lansia, ujung bawah tepat di z=0."""
+    tx, ty = -0.315, -0.06
+    batang = silinder(f"{nama}-tongkat", (tx, ty, 0.385), 0.018, 0.77, "#6B4423", sisi=10, bahan_obj=_bahan_maskot("#6B4423", kasar=0.68))
+    gagang = silinder(
+        f"{nama}-tongkat-gagang",
+        (tx, ty - 0.035, 0.775),
+        0.019,
+        0.11,
+        "#5A371C",
+        rotasi=(math.radians(90), 0.0, 0.0),
+        sisi=10,
+        bahan_obj=_bahan_maskot("#5A371C", kasar=0.62),
+    )
+    ke_induk(batang, rig["tangan_kanan"])
+    ke_induk(gagang, rig["tangan_kanan"])
+
+
+def bangun_warga(nama="warga", peran="warga", posisi=(0, 0, 0), skala=None, hadap=0.0, **warna_opsi):
+    """Bangun figur pendamping ber-rig 45-tulang (basis maskot.glb) untuk 5 peran yang 100% kompatibel dengan maskot_*."""
+    if peran not in _PRESET_WARGA:
+        raise ValueError(f'Peran warga "{peran}" tidak dikenal. Pilih: {", ".join(_PRESET_WARGA)}')
+    preset = dict(_PRESET_WARGA[peran])
+    skala_akhir = float(preset.pop("skala") if skala is None else skala)
+    kerudung = warna_opsi.pop("kerudung", preset.pop("kerudung", None))
+    helm = warna_opsi.pop("helm", preset.pop("helm", None))
+    opsi = {**preset, **warna_opsi}
+
+    pakai_glb = os.path.isfile(os.path.join(ROOT_ASET, "maskot.glb"))
+    if pakai_glb:
+        rig = impor_maskot(nama=nama, posisi=(0, 0, 0), skala=1.0, hadap=0.0)
+        bpy.context.scene.frame_set(1)
+        bpy.context.view_layer.update()
+        _warnai_warga_rig(rig, jaket=opsi.get("jaket"), celana=opsi.get("celana"), rambut=opsi.get("rambut"))
+        if peran == "ibu" and kerudung:
+            _tambah_kerudung_ibu(nama, kerudung, rig)
+        elif peran == "pekerja" and helm:
+            _tambah_helm_proyek(nama, helm, rig)
+        elif peran == "lansia":
+            _tambah_tongkat_lansia(nama, rig)
+    else:
+        rig = bangun_maskot(nama=nama, posisi=(0, 0, 0), skala=1.0, hadap=0.0, **opsi)
+        if peran == "ibu" and kerudung:
+            _bagian(f"{nama}-kerudung", (0, 0.03, 1.50), (0.40, 0.37, 0.38), kerudung, rig["kepala"])
+            _bagian(f"{nama}-kerudung-bahu", (0, 0.02, 1.24), (0.42, 0.28, 0.16), kerudung, rig["badan"])
+        elif peran == "pekerja" and helm:
+            _bagian(f"{nama}-helm", (0, 0.0, 1.67), (0.40, 0.38, 0.15), helm, rig["kepala"])
+            _bagian(f"{nama}-helm-visor", (0, -0.20, 1.60), (0.36, 0.12, 0.03), helm, rig["kepala"], bevel=False)
+        elif peran == "lansia":
+            _bagian(f"{nama}-tongkat", (0.26, -0.10, 0.42), (0.045, 0.045, 0.84), "#6B4423", rig["lengan_kanan"], bevel=False)
+            _bagian(f"{nama}-tongkat-gagang", (0.26, -0.05, 0.84), (0.05, 0.14, 0.045), "#6B4423", rig["lengan_kanan"], bevel=False)
+
+    induk = rig["induk"]
+    induk.location = posisi
+    induk.scale = (skala_akhir, skala_akhir, skala_akhir)
+    induk.rotation_euler = (0, 0, math.radians(hadap))
+    return rig
+
+
+def kerumunan_warga(posisi_daftar, peran_daftar=None, hadap=0.0, prefix="warga", idle_akhir=None):
+    """Tempatkan sekelompok figur warga/keluarga dengan rotasi peran, warna baju variatif, dan idle organik opsional."""
+    peran_siklus = tuple(peran_daftar) if peran_daftar else ("warga", "ibu", "anak", "lansia")
+    hasil = []
+    for idx, pos in enumerate(posisi_daftar):
+        peran = peran_siklus[idx % len(peran_siklus)]
+        h = hadap[idx] if isinstance(hadap, (list, tuple)) else hadap
+        ekstra = {"jaket": _PALET_BAJU_WARGA[idx % len(_PALET_BAJU_WARGA)]} if peran == "warga" else {}
+        w = bangun_warga(f"{prefix}-{idx + 1}", peran=peran, posisi=pos, hadap=h, **ekstra)
+        if idle_akhir is not None:
+            maskot_idle(w, 1, idle_akhir, siklus=42 + (idx % 3) * 6)
+        hasil.append(w)
+    return hasil
 
 
 def _ayun_anggota(m, pasangan, mulai, selesai, langkah=8, amplitudo=20):

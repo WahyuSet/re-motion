@@ -390,6 +390,7 @@ def _bahan_awan_anime():
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 2.55
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mr = nt.nodes.new("ShaderNodeMapRange")
@@ -399,9 +400,9 @@ def _bahan_awan_anime():
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "EASE"
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.58, 0.72, 0.92, 1.0)
+    ramp.color_ramp.elements[0].color = (0.74, 0.83, 0.96, 1.0)
     ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (1.0, 0.98, 0.94, 1.0)
+    ramp.color_ramp.elements[1].color = (1.0, 0.99, 0.96, 1.0)
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
@@ -411,11 +412,21 @@ def _bahan_awan_anime():
 
 
 def awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0):
-    """Klaster awan terang yang melayang pelan kontinu (otomatis bergaya Ghibli *smooth* di mode `anime`)."""
+    """Klaster awan kumulus halus yang melayang pelan kontinu (9-gumpalan smooth subdivisi 3 di mode `anime`)."""
     anime = pakai_anime()
     mat = _bahan_awan_anime() if anime else _bahan_prop("#FFFFFF", kasar=0.92, emisi=0.08)
     puffs = (
-        ((0.0, 0.0, 0.0, 0.95), (-0.85, 0.15, -0.18, 0.72), (0.88, 0.08, -0.16, 0.76), (0.30, -0.18, 0.42, 0.70), (-0.42, -0.15, 0.35, 0.64), (1.45, 0.15, -0.34, 0.52), (-1.40, 0.12, -0.34, 0.50))
+        (
+            (0.0, 0.0, 0.02, 0.96),
+            (-0.88, 0.12, -0.18, 0.74),
+            (0.90, 0.08, -0.16, 0.78),
+            (0.32, -0.16, 0.44, 0.72),
+            (-0.42, -0.14, 0.36, 0.66),
+            (1.48, 0.14, -0.30, 0.54),
+            (-1.44, 0.10, -0.30, 0.52),
+            (-0.08, 0.22, -0.26, 0.76),
+            (0.68, -0.10, 0.22, 0.56),
+        )
         if anime
         else ((0.0, 0.0, 0.0, 0.65), (-0.55, 0.08, -0.08, 0.48), (0.58, -0.05, -0.06, 0.50))
     )
@@ -424,8 +435,8 @@ def awan_gerak(nama, daftar_posisi, frame_akhir, geser_x=1.8, skala=1.0):
         induk = kosong((0, 0, 0))
         induk.name = f"{nama}-{idx}"
         for j, (ox, oy, oz, r) in enumerate(puffs):
-            b = bola(f"{nama}-{idx}-b-{j}", (ox, oy, oz), r, "#FFFFFF", subdivisi=2 if anime else 1, bahan_obj=mat, halus=anime)
-            b.scale = (1.25, 0.78, 0.80) if anime else (1.35, 0.9, 0.62)
+            b = bola(f"{nama}-{idx}-b-{j}", (ox, oy, oz), r, "#FFFFFF", subdivisi=3 if anime else 1, bahan_obj=mat, halus=anime)
+            b.scale = (1.30, 0.76, 0.74) if anime else (1.35, 0.9, 0.62)
             ke_induk(b, induk)
         if anime:
             tanpa_garis(induk)
@@ -449,14 +460,23 @@ def _bahan_buih_anime():
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     trans = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Strength"].default_value = 1.05
+    em.inputs["Strength"].default_value = 1.40
     mix_sh = nt.nodes.new("ShaderNodeMixShader")
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep_uv.inputs["Vector"])
 
-    # inv_v = 1.0 di tepi dalam (kontak tiang/lambung) -> 0.0 di tepi luar air.
+    # Profil gradien lembut di tepi dalam (v=0..0.18) dan tepi luar (v=0.45..1.0) agar tidak seperti pita kaku.
+    mr_dalam = nt.nodes.new("ShaderNodeMapRange")
+    mr_dalam.interpolation_type = "SMOOTHSTEP"
+    mr_dalam.clamp = True
+    mr_dalam.inputs["From Min"].default_value = 0.0
+    mr_dalam.inputs["From Max"].default_value = 0.18
+    mr_dalam.inputs["To Min"].default_value = 0.45
+    mr_dalam.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep_uv.outputs["Y"], mr_dalam.inputs["Value"])
+
     inv_v = nt.nodes.new("ShaderNodeMath")
     inv_v.operation = "SUBTRACT"
     inv_v.inputs[0].default_value = 1.0
@@ -465,28 +485,47 @@ def _bahan_buih_anime():
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.noise_dimensions = "4D"
-    noise.inputs["Scale"].default_value = 3.2
+    noise.inputs["Scale"].default_value = 2.8
     noise.inputs["Detail"].default_value = 4.5
-    noise.inputs["Roughness"].default_value = 0.60
+    noise.inputs["Roughness"].default_value = 0.62
     nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+
+    noise_halus = nt.nodes.new("ShaderNodeTexNoise")
+    noise_halus.noise_dimensions = "4D"
+    noise_halus.inputs["Scale"].default_value = 8.5
+    noise_halus.inputs["Detail"].default_value = 3.5
+    noise_halus.inputs["Roughness"].default_value = 0.65
+    nt.links.new(geo.outputs["Position"], noise_halus.inputs["Vector"])
 
     akhir = max(1, int(rencana().get("frame_akhir", 1)))
     if akhir > 1:
-        w_in = noise.inputs["W"]
-        w_in.default_value = 0.0
-        w_in.keyframe_insert("default_value", frame=0)
-        w_in.default_value = akhir / 75.0
-        w_in.keyframe_insert("default_value", frame=akhir)
+        for nd, div in ((noise, 75.0), (noise_halus, 55.0)):
+            w_in = nd.inputs["W"]
+            w_in.default_value = 0.0
+            w_in.keyframe_insert("default_value", frame=0)
+            w_in.default_value = akhir / div
+            w_in.keyframe_insert("default_value", frame=akhir)
         for fc in fcurves_objek(nt):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
 
-    # Modulasi tepi buih dengan noise 4D agar bergerigi organik & bernapas mengikuti ombak.
+    # Gabung 2 frekuensi 4D Noise untuk memecah tepi buih menjadi renda buih halus beranimasi.
+    n_gabung = nt.nodes.new("ShaderNodeMath")
+    n_gabung.operation = "MULTIPLY_ADD"
+    n_gabung.inputs[1].default_value = 0.62
+    nt.links.new(noise.outputs["Fac"], n_gabung.inputs[0])
+
+    n_h_mul = nt.nodes.new("ShaderNodeMath")
+    n_h_mul.operation = "MULTIPLY"
+    n_h_mul.inputs[1].default_value = 0.38
+    nt.links.new(noise_halus.outputs["Fac"], n_h_mul.inputs[0])
+    nt.links.new(n_h_mul.outputs["Value"], n_gabung.inputs[2])
+
     n_shift = nt.nodes.new("ShaderNodeMath")
     n_shift.operation = "MULTIPLY_ADD"
-    n_shift.inputs[1].default_value = 0.90
-    n_shift.inputs[2].default_value = -0.43
-    nt.links.new(noise.outputs["Fac"], n_shift.inputs[0])
+    n_shift.inputs[1].default_value = 1.15
+    n_shift.inputs[2].default_value = -0.62
+    nt.links.new(n_gabung.outputs["Value"], n_shift.inputs[0])
 
     comb = nt.nodes.new("ShaderNodeMath")
     comb.operation = "ADD"
@@ -496,32 +535,37 @@ def _bahan_buih_anime():
     mr_buih = nt.nodes.new("ShaderNodeMapRange")
     mr_buih.interpolation_type = "SMOOTHSTEP"
     mr_buih.clamp = True
-    mr_buih.inputs["From Min"].default_value = 0.18
-    mr_buih.inputs["From Max"].default_value = 0.52
+    mr_buih.inputs["From Min"].default_value = 0.24
+    mr_buih.inputs["From Max"].default_value = 0.68
     mr_buih.inputs["To Min"].default_value = 0.0
-    mr_buih.inputs["To Max"].default_value = 0.94
+    mr_buih.inputs["To Max"].default_value = 0.74
     nt.links.new(comb.outputs["Value"], mr_buih.inputs["Value"])
 
-    # Penjaga tepi luar (v = 0.78..1.0) memastikan tidak pernah ada potongan poligon keras.
+    # Penjaga tepi luar (v = 0.68..1.0) memastikan buih memudar lembut tanpa potongan poligon keras.
     mr_luar = nt.nodes.new("ShaderNodeMapRange")
     mr_luar.interpolation_type = "SMOOTHSTEP"
     mr_luar.clamp = True
-    mr_luar.inputs["From Min"].default_value = 0.78
+    mr_luar.inputs["From Min"].default_value = 0.68
     mr_luar.inputs["From Max"].default_value = 1.0
     mr_luar.inputs["To Min"].default_value = 1.0
     mr_luar.inputs["To Max"].default_value = 0.0
     nt.links.new(sep_uv.outputs["Y"], mr_luar.inputs["Value"])
 
+    a_mid = nt.nodes.new("ShaderNodeMath")
+    a_mid.operation = "MULTIPLY"
+    nt.links.new(mr_buih.outputs["Result"], a_mid.inputs[0])
+    nt.links.new(mr_luar.outputs["Result"], a_mid.inputs[1])
+
     alfa_akhir = nt.nodes.new("ShaderNodeMath")
     alfa_akhir.operation = "MULTIPLY"
-    nt.links.new(mr_buih.outputs["Result"], alfa_akhir.inputs[0])
-    nt.links.new(mr_luar.outputs["Result"], alfa_akhir.inputs[1])
+    nt.links.new(a_mid.outputs["Value"], alfa_akhir.inputs[0])
+    nt.links.new(mr_dalam.outputs["Result"], alfa_akhir.inputs[1])
 
     mix_w = nt.nodes.new("ShaderNodeMix")
     mix_w.data_type = "RGBA"
     wi = [i for i in mix_w.inputs if i.type == "RGBA"]
     wo = next(o for o in mix_w.outputs if o.type == "RGBA")
-    wi[0].default_value = (0.82, 0.96, 1.0, 1.0)
+    wi[0].default_value = (0.78, 0.94, 1.0, 1.0)
     wi[1].default_value = (0.98, 1.0, 1.0, 1.0)
     nt.links.new(inv_v.outputs["Value"], mix_w.inputs[0])
     nt.links.new(wo, em.inputs["Color"])
