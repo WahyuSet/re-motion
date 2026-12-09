@@ -17,6 +17,20 @@ _PETA_LENGAN_ARM = {
     "kanan": ("RightShoulder", "RightArm", "RightForeArm", "RightHand"),
 }
 
+EKSPRESI_MASKOT = {
+    "senyum": 0,
+    "kedip": 1,
+    "kaget": 2,
+    "teriak": 3,
+    "kesal": 4,
+    "mengernyit": 5,
+    "menggigil": 6,
+    "meringis": 7,
+}
+
+_ATLAS_WAJAH_PATH = os.path.join(ROOT_ASET, "maskot-wajah-atlas.png")
+_UV_WAJAH = (224.0 / 1024.0, 416.0 / 1024.0, 1.0 - 376.0 / 1024.0, 1.0 - 184.0 / 1024.0)
+
 
 def _bahan_maskot(hexs, kasar=0.65):
     if pakai_stylized():
@@ -936,3 +950,277 @@ def maskot_pegang_benda(m, benda, mulai, sisi="kanan", sudut_lengan=-75, lepas_d
             akhir_lepas = lepas_di + max(1, durasi_lepas)
             benda.location = posisi_lepas
             benda.keyframe_insert("location", frame=akhir_lepas)
+
+
+# ---------- ekspresi wajah (UV-swap atlas 4x2) & gestur reaksi komedi ----------
+
+
+def _pasang_node_wajah(m):
+    """Sisipkan node UV-swap atlas 4x2 pada material skin maskot (lazy, independen per instance, kompatibel bangun_warga)."""
+    node_ada = m.get("_ekspresi_node")
+    if node_ada is not None:
+        return node_ada
+    if not os.path.isfile(_ATLAS_WAJAH_PATH):
+        return None
+    meshes = [o for o in m["induk"].children_recursive if o.type == "MESH" and o.data]
+    atlas_img = bpy.data.images.load(os.path.abspath(_ATLAS_WAJAH_PATH), check_existing=True)
+
+    for o in meshes:
+        for idx, mat in enumerate(o.data.materials):
+            if mat is None or not mat.use_nodes or mat.node_tree is None:
+                continue
+            nt = mat.node_tree
+            tex_node = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+            if tex_node is None:
+                continue
+            # Salin material bila masih dipakai objek lain agar ekspresi tiap karakter independen.
+            if mat.users > 1:
+                salin = mat.copy()
+                salin.name = f"{m['induk'].name}-skin-ekspresi"
+                o.data.materials[idx] = salin
+                mat = salin
+                nt = mat.node_tree
+                tex_node = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+
+            out_links = list(tex_node.outputs["Color"].links)
+            if not out_links:
+                continue
+
+            u0, u1, v0, v1 = _UV_WAJAH
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+            u_s, v_s = sep.outputs["X"], sep.outputs["Y"]
+
+            val_idx = nt.nodes.new("ShaderNodeValue")
+            val_idx.name = "ekspresi_idx"
+            val_idx.outputs[0].default_value = 0.0
+
+            fl_idx = nt.nodes.new("ShaderNodeMath")
+            fl_idx.operation = "FLOOR"
+            nt.links.new(val_idx.outputs[0], fl_idx.inputs[0])
+
+            # row = floor(idx * 0.25), col = idx - row * 4
+            mul_q = nt.nodes.new("ShaderNodeMath")
+            mul_q.operation = "MULTIPLY"
+            mul_q.inputs[1].default_value = 0.25
+            nt.links.new(fl_idx.outputs["Value"], mul_q.inputs[0])
+
+            row_n = nt.nodes.new("ShaderNodeMath")
+            row_n.operation = "FLOOR"
+            nt.links.new(mul_q.outputs["Value"], row_n.inputs[0])
+
+            row_x4 = nt.nodes.new("ShaderNodeMath")
+            row_x4.operation = "MULTIPLY"
+            row_x4.inputs[1].default_value = 4.0
+            nt.links.new(row_n.outputs["Value"], row_x4.inputs[0])
+
+            col_n = nt.nodes.new("ShaderNodeMath")
+            col_n.operation = "SUBTRACT"
+            nt.links.new(fl_idx.outputs["Value"], col_n.inputs[0])
+            nt.links.new(row_x4.outputs["Value"], col_n.inputs[1])
+
+            inv_row = nt.nodes.new("ShaderNodeMath")
+            inv_row.operation = "SUBTRACT"
+            inv_row.inputs[0].default_value = 1.0
+            nt.links.new(row_n.outputs["Value"], inv_row.inputs[1])
+
+            mr_u = nt.nodes.new("ShaderNodeMapRange")
+            mr_u.clamp = True
+            mr_u.inputs["From Min"].default_value = u0
+            mr_u.inputs["From Max"].default_value = u1
+            mr_u.inputs["To Min"].default_value = 0.01
+            mr_u.inputs["To Max"].default_value = 0.99
+            nt.links.new(u_s, mr_u.inputs["Value"])
+
+            mr_v = nt.nodes.new("ShaderNodeMapRange")
+            mr_v.clamp = True
+            mr_v.inputs["From Min"].default_value = v0
+            mr_v.inputs["From Max"].default_value = v1
+            mr_v.inputs["To Min"].default_value = 0.01
+            mr_v.inputs["To Max"].default_value = 0.99
+            nt.links.new(v_s, mr_v.inputs["Value"])
+
+            au_add = nt.nodes.new("ShaderNodeMath")
+            au_add.operation = "ADD"
+            nt.links.new(col_n.outputs["Value"], au_add.inputs[0])
+            nt.links.new(mr_u.outputs["Result"], au_add.inputs[1])
+
+            au_mul = nt.nodes.new("ShaderNodeMath")
+            au_mul.operation = "MULTIPLY"
+            au_mul.inputs[1].default_value = 0.25
+            nt.links.new(au_add.outputs["Value"], au_mul.inputs[0])
+
+            av_add = nt.nodes.new("ShaderNodeMath")
+            av_add.operation = "ADD"
+            nt.links.new(inv_row.outputs["Value"], av_add.inputs[0])
+            nt.links.new(mr_v.outputs["Result"], av_add.inputs[1])
+
+            av_mul = nt.nodes.new("ShaderNodeMath")
+            av_mul.operation = "MULTIPLY"
+            av_mul.inputs[1].default_value = 0.5
+            nt.links.new(av_add.outputs["Value"], av_mul.inputs[0])
+
+            comb = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(au_mul.outputs["Value"], comb.inputs["X"])
+            nt.links.new(av_mul.outputs["Value"], comb.inputs["Y"])
+
+            tex_atlas = nt.nodes.new("ShaderNodeTexImage")
+            tex_atlas.name = "atlas_wajah_tex"
+            tex_atlas.image = atlas_img
+            tex_atlas.extension = "EXTEND"
+            nt.links.new(comb.outputs["Vector"], tex_atlas.inputs["Vector"])
+
+            m_wajah = _mask_kotak_uv(nt, u_s, v_s, u0, u1, v0, v1)
+            mix_w = nt.nodes.new("ShaderNodeMix")
+            mix_w.data_type = "RGBA"
+            wi = [i for i in mix_w.inputs if i.type == "RGBA"]
+            wo = next(out_s for out_s in mix_w.outputs if out_s.type == "RGBA")
+            nt.links.new(m_wajah, mix_w.inputs[0])
+            nt.links.new(tex_node.outputs["Color"], wi[0])
+            nt.links.new(tex_atlas.outputs["Color"], wi[1])
+
+            for lnk in out_links:
+                dst_sock = lnk.to_socket
+                nt.links.remove(lnk)
+                nt.links.new(wo, dst_sock)
+
+            m["_ekspresi_node"] = val_idx
+            m["_ekspresi_nt"] = nt
+            m["_ekspresi_rentang"] = []
+            return val_idx
+    return None
+
+
+def _set_konstan_fcurve(nt, val_node):
+    from inti import fcurves_objek
+
+    for fc in fcurves_objek(nt):
+        if val_node.name in fc.data_path:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
+
+
+def maskot_ekspresi(m, nama, frame, kembali_di=None, balik_ke="senyum"):
+    """Ganti ekspresi wajah maskot secara instan (stepped CONSTANT) di `frame` memakai atlas 8 ekspresi."""
+    if nama not in EKSPRESI_MASKOT:
+        raise ValueError(f'Ekspresi "{nama}" tidak dikenal. Pilih: {", ".join(EKSPRESI_MASKOT)}')
+    val_node = _pasang_node_wajah(m)
+    if val_node is None:
+        return None
+    nt = m["_ekspresi_nt"]
+    val_node.outputs[0].default_value = float(EKSPRESI_MASKOT[nama])
+    val_node.outputs[0].keyframe_insert("default_value", frame=int(frame))
+    if nama != "senyum" and nama != "kedip":
+        m["_ekspresi_rentang"].append((int(frame), int(kembali_di) if kembali_di is not None else 10**6))
+    if kembali_di is not None:
+        if balik_ke not in EKSPRESI_MASKOT:
+            raise ValueError(f'Ekspresi balik "{balik_ke}" tidak dikenal.')
+        val_node.outputs[0].default_value = float(EKSPRESI_MASKOT[balik_ke])
+        val_node.outputs[0].keyframe_insert("default_value", frame=int(kembali_di))
+    _set_konstan_fcurve(nt, val_node)
+    return val_node
+
+
+def maskot_kedip(m, mulai, frame_akhir, interval=78, durasi=4):
+    """Sisipkan kedip mata natural periodik (otomatis melewati rentang saat ekspresi reaksi aktif)."""
+    val_node = _pasang_node_wajah(m)
+    if val_node is None:
+        return None
+    nt = m["_ekspresi_nt"]
+    aktif = m.get("_ekspresi_rentang") or []
+    f = int(mulai) + max(18, int(interval) // 2)
+    while f + durasi < frame_akhir:
+        if not any(a - 4 <= f <= b + 4 for a, b in aktif):
+            val_node.outputs[0].default_value = float(EKSPRESI_MASKOT["kedip"])
+            val_node.outputs[0].keyframe_insert("default_value", frame=f)
+            val_node.outputs[0].default_value = float(EKSPRESI_MASKOT["senyum"])
+            val_node.outputs[0].keyframe_insert("default_value", frame=f + max(2, int(durasi)))
+        f += max(24, int(interval))
+    _set_konstan_fcurve(nt, val_node)
+    return val_node
+
+
+def maskot_pegang_kepala(m, mulai, selesai, tahan=False, ekspresi="teriak"):
+    """Pose reaksi panik: kedua tangan mencengkeram sisi kepala + badan condong mundur (ala referensi jembatan #19)."""
+    if ekspresi:
+        maskot_ekspresi(m, ekspresi, mulai, kembali_di=None if tahan else selesai)
+    arm = m.get("armature")
+    if arm is not None:
+        dur = max(2.0, float(selesai - mulai))
+        perm = [
+            ("Spine", "euler", (math.radians(-6), 0.0, 0.0)),
+            ("Chest", "euler", (math.radians(-10), 0.0, 0.0)),
+            ("Head", "euler", (math.radians(-6), 0.0, 0.0)),
+            *_rangkai_lengan_permintaan("kiri", (0.78, -0.22, 0.58), (-0.72, -0.05, 0.69)),
+            *_rangkai_lengan_permintaan("kanan", (-0.78, -0.22, 0.58), (0.72, -0.05, 0.69)),
+        ]
+        _dorong_pose_nla(arm, "PegangKepala", mulai, selesai, [(0.0, perm), (dur, perm)], blend=4, tahan=tahan)
+        return
+    siap = min(selesai, mulai + 6)
+    ubah(m["lengan_kiri"], "rotation_euler", (math.radians(-145), math.radians(-24), 0.0), mulai, siap)
+    ubah(m["lengan_kanan"], "rotation_euler", (math.radians(-145), math.radians(24), 0.0), mulai, siap)
+
+
+def maskot_facepalm(m, mulai, selesai, sisi="kanan", tahan=False, ekspresi="meringis"):
+    """Pose reaksi malu/canggung: satu tangan menutup dahi/wajah + kepala menunduk miring (ala referensi jembatan #04)."""
+    if ekspresi:
+        maskot_ekspresi(m, ekspresi, mulai, kembali_di=None if tahan else selesai)
+    arm = m.get("armature")
+    if arm is not None:
+        dur = max(2.0, float(selesai - mulai))
+        tanda = 1.0 if sisi == "kiri" else -1.0
+        perm = [
+            ("Chest", "euler", (math.radians(8), 0.0, 0.0)),
+            ("Head", "euler", (math.radians(14), math.radians(-8 * tanda), math.radians(6 * tanda))),
+            *_rangkai_lengan_permintaan(sisi, (0.22 * tanda, -0.82, 0.52), (-0.56 * tanda, -0.18, 0.81)),
+        ]
+        _dorong_pose_nla(arm, f"Facepalm_{sisi}", mulai, selesai, [(0.0, perm), (dur, perm)], blend=5, tahan=tahan)
+        return
+    siap = min(selesai, mulai + 6)
+    ubah(m[f"lengan_{sisi}"], "rotation_euler", (math.radians(-135), math.radians(-18 if sisi == "kiri" else 18), 0.0), mulai, siap)
+    ubah(m["kepala"], "rotation_euler", (math.radians(14), 0.0, 0.0), mulai, siap)
+
+
+def maskot_menggigil(m, mulai, selesai, frekuensi=3, ekspresi="menggigil"):
+    """Pose kedinginan: kedua lengan memeluk bahu/dada + getaran cepat torso & kepala (ala referensi keran #17)."""
+    if ekspresi:
+        maskot_ekspresi(m, ekspresi, mulai, kembali_di=selesai)
+    arm = m.get("armature")
+    step = max(2, int(frekuensi))
+    if arm is not None:
+        peluk = (
+            _rangkai_lengan_permintaan("kiri", (0.18, -0.55, -0.82), (-0.88, -0.28, 0.38))
+            + _rangkai_lengan_permintaan("kanan", (-0.18, -0.55, -0.82), (0.88, -0.28, 0.38))
+        )
+        kunci = []
+        f = 0
+        arah = 1
+        dur = max(2, int(selesai - mulai))
+        while f <= dur:
+            ry = math.radians(4.5 * arah)
+            rz = math.radians(5.5 * arah)
+            kunci.append(
+                (
+                    float(f),
+                    [
+                        ("Spine", "euler", (math.radians(10), ry * 0.5, 0.0)),
+                        ("Chest", "euler", (math.radians(14), ry, 0.0)),
+                        ("Head", "euler", (math.radians(10), -ry, rz)),
+                        *peluk,
+                    ],
+                )
+            )
+            f += step
+            arah = -arah
+        _dorong_pose_nla(arm, "Menggigil", mulai, selesai, kunci, blend=4)
+        return
+    badan = m["badan"]
+    ubah(m["lengan_kiri"], "rotation_euler", (math.radians(-68), math.radians(-35), 0.0), mulai, min(selesai, mulai + 5))
+    ubah(m["lengan_kanan"], "rotation_euler", (math.radians(-68), math.radians(35), 0.0), mulai, min(selesai, mulai + 5))
+    f, arah = mulai, 1
+    while f <= selesai:
+        badan.rotation_euler = (math.radians(10), math.radians(4 * arah), 0.0)
+        badan.keyframe_insert("rotation_euler", frame=f)
+        f += step
+        arah = -arah

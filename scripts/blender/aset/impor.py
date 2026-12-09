@@ -2,6 +2,7 @@
 # Memungkinkan set Python menata objek hero & props bermodel rapi (bukan membangun dari kubus),
 # dan file di assets/3d/ bisa ditimpa kapan saja dengan aset Kenney/Quaternius/custom tanpa ubah kode.
 
+import colorsys
 import math
 import os
 
@@ -39,12 +40,12 @@ TINGGI_NYATA = {
 
 # Palet harmonisasi otomatis untuk material mentah Kenney Nature Kit (mengganti cyan-mint & salmon neon).
 _PALET_ALAM_GLB = {
-    "grass": ("#58923C", 0.86, 0.0),
-    "leafsgreen": ("#4B8938", 0.82, 0.0),
-    "leafsdark": ("#2E6437", 0.84, 0.0),
-    "woodbark": ("#6D4A35", 0.88, 0.0),
-    "woodbarkdark": ("#4E3426", 0.90, 0.0),
-    "woodinner": ("#C79E72", 0.78, 0.0),
+    "grass": ("#63A140", 0.82, 0.0),
+    "leafsgreen": ("#5A9C3D", 0.80, 0.0),
+    "leafsdark": ("#3D783B", 0.82, 0.0),
+    "woodbark": ("#865C3E", 0.86, 0.0),
+    "woodbarkdark": ("#724D33", 0.88, 0.0),
+    "woodinner": ("#CFA87C", 0.78, 0.0),
     "coloryellow": ("#F2B738", 0.75, 0.0),
     "colorred": ("#D85B66", 0.75, 0.0),
 }
@@ -255,16 +256,52 @@ def _harmonisasi_material_glb(objek_baru, berkas):
                 continue
             kunci_mat = mat.name.split(".")[0].lower()
             base_in = bsdf.inputs["Base Color"]
-            if kunci_mat == "dirt" and not base_in.is_linked:
+            if (kunci_mat == "dirt" or (adalah_batu and kunci_mat == "_defaultmat")) and not base_in.is_linked:
                 hexs, kasar, logam = ("#7C7870", 0.88, 0.0) if adalah_batu else ("#7D5C43", 0.90, 0.0)
                 base_in.default_value = warna(hexs)
                 bsdf.inputs["Roughness"].default_value = kasar
                 bsdf.inputs["Metallic"].default_value = logam
             elif kunci_mat in _PALET_ALAM_GLB and not base_in.is_linked:
                 hexs, kasar, logam = _PALET_ALAM_GLB[kunci_mat]
-                base_in.default_value = warna(hexs)
+                if kunci_mat in ("grass", "leafsgreen", "leafsdark"):
+                    # Tambahkan gradasi puncak kena sinar matahari (Normal.Z) agar tajuk GLB tidak tampak datar.
+                    w_bawah = warna("#2F5E2B" if kunci_mat == "leafsdark" else "#417A30")
+                    w_atas = warna("#6AB049" if kunci_mat == "leafsdark" else "#8AC94C")
+                    geo_g = nt.nodes.new("ShaderNodeNewGeometry")
+                    sep_g = nt.nodes.new("ShaderNodeSeparateXYZ")
+                    nt.links.new(geo_g.outputs["Normal"], sep_g.inputs["Vector"])
+                    mr_g = nt.nodes.new("ShaderNodeMapRange")
+                    mr_g.interpolation_type = "SMOOTHSTEP"
+                    mr_g.clamp = True
+                    mr_g.inputs["From Min"].default_value = -0.35
+                    mr_g.inputs["From Max"].default_value = 0.80
+                    nt.links.new(sep_g.outputs["Z"], mr_g.inputs["Value"])
+                    mix_g = nt.nodes.new("ShaderNodeMix")
+                    mix_g.data_type = "RGBA"
+                    gi = [i for i in mix_g.inputs if i.type == "RGBA"]
+                    go = next(out_s for out_s in mix_g.outputs if out_s.type == "RGBA")
+                    gi[0].default_value = w_bawah
+                    gi[1].default_value = w_atas
+                    nt.links.new(mr_g.outputs["Result"], mix_g.inputs[0])
+                    nt.links.new(go, base_in)
+                else:
+                    base_in.default_value = warna(hexs)
                 bsdf.inputs["Roughness"].default_value = kasar
                 bsdf.inputs["Metallic"].default_value = logam
+            elif not base_in.is_linked:
+                # Auto-guard HSV: tangkap material solid tak terdaftar ber-hue cyan-mint/neon mentah.
+                c_lin = base_in.default_value
+                sr, sg, sb = (max(0.0, min(1.0, float(c_lin[i]))) ** (1.0 / 2.2) for i in range(3))
+                h, s, v = colorsys.rgb_to_hsv(sr, sg, sb)
+                if 0.41 <= h <= 0.57 and s > 0.45 and not any(nama_berkas.startswith(k) for k in _KENDARAAN_GLB + _LAUT_GLB):
+                    base_in.default_value = warna("#4B8938")
+                    bsdf.inputs["Roughness"].default_value = 0.82
+                    bsdf.inputs["Metallic"].default_value = 0.0
+                elif s > 0.78 and nama_berkas.startswith(("pohon", "semak", "rumput", "batu", "tebing", "bunga", "teratai")):
+                    nr, ng, nb = colorsys.hsv_to_rgb(h, 0.62, min(0.88, v))
+                    base_in.default_value = (nr ** 2.2, ng ** 2.2, nb ** 2.2, 1.0)
+                    bsdf.inputs["Roughness"].default_value = 0.82
+                    bsdf.inputs["Metallic"].default_value = 0.0
             elif any(n.type == "TEX_IMAGE" for n in nt.nodes) and base_in.is_linked:
                 if not any(n.type == "HUE_SAT" for n in nt.nodes):
                     asal = base_in.links[0].from_socket

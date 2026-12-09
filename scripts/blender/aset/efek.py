@@ -2316,3 +2316,661 @@ def gelombang_ombak(
         _animasi_linear_nt(nt)
 
     return _tandai_vfx(induk, bayangan=False)
+
+
+# ---------- Fase C: cutaway mekanis, animasi teknik, & VFX fluida/termal cepat ----------
+
+
+def _kumpul_mesh(target):
+    daftar = target if isinstance(target, (list, tuple, set)) else (target,)
+    hasil = []
+    terlihat = set()
+    for item in daftar:
+        if item is None:
+            continue
+        for o in (item, *getattr(item, "children_recursive", ())):
+            if o.type == "MESH" and o.data is not None and o not in terlihat:
+                terlihat.add(o)
+                hasil.append(o)
+    return hasil
+
+
+def potong_cutaway(
+    target,
+    nama="cutaway",
+    posisi=(0.0, -0.5, 0.0),
+    ukuran=(2.0, 1.0, 2.0),
+    geser_dari=None,
+    mulai=0,
+    selesai=15,
+    warna_penampang="#E5C07B",
+):
+    """Potongan Boolean `DIFFERENCE` dinamis dengan warna penampang solid (ala cutaway keran/mesin)."""
+    from aset.lookdev import bahan_stylized
+
+    mat_potong = (
+        bahan_stylized(warna_penampang, kasar=0.45, ao=0.18)
+        if inti.pakai_stylized()
+        else bahan(warna_penampang)
+    )
+    pos_awal = geser_dari if geser_dari is not None else posisi
+    pemotong = kotak(f"{nama}-pemotong", pos_awal, ukuran, warna_penampang, bevel=False, bahan_obj=mat_potong)
+    pemotong.hide_render = True
+    pemotong.display_type = "WIRE"
+    if hasattr(pemotong, "visible_shadow"):
+        pemotong.visible_shadow = False
+    tanpa_garis(pemotong)
+
+    for o in _kumpul_mesh(target):
+        if mat_potong.name not in [m.name for m in o.data.materials if m is not None]:
+            o.data.materials.append(mat_potong)
+        mod = o.modifiers.new(f"cutaway-{nama}", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.object = pemotong
+        solver_items = [it.identifier for it in mod.bl_rna.properties["solver"].enum_items]
+        for pilihan in ("FLOAT", "FAST", "EXACT"):
+            if pilihan in solver_items:
+                mod.solver = pilihan
+                break
+
+    if geser_dari is not None and selesai > mulai:
+        pemotong.location = geser_dari
+        pemotong.keyframe_insert("location", frame=int(mulai))
+        ubah(pemotong, "location", posisi, int(mulai), int(selesai), gaya="halus")
+    return pemotong
+
+
+def tukar_exploded(obj_lama, obj_baru, vektor_angkat=(0.0, 0.0, 0.75), mulai=0, durasi=24):
+    """Animasi bongkar-pasang *exploded-view*: angkat `obj_lama` keluar, lalu jatuhkan `obj_baru` ke posisinya."""
+    f0 = int(mulai)
+    dur = max(6, int(durasi))
+    f_mid = f0 + dur // 2
+    f_end = f0 + dur
+    v_off = Vector(vektor_angkat)
+
+    bpy.context.scene.frame_set(f0)
+    p0 = obj_lama.location.copy()
+    p_atas = p0 + v_off
+    s_lama = tuple(obj_lama.scale)
+    s_baru = tuple(obj_baru.scale)
+
+    # 1. Angkat obj_lama lalu sembunyikan di tengah durasi
+    obj_lama.location = p0
+    obj_lama.scale = s_lama
+    obj_lama.keyframe_insert("location", frame=f0)
+    obj_lama.keyframe_insert("scale", frame=f0)
+    ubah(obj_lama, "location", tuple(p_atas), f0, f_mid, gaya="snappy")
+    obj_lama.scale = s_lama
+    obj_lama.keyframe_insert("scale", frame=max(f0, f_mid - 2))
+    obj_lama.scale = (0.001, 0.001, 0.001)
+    obj_lama.keyframe_insert("scale", frame=f_mid)
+
+    # 2. Munculkan obj_baru di atas pada f_mid lalu jatuhkan tepat ke p0
+    obj_baru.location = p_atas
+    obj_baru.scale = (0.001, 0.001, 0.001)
+    obj_baru.keyframe_insert("location", frame=0)
+    obj_baru.keyframe_insert("scale", frame=0)
+    obj_baru.keyframe_insert("scale", frame=max(0, f_mid - 1))
+    obj_baru.location = p_atas
+    obj_baru.scale = s_baru
+    obj_baru.keyframe_insert("location", frame=f_mid)
+    obj_baru.keyframe_insert("scale", frame=f_mid)
+    ubah(obj_baru, "location", tuple(p0), f_mid, f_end, gaya="berat")
+    return {"lama": obj_lama, "baru": obj_baru, "frame_tukar": f_mid}
+
+
+def geser_elastomer(target, amplitudo=0.12, mulai=0, selesai=60, sumbu="X", siklus=24):
+    """Deformasi geser (*shear*) horizontal berbasis Lattice 2x2x2 (atas bergeser, alas diam — ala bantalan karet)."""
+    meshes = _kumpul_mesh(target)
+    if not meshes:
+        return None
+    bpy.context.view_layer.update()
+    xs, ys, zs = [], [], []
+    for o in meshes:
+        for b in o.bound_box:
+            v = o.matrix_world @ Vector(b)
+            xs.append(v.x)
+            ys.append(v.y)
+            zs.append(v.z)
+    cx, cy, cz = (min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5, (min(zs) + max(zs)) * 0.5
+    sx = max(0.08, max(xs) - min(xs) + 0.04)
+    sy = max(0.08, max(ys) - min(ys) + 0.04)
+    sz = max(0.08, max(zs) - min(zs) + 0.02)
+
+    lat_data = bpy.data.lattices.new(f"geser-lat-{mulai}")
+    lat_data.points_u = 2
+    lat_data.points_v = 2
+    lat_data.points_w = 2
+    lat_obj = bpy.data.objects.new(f"geser-lat-{mulai}", lat_data)
+    lat_obj.location = (cx, cy, cz)
+    lat_obj.scale = (sx, sy, sz)
+    lat_obj.hide_render = True
+    bpy.context.collection.objects.link(lat_obj)
+
+    lat_obj.shape_key_add(name="Basis", from_mix=False)
+    sk = lat_obj.shape_key_add(name="Geser", from_mix=False)
+    sk.slider_min = -1.5
+    sk.slider_max = 1.5
+    idx_s = 0 if sumbu.upper() == "X" else 1
+    skala_s = sx if idx_s == 0 else sy
+    delta_lokal = float(amplitudo) / skala_s
+    for pt_basis, pt_geser in zip(lat_data.points, sk.data):
+        if pt_basis.co.z > 0.0:
+            co = pt_geser.co.copy()
+            co[idx_s] += delta_lokal
+            pt_geser.co = co
+
+    for o in meshes:
+        mod = o.modifiers.new(f"geser-{mulai}", "LATTICE")
+        mod.object = lat_obj
+
+    sk.value = 0.0
+    sk.keyframe_insert("value", frame=int(mulai))
+    setengah = max(4, int(siklus) // 2)
+    f, arah = int(mulai) + setengah, 1
+    while f < int(selesai):
+        sk.value = float(arah)
+        sk.keyframe_insert("value", frame=f)
+        f += setengah
+        arah = -arah
+    sk.value = 0.0
+    sk.keyframe_insert("value", frame=int(selesai))
+    return lat_obj
+
+
+def sorot_kontur(target, warna_sorot="#F59E0B", tebal=0.014, mulai=0, selesai=None, emisi=3.2):
+    """Outline kontur menyala (*inverted-hull Solidify*) tanpa raytracing (ala sorotan huruf I pada gelagar)."""
+    mat = bpy.data.materials.new(f"anime_vfx_kontur_{warna_sorot}_{mulai}")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = warna(warna_sorot)
+    em.inputs["Strength"].default_value = float(emisi)
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    mat.use_backface_culling = True
+    if hasattr(mat, "shadow_method"):
+        mat.shadow_method = "NONE"
+
+    st_in = em.inputs["Strength"]
+    m0 = max(0, int(mulai))
+    if m0 > 0:
+        st_in.default_value = 0.0
+        st_in.keyframe_insert("default_value", frame=0)
+        st_in.keyframe_insert("default_value", frame=max(0, m0 - 1))
+        st_in.default_value = float(emisi)
+        st_in.keyframe_insert("default_value", frame=m0 + 4)
+    else:
+        st_in.default_value = float(emisi)
+        st_in.keyframe_insert("default_value", frame=0)
+    if selesai is not None:
+        f_end = max(m0 + 2, int(selesai))
+        st_in.default_value = float(emisi)
+        st_in.keyframe_insert("default_value", frame=max(m0, f_end - 4))
+        st_in.default_value = 0.0
+        st_in.keyframe_insert("default_value", frame=f_end)
+
+    mods = []
+    for o in _kumpul_mesh(target):
+        slot_idx = len(o.data.materials)
+        o.data.materials.append(mat)
+        mod = o.modifiers.new(f"kontur-{mulai}", "SOLIDIFY")
+        mod.thickness = -abs(float(tebal))
+        mod.offset = 1.0
+        mod.use_flip_normals = True
+        mod.use_rim = False
+        mod.material_offset = slot_idx
+        mods.append(mod)
+    return {"bahan": mat, "modifiers": mods}
+
+
+def ayun_teredam(o, sumbu="X", sudut_awal=28.0, mulai=0, selesai=60, ayunan=3, redaman=0.55):
+    """Ayunan pegas teredam eksponensial (mis. papan gantung pintu 'LAGI MANDI' yang berayun lalu diam)."""
+    idx = "XYZ".index(sumbu.upper())
+    f0, f1 = int(mulai), max(int(mulai) + 4, int(selesai))
+    bpy.context.scene.frame_set(f0)
+    r0 = list(o.rotation_euler)
+    o.keyframe_insert("rotation_euler", frame=f0)
+
+    puncak = max(2, int(ayunan) * 2)
+    langkah = (f1 - f0) / (puncak + 1)
+    for k in range(puncak):
+        fk = round(f0 + (k + 1) * langkah)
+        amp = float(sudut_awal) * ((-float(redaman)) ** k)
+        rk = list(r0)
+        rk[idx] += math.radians(amp)
+        o.rotation_euler = tuple(rk)
+        o.keyframe_insert("rotation_euler", frame=fk)
+
+    o.rotation_euler = tuple(r0)
+    o.keyframe_insert("rotation_euler", frame=f1)
+    return o
+
+
+def fluida_pipa(
+    nama,
+    titik,
+    radius=0.055,
+    mulai=0,
+    frame_akhir=150,
+    warna_a="#38BDF8",
+    warna_b=None,
+    warna_tengah="#FB923C",
+    faktor_campur=None,
+    detik_siklus=0.9,
+    sisi=12,
+    selesai=None,
+):
+    """Fluida mengalir dalam pipa/kurva 3D lengkap dengan gelembung bergerak & pencampuran 2 warna secara live."""
+    pts, _ = _interpolasi_kurva_3d(titik, langkah_per_seg=12)
+    _, normals, binormals = _frame_kurva_3d(pts)
+    o = _mesh_tabung_kurva(nama, pts, normals, binormals, float(radius), sisi=sisi)
+
+    mat = bpy.data.materials.new(f"anime_vfx_fluida_{nama}")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Alpha"].default_value = 0.88
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.85
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.35
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    _atur_transparan_vfx(mat)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+
+    # Gulir gelembung sepanjang sumbu U (arah aliran)
+    fps = max(1, int(rencana().get("fps", 30)))
+    f_end = int(selesai) if selesai is not None else max(int(mulai) + 1, int(frame_akhir))
+    t_akhir = max(1, f_end - int(mulai)) / max(1.0, fps * max(0.15, float(detik_siklus)))
+    t_val = nt.nodes.new("ShaderNodeValue")
+    t_val.outputs[0].default_value = 0.0
+    t_val.outputs[0].keyframe_insert("default_value", frame=int(mulai))
+    t_val.outputs[0].default_value = t_akhir * 3.0
+    t_val.outputs[0].keyframe_insert("default_value", frame=f_end)
+
+    u_scroll = nt.nodes.new("ShaderNodeMath")
+    u_scroll.operation = "SUBTRACT"
+    nt.links.new(sep.outputs["X"], u_scroll.inputs[0])
+    nt.links.new(t_val.outputs[0], u_scroll.inputs[1])
+
+    comb_uv = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(u_scroll.outputs["Value"], comb_uv.inputs["X"])
+    nt.links.new(sep.outputs["Y"], comb_uv.inputs["Y"])
+
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.voronoi_dimensions = "2D"
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = 9.0
+    vor.inputs["Randomness"].default_value = 0.90
+    nt.links.new(comb_uv.outputs["Vector"], vor.inputs["Vector"])
+
+    mr_bub = nt.nodes.new("ShaderNodeMapRange")
+    mr_bub.interpolation_type = "SMOOTHSTEP"
+    mr_bub.clamp = True
+    mr_bub.inputs["From Min"].default_value = 0.04
+    mr_bub.inputs["From Max"].default_value = 0.16
+    mr_bub.inputs["To Min"].default_value = 0.78
+    mr_bub.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor.outputs["Distance"], mr_bub.inputs["Value"])
+
+    # Warna dasar atau pencampuran 2 warna (0=warna_a -> 0.5=warna_tengah -> 1.0=warna_b)
+    val_campur = nt.nodes.new("ShaderNodeValue")
+    val_campur.name = "campur_warna"
+    val_campur.outputs[0].default_value = 0.0
+
+    if warna_b is not None:
+        mr_c1 = nt.nodes.new("ShaderNodeMapRange")
+        mr_c1.clamp = True
+        mr_c1.inputs["From Min"].default_value = 0.0
+        mr_c1.inputs["From Max"].default_value = 0.5
+        nt.links.new(val_campur.outputs[0], mr_c1.inputs["Value"])
+
+        mix_c1 = nt.nodes.new("ShaderNodeMix")
+        mix_c1.data_type = "RGBA"
+        c1i = [i for i in mix_c1.inputs if i.type == "RGBA"]
+        c1o = next(s for s in mix_c1.outputs if s.type == "RGBA")
+        c1i[0].default_value = warna(warna_a)
+        c1i[1].default_value = warna(warna_tengah)
+        nt.links.new(mr_c1.outputs["Result"], mix_c1.inputs[0])
+
+        mr_c2 = nt.nodes.new("ShaderNodeMapRange")
+        mr_c2.clamp = True
+        mr_c2.inputs["From Min"].default_value = 0.5
+        mr_c2.inputs["From Max"].default_value = 1.0
+        nt.links.new(val_campur.outputs[0], mr_c2.inputs["Value"])
+
+        mix_c2 = nt.nodes.new("ShaderNodeMix")
+        mix_c2.data_type = "RGBA"
+        c2i = [i for i in mix_c2.inputs if i.type == "RGBA"]
+        c2o = next(s for s in mix_c2.outputs if s.type == "RGBA")
+        c2i[1].default_value = warna(warna_b)
+        nt.links.new(mr_c2.outputs["Result"], mix_c2.inputs[0])
+        nt.links.new(c1o, c2i[0])
+        warna_fluida = c2o
+
+        if isinstance(faktor_campur, (int, float)):
+            val_campur.outputs[0].default_value = float(faktor_campur)
+        elif faktor_campur:
+            for fr, nilai in faktor_campur:
+                val_campur.outputs[0].default_value = float(nilai)
+                val_campur.outputs[0].keyframe_insert("default_value", frame=int(fr))
+    else:
+        rgb = nt.nodes.new("ShaderNodeRGB")
+        rgb.outputs[0].default_value = warna(warna_a)
+        warna_fluida = rgb.outputs[0]
+
+    # Gabungkan bintik gelembung putih terang di atas warna fluida
+    mix_bub = nt.nodes.new("ShaderNodeMix")
+    mix_bub.data_type = "RGBA"
+    bi = [i for i in mix_bub.inputs if i.type == "RGBA"]
+    bo = next(s for s in mix_bub.outputs if s.type == "RGBA")
+    bi[1].default_value = (0.96, 0.99, 1.0, 1.0)
+    nt.links.new(mr_bub.outputs["Result"], mix_bub.inputs[0])
+    nt.links.new(warna_fluida, bi[0])
+
+    nt.links.new(bo, bsdf.inputs["Base Color"])
+    nama_em = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
+    nt.links.new(bo, bsdf.inputs[nama_em])
+    bsdf.inputs["Emission Strength"].default_value = 0.22
+
+    alfa_gate = _pasang_gerbang_tampil(nt, bsdf.inputs["Alpha"].default_value if False else _const_val(nt, 0.88), mulai, selesai=selesai, fade_in=3, fade_out=4)
+    nt.links.new(alfa_gate, bsdf.inputs["Alpha"])
+    _animasi_linear_nt(nt)
+
+    o.data.materials.append(mat)
+    _tandai_vfx(o, bayangan=False)
+    return {"objek": o, "bahan": mat, "campur": val_campur.outputs[0]}
+
+
+def _const_val(nt, nilai):
+    v = nt.nodes.new("ShaderNodeValue")
+    v.outputs[0].default_value = float(nilai)
+    return v.outputs[0]
+
+
+def semprotan_shower(
+    nama,
+    asal,
+    arah=(0.0, 0.0, -1.0),
+    panjang=1.35,
+    sudut_derajat=18.0,
+    jumlah=12,
+    mulai=0,
+    frame_akhir=150,
+    hexs="#7DD3FC",
+    selesai=None,
+):
+    """Kerucut semprotan shower multi-pancuran ringan (memakai ulang pita silang & aliran gulir cepat)."""
+    ax, bx, cx = _basis_ortogonal(arah)
+    p0 = Vector(asal)
+    induk = kosong((0.0, 0.0, 0.0))
+    induk.name = nama
+    f_end = int(selesai) if selesai is not None else max(int(mulai) + 1, int(frame_akhir))
+    mat = _shader_aliran_3d(
+        f"shower_{nama}",
+        "pita",
+        hexs,
+        mulai,
+        f_end,
+        detik_siklus=0.45,
+        ulang=3.5,
+        emisi=1.15,
+        alfa=0.86,
+        selesai=selesai,
+    )
+    _animasi_linear_nt(mat.node_tree)
+
+    n_total = max(4, int(jumlah))
+    rad_maks = math.radians(float(sudut_derajat))
+    for i in range(n_total):
+        cincin = 0.45 if i < n_total // 3 else 1.0
+        ang = math.tau * i / max(1, n_total)
+        dir_i = (ax + (bx * math.cos(ang) + cx * math.sin(ang)) * math.tan(rad_maks * cincin)).normalized()
+        p_tengah = p0 + dir_i * (float(panjang) * 0.5) + Vector((0.0, 0.0, -0.04 * float(panjang)))
+        p_ujung = p0 + dir_i * float(panjang) + Vector((0.0, 0.0, -0.14 * float(panjang)))
+        pts, _ = _interpolasi_kurva_3d((p0, p_tengah, p_ujung), langkah_per_seg=8)
+        _, norms, binorms = _frame_kurva_3d(pts)
+        o = _mesh_pita_silang(f"{nama}-j{i}", pts, norms, binorms, lebar=0.028, lancip_ujung=False)
+        o.data.materials.append(mat)
+        ke_induk(o, induk)
+    return _tandai_vfx(induk, bayangan=False)
+
+
+def _mesh_tetes_makro(nama, radius=0.045):
+    bm = bmesh.new()
+    res = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0)
+    for v in res["verts"]:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        if z > 0.0:
+            t = min(1.0, z)
+            r_t = max(0.06, (1.0 - t) ** 0.55)
+            v.co = Vector((x * radius * r_t, y * radius * r_t, z * radius * 1.65))
+        else:
+            v.co = Vector((x * radius, y * radius, z * radius * 1.05))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(nama)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new(nama, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def tetes_air_makro(
+    nama,
+    asal,
+    z_jatuh=-0.75,
+    mulai=0,
+    frame_akhir=150,
+    interval=36,
+    radius=0.045,
+    hexs="#BAE6FD",
+    riak=True,
+):
+    """Tetes air makro glossy (membesar di mulut keran -> memanjang jatuh gravitasi -> riak di lantai)."""
+    o = _mesh_tetes_makro(nama, radius=float(radius))
+    mat = bpy.data.materials.new(f"anime_vfx_tetes_makro_{nama}")
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = warna(hexs)
+    bsdf.inputs["Roughness"].default_value = 0.04
+    bsdf.inputs["Alpha"].default_value = 0.80
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.95
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.60
+    if "Coat Roughness" in bsdf.inputs:
+        bsdf.inputs["Coat Roughness"].default_value = 0.03
+    nama_em = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
+    bsdf.inputs[nama_em].default_value = _warna_cerah(hexs, 0.55)
+    bsdf.inputs["Emission Strength"].default_value = 0.25
+    _atur_transparan_vfx(mat)
+    o.data.materials.append(mat)
+    _tandai_vfx(o, bayangan=False)
+
+    ax, ay, az = float(asal[0]), float(asal[1]), float(asal[2])
+    siklus = max(14, int(interval))
+    f = int(mulai)
+    resets = set()
+    while f < int(frame_akhir) + siklus:
+        f_tumbuh = f + round(siklus * 0.44)
+        f_lepas = f + round(siklus * 0.56)
+        f_sampai = f + siklus - 1
+
+        o.location = (ax, ay, az)
+        o.scale = (0.25, 0.25, 0.25)
+        o.keyframe_insert("location", frame=f)
+        o.keyframe_insert("scale", frame=f)
+
+        o.location = (ax, ay, az - float(radius) * 0.6)
+        o.scale = (1.0, 1.0, 1.08)
+        o.keyframe_insert("location", frame=f_tumbuh)
+        o.keyframe_insert("scale", frame=f_tumbuh)
+
+        o.location = (ax, ay, az - float(radius) * 1.4)
+        o.scale = (0.86, 0.86, 1.38)
+        o.keyframe_insert("location", frame=f_lepas)
+        o.keyframe_insert("scale", frame=f_lepas)
+
+        o.location = (ax, ay, float(z_jatuh))
+        o.scale = (0.92, 0.92, 1.25)
+        o.keyframe_insert("location", frame=f_sampai)
+        o.keyframe_insert("scale", frame=f_sampai)
+        resets.add(f_sampai)
+
+        if riak and f_sampai <= int(frame_akhir):
+            cincin_denyut(
+                f"{nama}-riak-{f}",
+                (ax, ay, float(z_jatuh) + 0.01),
+                f_sampai,
+                radius_awal=float(radius) * 0.8,
+                radius_akhir=float(radius) * 4.5,
+                durasi=10,
+                arah=(0, 0, 1),
+                hexs="#E0F7FF",
+                tebal=0.015,
+                emisi=1.0,
+            )
+        f += siklus
+    _setel_siklus_reset_konstan(o, resets)
+    return o
+
+
+def air_banjir_naik(
+    nama,
+    pusat,
+    ukuran_xy,
+    z_awal,
+    z_akhir,
+    mulai,
+    selesai,
+    benda_apung=(),
+    hexs="#2EA8E0",
+    alfa=0.78,
+):
+    """Permukaan air banjir naik mulus dengan daftar `benda_apung` yang ikut terangkat & bergoyang lembut."""
+    from aset.lookdev import bahan_air
+
+    cx, cy = float(pusat[0]), float(pusat[1])
+    tebal = max(0.08, abs(float(z_akhir) - float(z_awal)) + 0.12)
+    mat = bahan_air(hexs, alfa=alfa, riak=11.0, kekuatan=0.07)
+    pelat = kotak(
+        nama,
+        (cx, cy, float(z_awal) - tebal * 0.5),
+        (float(ukuran_xy[0]), float(ukuran_xy[1]), tebal),
+        hexs,
+        bevel=False,
+        bahan_obj=mat,
+    )
+    tanpa_garis(pelat)
+    pelat.keyframe_insert("location", frame=int(mulai))
+    ubah(pelat, "location", (cx, cy, float(z_akhir) - tebal * 0.5), int(mulai), int(selesai), gaya="linear")
+
+    dz_total = float(z_akhir) - float(z_awal)
+    for idx, b in enumerate(benda_apung):
+        bpy.context.scene.frame_set(int(mulai))
+        bx, by, bz = b.location
+        r0 = tuple(b.rotation_euler)
+        b.keyframe_insert("location", frame=int(mulai))
+        b.keyframe_insert("rotation_euler", frame=int(mulai))
+        langkah = max(6, (int(selesai) - int(mulai)) // 5)
+        f, tanda = int(mulai) + langkah, 1
+        while f < int(selesai):
+            frac = (f - int(mulai)) / max(1, int(selesai) - int(mulai))
+            b.location = (bx + 0.03 * tanda, by, bz + dz_total * frac + 0.018 * tanda)
+            b.rotation_euler = (r0[0] + math.radians(4.5 * tanda), r0[1] + math.radians(3.5 * (1 if idx % 2 == 0 else -1) * tanda), r0[2])
+            b.keyframe_insert("location", frame=f)
+            b.keyframe_insert("rotation_euler", frame=f)
+            f += langkah
+            tanda = -tanda
+        b.location = (bx, by, bz + dz_total)
+        b.rotation_euler = r0
+        b.keyframe_insert("location", frame=int(selesai))
+        b.keyframe_insert("rotation_euler", frame=int(selesai))
+    return pelat
+
+
+def napas_dingin(nama, posisi, arah=(0.0, -1.0, 0.0), mulai=0, frame_akhir=150, interval=26, selesai=None):
+    """Embusan uap napas dingin mungil saat maskot menggigil (wrapper ringan di atas `asap_berkepul`)."""
+    v = Vector(arah)
+    if v.length < 1e-5:
+        v = Vector((0.0, -1.0, 0.0))
+    else:
+        v.normalize()
+    return asap_berkepul(
+        nama=nama,
+        posisi=posisi,
+        mulai=mulai,
+        frame_akhir=frame_akhir,
+        tinggi_naik=0.14 + v.z * 0.25,
+        hexs="#E0F2FE",
+        warna_bayangan="#BAE6FD",
+        radius=0.075,
+        jumlah=4,
+        durasi=18,
+        jarak_spawn=max(10, int(interval)),
+        geser_xy=(v.x * 0.45, v.y * 0.45),
+        densitas=0.68,
+        seed=17,
+        selesai=selesai,
+    )
+
+
+def gelombang_panas(
+    nama,
+    pusat,
+    lebar=1.2,
+    tinggi=1.5,
+    mulai=0,
+    frame_akhir=150,
+    jumlah=5,
+    hexs="#FB7185",
+    selesai=None,
+):
+    """Pita-pita vertikal bergelombang merah-oranye yang mengalir naik (efek terik matahari ala jembatan #28)."""
+    cx, cy, cz = float(pusat[0]), float(pusat[1]), float(pusat[2])
+    induk = kosong((0.0, 0.0, 0.0))
+    induk.name = nama
+    f_end = int(selesai) if selesai is not None else max(int(mulai) + 1, int(frame_akhir))
+    mat = _shader_aliran_3d(
+        f"panas_{nama}",
+        "pita",
+        hexs,
+        mulai,
+        f_end,
+        detik_siklus=1.1,
+        ulang=2.2,
+        emisi=1.85,
+        alfa=0.86,
+        selesai=selesai,
+    )
+    _animasi_linear_nt(mat.node_tree)
+
+    n_pita = max(2, int(jumlah))
+    for i in range(n_pita):
+        frac = (i / max(1, n_pita - 1)) - 0.5
+        px = cx + frac * float(lebar)
+        py = cy + (0.12 if i % 2 == 0 else -0.12)
+        pts_ctrl = [
+            (px + 0.08 * math.sin(k * 1.9 + i), py, cz + (k / 5.0) * float(tinggi))
+            for k in range(6)
+        ]
+        pts, _ = _interpolasi_kurva_3d(pts_ctrl, langkah_per_seg=8)
+        _, norms, binorms = _frame_kurva_3d(pts)
+        o = _mesh_pita_silang(f"{nama}-w{i}", pts, norms, binorms, lebar=0.065, lancip_ujung=True)
+        o.data.materials.append(mat)
+        ke_induk(o, induk)
+    return _tandai_vfx(induk, bayangan=False)
