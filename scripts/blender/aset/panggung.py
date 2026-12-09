@@ -22,7 +22,7 @@ from aset.lookdev import (
     bukit_organik,
     tanpa_garis,
 )
-from aset.properti import awan_gerak, buih_air, pulau_cakrawala
+from aset.properti import awan_gerak, batu_organik, buih_air, pohon_stylized, pulau_cakrawala, rumput_padang, semak_organik
 from inti import ke_induk, kosong, kotak, silinder, warna
 
 
@@ -85,12 +85,14 @@ def sebar_props(
     seed=1,
     tanpa_garis_obj=False,
     syarat=None,
+    tanam_z=None,
 ):
-    """Sebar aset `.glb` secara deterministik dengan cek jarak minimum & bebas zona larang."""
+    """Sebar aset `.glb` secara deterministik dengan cek jarak minimum, bebas zona larang, & tanam pangkal di lereng."""
     berkas_list = (daftar_glb,) if isinstance(daftar_glb, str) else tuple(daftar_glb)
     if not berkas_list or jumlah <= 0:
         return []
 
+    offset_tanam = float(tanam_z) if tanam_z is not None else (-0.12 if callable(z_perm) else 0.0)
     acak = random.Random(seed)
     terpasang = []
     hasil = []
@@ -115,7 +117,7 @@ def sebar_props(
         o = impor_glb(
             f"{nama}-{len(hasil)}",
             berkas,
-            posisi=(x, y, z_val),
+            posisi=(x, y, z_val + offset_tanam),
             skala=sk,
             rotasi=(0.0, 0.0, rz),
             skala_nyata=True,
@@ -135,12 +137,14 @@ def klaster_props(
     radius=1.1,
     seed=1,
     tanpa_garis_obj=False,
+    tanam_z=None,
 ):
-    """Susun klaster organik *Rule of Odds* (1 utama di pusat + 2-3 pendamping di pangkal)."""
+    """Susun klaster organik *Rule of Odds* (1 utama di pusat + 2-3 pendamping di pangkal) dengan tanam pangkal di lereng."""
     berkas_list = (daftar_glb,) if isinstance(daftar_glb, str) else tuple(daftar_glb)
     if not berkas_list:
         return []
 
+    offset_tanam = float(tanam_z) if tanam_z is not None else (-0.12 if callable(z_perm) else 0.0)
     acak = random.Random(seed)
     cx, cy = float(pusat[0]), float(pusat[1])
     z_utama = z_perm(cx, cy) if callable(z_perm) else float(z_perm)
@@ -149,7 +153,7 @@ def klaster_props(
     utama = impor_glb(
         f"{nama}-utama",
         berkas_list[0],
-        posisi=(cx, cy, z_utama),
+        posisi=(cx, cy, z_utama + offset_tanam),
         skala=acak.uniform(0.94, 1.08),
         rotasi=(0.0, 0.0, acak.uniform(0.0, 360.0)),
         skala_nyata=True,
@@ -174,7 +178,7 @@ def klaster_props(
         anak = impor_glb(
             f"{nama}-sub-{i}",
             berkas,
-            posisi=(px, py, pz),
+            posisi=(px, py, pz + offset_tanam),
             skala=acak.uniform(0.76, 1.04),
             rotasi=(0.0, 0.0, acak.uniform(0.0, 360.0)),
             skala_nyata=True,
@@ -332,61 +336,94 @@ def panggung_alam(
         for i, (bx, by, rx, ry, tg, hx) in enumerate(spek_bukit)
     ]
 
-    # Klaster pohon + semak + batu (Rule of Odds) di kiri, kanan, belakang, & kuadran belakang kamera.
+    # Klaster pohon + semak + batu organik stylized (Rule of Odds) di kiri, kanan, belakang, & kuadran belakang kamera.
     titik_klaster = [
-        (-5.8, 7.2, ("pohon-rindang.glb", "semak.glb", "batu-kecil.glb"), False),
-        (5.9, 7.8, ("pohon-pinus.glb", "semak-besar.glb", "batu-kecil.glb"), False),
-        (-3.9, 13.4, ("pohon-pinus.glb", "semak.glb", "rumput.glb"), True),
-        (4.6, 13.8, ("pohon-rindang.glb", "semak.glb", "batu-besar.glb"), True),
-        (-10.2, 10.5, ("pohon-rindang.glb", "semak-besar.glb", "kayu-gelondong.glb"), False),
-        (10.5, 9.8, ("pohon-palem-miring.glb" if rawa else "pohon-pinus.glb", "semak.glb", "batu-kecil.glb"), False),
+        (-5.8, 7.2, "rindang", False),
+        (5.9, 7.8, "cemara", False),
+        (-3.9, 13.4, "cemara", True),
+        (4.6, 13.8, "rindang", True),
+        (-10.2, 10.5, "rindang", False),
+        (10.5, 9.8, "tropis" if rawa else "cemara", False),
     ]
     if keliling:
         titik_klaster.extend([
-            (-11.0, -9.2, ("pohon-pinus.glb", "semak-besar.glb", "batu-kecil.glb"), True),
-            (10.8, -8.8, ("pohon-rindang.glb", "semak.glb", "batu-besar.glb"), True),
-            (-9.8, -18.5, ("pohon-rindang.glb", "semak.glb", "rumput.glb"), True),
-            (9.6, -18.2, ("pohon-pinus.glb", "semak.glb", "batu-kecil.glb"), True),
+            (-11.0, -9.2, "cemara", True),
+            (10.8, -8.8, "rindang", True),
+            (-9.8, -18.5, "rindang", True),
+            (9.6, -18.2, "cemara", True),
         ])
     klaster = []
     zona_props = list(zona)
-    for idx, (kx, ky, glbs, tanpa_g_k) in enumerate(titik_klaster):
+    acak_k = random.Random(seed + 19)
+    for idx, (kx, ky, jenis_pohon, tanpa_g_k) in enumerate(titik_klaster):
         kx_s, ky_s = kx * sx, ky * sy
         if abs(kx_s) > hw - 1.0 or abs(ky_s) > hd - 1.0 or _di_zona_larang(kx_s, ky_s, zona):
             continue
         if rawa and elevasi(kx_s, ky_s) < z_air + 0.02:
             continue
-        klaster.extend(
-            klaster_props(
-                f"{nama}-klaster-{idx}",
-                (kx_s, ky_s),
-                daftar_glb=glbs,
-                z_perm=elevasi,
-                radius=1.35,
-                seed=seed + idx * 11,
-                tanpa_garis_obj=tanpa_g_k or (ky_s > 11.5 * sy),
-            )
+        z_k = elevasi(kx_s, ky_s) - 0.12
+        pohon = pohon_stylized(
+            f"{nama}-pohon-{idx}",
+            posisi=(kx_s, ky_s, z_k),
+            jenis=jenis_pohon,
+            skala=acak_k.uniform(1.05, 1.32),
+            hadap=acak_k.uniform(0.0, 360.0),
+            seed=seed + idx * 11,
         )
+        if tanpa_g_k or (ky_s > 11.5 * sy):
+            tanpa_garis(pohon)
+        klaster.append(pohon)
+
+        # 2 pendamping organik di pangkal pohon (1 semak + 1 batu berlumut)
+        ang0 = acak_k.uniform(0.0, math.tau)
+        for j, pembuat in enumerate((semak_organik, batu_organik)):
+            ang = ang0 + j * 2.3 + acak_k.uniform(-0.35, 0.35)
+            jr = acak_k.uniform(1.05, 1.55)
+            px, py = kx_s + math.cos(ang) * jr, ky_s + math.sin(ang) * jr
+            pz = elevasi(px, py) - 0.10
+            sub = pembuat(
+                f"{nama}-sub-{idx}-{j}",
+                posisi=(px, py, pz),
+                skala=acak_k.uniform(0.75, 1.15),
+                seed=seed + idx * 17 + j,
+            )
+            sub.rotation_euler = (0.0, 0.0, acak_k.uniform(0.0, math.tau))
+            klaster.append(sub)
         zona_props.append((kx_s, ky_s, 2.2))
 
-    # Sebaran vegetasi rendah (rumput, semak, bunga, batu kecil) di midground (hindari titik tergenang saat rawa=True).
+    # Hamparan rumput multi-helai melengkung (1 mesh tunggal) + aksen semak & batu organik tersebar.
     px_lim = min(10.5, max(1.0, hw - 1.0))
     py_max = min(11.0, max(1.0, hd - 1.0))
     py_min = -py_max if keliling else -min(5.5, max(1.0, hd - 1.0))
-    props = sebar_props(
-        f"{nama}-tumbuh",
-        ("rumput.glb", "rumput-daun.glb", "semak.glb", "bunga.glb", "batu-kecil.glb"),
+    padang = rumput_padang(
+        f"{nama}-padang",
         area_x=(-px_lim, px_lim),
         area_y=(py_min, py_max),
         z_perm=elevasi,
-        jumlah=26 if keliling else 20,
-        jarak_min=1.45,
+        jumlah=220 if keliling else 150,
         zona_larang=zona_props,
-        skala_rentang=(0.85, 1.20),
+        tinggi=0.28,
+        bunga=not rawa,
         seed=seed + 31,
-        tanpa_garis_obj=True,
-        syarat=(lambda _x, _y, z: z >= z_air + 0.02) if rawa else None,
     )
+    props = [padang]
+    acak_p = random.Random(seed + 47)
+    titik_p = []
+    for _ in range(120):
+        if len(titik_p) >= (12 if keliling else 8):
+            break
+        px = acak_p.uniform(-px_lim, px_lim)
+        py = acak_p.uniform(py_min, py_max)
+        if _di_zona_larang(px, py, zona_props) or any(math.hypot(px - ox, py - oy) < 2.2 for ox, oy in titik_p):
+            continue
+        pz = elevasi(px, py)
+        if rawa and pz < z_air + 0.02:
+            continue
+        pembuat = batu_organik if len(titik_p) % 2 == 0 else semak_organik
+        obj_p = pembuat(f"{nama}-alam-{len(titik_p)}", posisi=(px, py, pz - 0.08), skala=acak_p.uniform(0.65, 1.05), seed=seed + len(titik_p) * 9)
+        obj_p.rotation_euler = (0.0, 0.0, acak_p.uniform(0.0, math.tau))
+        titik_p.append((px, py))
+        props.append(obj_p)
 
     awan_list = []
     if awan:
@@ -519,12 +556,14 @@ def panggung_laut(
 
 
 def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dapur", z_lantai=0.0, dinding=2):
-    """Panggung ruangan (2 dinding klasik atau 3 dinding bentuk U) + lantai ubin + lis + jendela + meja samping."""
+    """Panggung ruangan (2 dinding klasik atau 3 dinding bentuk U) + lantai ubin + lis + jendela/meja (atau ubin `kamar_mandi`)."""
     palet_gaya = {
         "dapur": ("#F5EFE4", "#EBE2D3", "#EFE6D6", "#E8DEC9", "#D7C9B4", "#FFFFFF", "#C68B59"),
         "bengkel": ("#E6EAEE", "#DAE0E6", "#CBD2D9", "#C2CAD2", "#A7B1BC", "#475569", "#8D6E63"),
         "studio": ("#F4F6FA", "#E8EEF6", "#ECEFF4", "#E5EAF2", "#D3DCE6", "#F8FAFC", "#D4A373"),
+        "kamar_mandi": ("#9ED6C0", "#95CEB8", "#A65336", "#9A4B30", "#DCE8E2", "#E2ECE7", "#B88454"),
     }
+    adalah_km = gaya == "kamar_mandi"
     w_db, w_dk, w_u1, w_u2, w_nat, w_lis, w_kayu = palet_gaya.get(gaya, palet_gaya["dapur"])
 
     induk = kosong((0.0, 0.0, 0.0))
@@ -534,9 +573,11 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     hd = dalam * 0.5
     tebal_d = 0.16
 
-    # Lantai ubin keramik kilap (dapur/studio) atau beton bengkel (permukaan atas tepat di z_lantai; scale dibakar 1:1).
+    # Lantai ubin keramik kilap (dapur/studio/kamar_mandi) atau beton bengkel (permukaan atas tepat di z_lantai; scale dibakar 1:1).
     if gaya == "bengkel":
         mat_lantai = bahan_beton(f"{nama}-lantai-beton", warna_dasar=w_u1, kasar=0.82, skala=3.8)
+    elif adalah_km:
+        mat_lantai = bahan_keramik_kilap(f"{nama}-lantai-km", w_u1, w_u2, "#D6C7B8", skala=1.15, kasar=0.24, bidang="XY")
     else:
         mat_lantai = bahan_keramik_kilap(f"{nama}-lantai-{gaya}", w_u1, w_u2, w_nat, skala=0.72, kasar=0.26)
     ekstra_x = 2.4 if dinding >= 3 else 1.6
@@ -553,8 +594,12 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
     tanpa_garis(lantai)
     ke_induk(lantai, induk)
 
-    mat_db = bahan_dinding_plaster(f"{nama}-db-{gaya}", w_dk, w_db, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
-    mat_dk = bahan_dinding_plaster(f"{nama}-dk-{gaya}", w_nat, w_dk, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
+    if adalah_km:
+        mat_db = bahan_keramik_kilap(f"{nama}-db-km", w_db, w_dk, w_nat, skala=1.35, kasar=0.18, bidang="XZ")
+        mat_dk = bahan_keramik_kilap(f"{nama}-dk-km", w_db, w_dk, w_nat, skala=1.35, kasar=0.18, bidang="YZ")
+    else:
+        mat_db = bahan_dinding_plaster(f"{nama}-db-{gaya}", w_dk, w_db, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
+        mat_dk = bahan_dinding_plaster(f"{nama}-dk-{gaya}", w_nat, w_dk, tinggi_grad=min(3.0, tinggi * 0.55), z_dasar=z_lantai)
     dinding_b = kotak(
         f"{nama}-dinding-belakang",
         (0.0, hd + tebal_d * 0.5, z_lantai + tinggi * 0.5),
@@ -614,6 +659,18 @@ def panggung_ruangan(nama="ruangan", lebar=8.0, dalam=6.5, tinggi=6.8, gaya="dap
             bahan_obj=mat_lis,
         )
         ke_induk(lis_r, induk)
+
+    if adalah_km:
+        return {
+            "induk": induk,
+            "lantai": lantai,
+            "dinding_belakang": dinding_b,
+            "dinding_kiri": dinding_k,
+            "dinding_kanan": dinding_r,
+            "jendela": [],
+            "meja": None,
+            "dekor": [],
+        }
 
     # Jendela berbingkai di sisi kiri dinding belakang (tampil langsung di rasio vertikal 9:16).
     j_x, j_z, j_lebar, j_tinggi = -1.75, z_lantai + 2.35, 1.55, 1.35

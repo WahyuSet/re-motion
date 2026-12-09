@@ -280,9 +280,13 @@ def silinder_antara(nama, a, b, radius, hexs, sisi=10, bahan_obj=None):
     return silinder(nama, tuple(tengah), radius, panjang, hexs, rotasi=tuple(rot), sisi=sisi, bahan_obj=bahan_obj)
 
 
-def kerucut(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), bahan_obj=None):
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=radius, depth=tinggi, location=posisi, rotation=rotasi)
-    return _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+def kerucut(nama, posisi, radius, tinggi, hexs, emisi=0.0, rotasi=(0, 0, 0), bahan_obj=None, sisi=12, halus=None):
+    bpy.ops.mesh.primitive_cone_add(vertices=sisi, radius1=radius, depth=tinggi, location=posisi, rotation=rotasi)
+    o = _aktif(nama, hexs, emisi, bahan_obj=bahan_obj)
+    if (pakai_anime() and sisi >= 12) if halus is None else bool(halus):
+        for p in o.data.polygons:
+            p.use_smooth = abs(p.normal.z) < 0.85
+    return o
 
 
 def kosong(posisi):
