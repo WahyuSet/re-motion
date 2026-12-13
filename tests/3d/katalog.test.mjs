@@ -8,7 +8,7 @@ const katalog = muatKatalog();
 const daftarSet = Object.entries(katalog.set);
 
 test('katalog memuat semua set resmi', () => {
-  assert.deepEqual(Object.keys(katalog.set).sort(), ['bendungan-nol', 'cakar-ayam', 'jembatan-nol', 'lift-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
+  assert.deepEqual(Object.keys(katalog.set).sort(), ['bendungan-nol', 'jembatan-nol', 'potongan-keramik', 'potongan-plafon', 'potongan-udara', 'ruang-primitif', 'rumah-luar']);
   assert.equal(katalog.versi, 1);
 });
 
