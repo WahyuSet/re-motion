@@ -95,15 +95,21 @@ test('mode seri 72 detik dengan latarVideo, fase, dan callout lulus tanpa error/
   assert.deepEqual(warnings, []);
 });
 
-test('mode seri menolak durasi > 85 detik (D3) dan < 45 detik (D4), menerima 56-72 detik', async () => {
+test('mode seri menolak durasi > 150 detik (D3) dan < 45 detik (D4), menerima padat, Extended Domino, & Domino Panjang', async () => {
   const padat = await validasiExplainer(buatNaskahSeri(2), 'pilot-padat');
   assert.deepEqual(padat.warnings, []);
 
   const ideal = await validasiExplainer(buatNaskahSeri(3), 'pilot-ideal');
   assert.deepEqual(ideal.warnings, []);
 
-  const kepanjangan = await validasiExplainer(buatNaskahSeri(4), 'pilot-panjang');
-  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3') && w.includes('batas 85')), kepanjangan.warnings.join('\n'));
+  const extended = await validasiExplainer(buatNaskahSeri(5), 'pilot-extended');
+  assert.deepEqual(extended.warnings, []);
+
+  const panjang = await validasiExplainer(buatNaskahSeri(6), 'pilot-domino-panjang');
+  assert.deepEqual(panjang.warnings, []);
+
+  const kepanjangan = await validasiExplainer(buatNaskahSeri(10), 'pilot-kepanjangan');
+  assert.ok(kepanjangan.warnings.some((w) => w.includes('D3') && w.includes('batas 150')), kepanjangan.warnings.join('\n'));
 
   const kependekan = await validasiExplainer(buatNaskahSeri(0), 'pilot-pendek');
   assert.ok(kependekan.warnings.some((w) => w.includes('D4')), kependekan.warnings.join('\n'));
@@ -313,4 +319,52 @@ test('hitungOpasitasJudulHook memudarkan judul Frame-0 selama 6 frame tepat sebe
   // Mengambil batas terawal jika judulSampai lebih cepat daripada tutupJudulDi
   assert.equal(hitungOpasitasJudulHook(60, 100, 60), 0);
   assert.equal(hitungOpasitasJudulHook(54, 100, 60), 1);
+});
+
+test('gayaHud "bersih" & gayaCallout "aksen" lolos skema, membebaskan L1 zona atas & H7 fase scene 1, dan menolak enum salah', async () => {
+  const bersih = buatNaskahSeri(3);
+  bersih.gayaHud = 'bersih';
+  bersih.formatHook = 'kenapa';
+  bersih.scenes[1].items[0] = {
+    kind: 'callout',
+    teks: '+30% TINGGI',
+    gayaCallout: 'aksen',
+    x: 68,
+    y: 18,
+    targetX: 50,
+    targetY: 48,
+    di: 'patah',
+  };
+  const resOk = await validasiExplainer(bersih, 'pilot-hud-bersih');
+  assert.deepEqual(resOk.errors, []);
+  assert.deepEqual(resOk.warnings, []);
+
+  // H1 panjang narasi hook tetap aktif walau gayaHud 'bersih'.
+  const hookPendek = buatNaskahSeri(3);
+  hookPendek.gayaHud = 'bersih';
+  hookPendek.formatHook = 'kenapa';
+  hookPendek.scenes[0].narasi = 'Kenapa lantai kosong?';
+  const resH1 = await validasiExplainer(hookPendek, 'pilot-hud-h1');
+  assert.ok(resH1.warnings.some((w) => w.includes('H1') && w.includes('minimal 5')), resH1.warnings.join('\n'));
+
+  // Nilai gayaHud tidak dikenal ditolak skema S1.
+  const salah = buatNaskahSeri(3);
+  salah.gayaHud = 'minimalis';
+  const resSalah = await validasiExplainer(salah, 'pilot-hud-salah');
+  assert.ok(resSalah.errors.some((e) => e.includes('gayaHud "minimalis"')), resSalah.errors.join('\n'));
+});
+
+test('pengukur & lompatWaktu: nilai sah lolos, nilai salah ditolak', async () => {
+  const sah = buatNaskahSeri(3);
+  sah.scenes[1].pengukur = {ke: 0.8, di: 'patah', label: 'DALAM'};
+  sah.scenes[1].lompatWaktu = {di: 'motor'};
+  assert.deepEqual((await validasiExplainer(sah, 'pilot-overlay')).errors, []);
+
+  const salah = buatNaskahSeri(3);
+  salah.scenes[1].pengukur = {ke: 1.5, di: 'tidakada', sisi: 'atas'};
+  salah.scenes[1].lompatWaktu = {sampai: 'entahlah'};
+  const {errors} = await validasiExplainer(salah, 'pilot-overlay-salah');
+  for (const cari of ['pengukur.ke', 'pengukur.sisi', 'pengukur.di "tidakada"', 'lompatWaktu.sampai "entahlah"']) {
+    assert.ok(errors.some((e) => e.includes(cari)), `harusnya ada error ${cari}: ${errors.join('\n')}`);
+  }
 });

@@ -13,6 +13,7 @@ const GAYA_CALLOUT: Record<CalloutStyle, {bg: string; color: string; border: str
   label: {bg: '#111827', color: '#FFFFFF', border: '#FFFFFF', line: '#111827'},
   peringatan: {bg: '#DC2626', color: '#FFFFFF', border: '#FFFFFF', line: '#DC2626'},
   info: {bg: '#FFFFFF', color: '#0F172A', border: '#1D5CE0', line: '#1D5CE0'},
+  aksen: {bg: '#EA580C', color: '#FFFFFF', border: '#FFFFFF', line: '#EA580C'},
 };
 
 const {fontFamily: fontStiker} = loadFont('normal', {weights: ['800'], subsets: ['latin']});

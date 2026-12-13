@@ -1,4 +1,4 @@
-// Ekspor naskah narasi dari src/data/<slug>.ts untuk di-generate di aplikasi TTS luar.
+// Ekspor naskah narasi dari src/explainer/data/<slug>.ts untuk di-generate di aplikasi TTS luar.
 //
 // Pakai: node scripts/narasi.mjs borobudur
 // Hasil: narasi/<slug>/naskah-full.txt  (teks bersih untuk di-paste ke TTS, 1 paragraf = 1 scene)

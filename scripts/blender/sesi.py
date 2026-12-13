@@ -161,11 +161,21 @@ def cek_fokus_gerak(gerak_list, frame_akhir, zona_subjek=None):
                         xs = [p.x * 100.0 for p in depan]
                         ys = [(1.0 - p.y) * 100.0 for p in depan]
                         min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
-                        cx, cy = (min_x + max_x) * 0.5, (min_y + max_y) * 0.5
-                        ukuran = max(max_x - min_x, max_y - min_y)
+                        # Ukur hanya bagian yang tampak di layar: objek panjang (rel, kereta, jembatan) yang
+                        # ujungnya jauh di luar frame tetap lolos selama bagian tampaknya ada di zona aman.
+                        tx0, tx1 = max(0.0, min_x), min(100.0, max_x)
+                        ty0, ty1 = max(0.0, min_y), min(100.0, max_y)
+                        cx, cy = (tx0 + tx1) * 0.5, (ty0 + ty1) * 0.5
+                        ukuran = max(tx1 - tx0, ty1 - ty0)
+                        zx = min(tx1, kanan + 2.0) - max(tx0, kiri - 2.0)
+                        zy = min(ty1, bawah + 2.0) - max(ty0, atas - 2.0)
                         if max_x < 0.0 or min_x > 100.0 or max_y < 0.0 or min_y > 100.0:
                             kandidat = (3, f'fokus gerak "{jenis}" ("{nama_obj}") di luar frame ({cx:.1f}%, {cy:.1f}%) pada frame {f}')
-                        elif cx < kiri - 2.0 or cx > kanan + 2.0 or cy < atas - 2.0 or cy > bawah + 2.0:
+                        elif (
+                            zx <= 0.0
+                            or zy <= 0.0
+                            or (zx * zy < 0.5 * max(1e-6, (tx1 - tx0) * (ty1 - ty0)) and max(zx, zy) < 15.0)
+                        ):
                             kandidat = (
                                 2,
                                 f'fokus gerak "{jenis}" ("{nama_obj}") keluar zona aman ({cx:.1f}%, {cy:.1f}%) pada frame {f} (batas {int(kiri)}-{int(kanan)}% X, {int(atas)}-{int(bawah)}% Y)',

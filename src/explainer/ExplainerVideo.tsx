@@ -18,6 +18,7 @@ import {HookSceneView} from './scenes/HookScene';
 import {StageSceneView} from './scenes/StageScene';
 import {ExplainerSfx, GayaTeksContext} from './Stage';
 import {HeaderFase} from './HeaderFase';
+import {LompatWaktuSeri, PengukurSeri} from './OverlaySeri';
 import {ExplainerSubtitle} from './Subtitle';
 import {nomorBab, tampilBanner} from './bab';
 import {BabBanner} from './BabBanner';
@@ -66,11 +67,14 @@ const renderExplainerScene = (
   index: number,
   format: FormatExplainer,
   tutupJudulDi?: number,
+  sembunyikanJudulHook = false,
 ) => {
   return (
     <AbsoluteFill>
       <FullSceneBackdrop scene={scene} index={index} format={format} />
-      {scene.type === 'hook' ? <HookSceneView scene={scene} words={words} tutupJudulDi={tutupJudulDi} /> : null}
+      {scene.type === 'hook' ? (
+        <HookSceneView scene={scene} words={words} tutupJudulDi={tutupJudulDi} sembunyikanJudul={sembunyikanJudulHook} />
+      ) : null}
       {scene.type === 'beat' ? <BeatSceneView scene={scene} words={words} /> : null}
       {scene.type === 'stage' ? <StageSceneView scene={scene} words={words} /> : null}
       {scene.type === 'diagram' ? <DiagramSceneView scene={scene} words={words} /> : null}
@@ -154,6 +158,7 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     typeof script.watermark === 'string' && script.watermark.trim() ? script.watermark : null;
 
   const gayaSubtitle = script.gayaSubtitle ?? (script.mode === 'seri' ? 'aktif' : 'kotak');
+  const hudBersih = script.gayaHud === 'bersih';
 
   const wordsPerScene = script.scenes.map((scene) => sceneWords(scene, fps));
   const hudSlots = slotHudScene(script.scenes);
@@ -165,6 +170,7 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     // Jika Scene 1 Hook tampil tanpa HeaderFase dan Scene 2 memakai transisi + HeaderFase,
     // pudarkan judul besar tepat sebelum slot HUD Scene 2 dimulai agar tidak saling menabrak.
     const tutupJudulDi =
+      !hudBersih &&
       i === 0 &&
       scene.type === 'hook' &&
       !scene.fase &&
@@ -175,7 +181,7 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     return [
       i === 0 ? null : renderTransition(trans, `t-${i}`),
       <TransitionSeries.Sequence key={`s-${i}`} durationInFrames={scene.duration}>
-        {renderExplainerScene(scene, wordsPerScene[i], i, profil.format, tutupJudulDi)}
+        {renderExplainerScene(scene, wordsPerScene[i], i, profil.format, tutupJudulDi, hudBersih)}
         {tampilBanner(i, scene, profil.format) ? <BabBanner nomor={nomorBab(script.scenes, i) ?? 0} judul={scene.bab ?? ''} /> : null}
         {i > 0 && trans !== 'none' && trans !== 'fade' ? <Sfx name="whoosh" at={0} /> : null}
         {narasi ? (
@@ -192,7 +198,11 @@ export const ExplainerVideo: React.FC<{script: ExplainerScript}> = ({script}) =>
     const prevFase = i > 0 ? script.scenes[i - 1]?.fase : undefined;
     return (
       <Sequence key={`hud-${i}`} from={slot.from} durationInFrames={slot.duration} layout="none">
-        {scene.fase ? <HeaderFase fase={scene.fase} lanjut={faseSama(scene.fase, prevFase)} /> : null}
+        {!hudBersih && scene.fase ? <HeaderFase fase={scene.fase} lanjut={faseSama(scene.fase, prevFase)} /> : null}
+        {!hudBersih && scene.pengukur ? <PengukurSeri pengukur={scene.pengukur} words={wordsPerScene[i]} durasi={slot.duration} /> : null}
+        {!hudBersih && scene.lompatWaktu ? (
+          <LompatWaktuSeri lompat={scene.lompatWaktu === true ? {} : scene.lompatWaktu} words={wordsPerScene[i]} durasi={slot.duration} />
+        ) : null}
         <ExplainerSubtitle
           words={wordsPerScene[i]}
           accentColor={scene.accentColor}

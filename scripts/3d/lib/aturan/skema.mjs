@@ -1,4 +1,5 @@
 // J1-J3: file rencana terbaca dan menunjuk scene yang benar.
+import {LOOKDEV_VIDEO} from '../rencana.mjs';
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -30,6 +31,9 @@ export const cekSkema = (ktx, lapor) => {
   if (!Array.isArray(data.klip) || (data.gambar !== undefined && !Array.isArray(data.gambar))) {
     err(file, 'J1 "klip" dan "gambar" harus berupa daftar.', 'Tulis "klip": [ ... ] dan "gambar": [ ... ].');
     return false;
+  }
+  if (data.lookdev !== undefined && !LOOKDEV_VIDEO.includes(data.lookdev)) {
+    err(file, `J1 lookdev "${data.lookdev}" tidak dikenal.`, `Pakai salah satu: ${LOOKDEV_VIDEO.join(', ')}, atau hapus "lookdev" untuk memakai look set.`);
   }
   if (data.slug !== slug) err(file, `J2 slug "${data.slug}" tidak sama dengan "${slug}".`, `Isi "slug": "${slug}".`);
   if (!script) {

@@ -4,7 +4,7 @@
 //        npm run uji                      render ulang frame yang sama, bandingkan pixel per pixel
 //        npm run uji -- Borobudur ...     hanya komposisi tertentu (id atau slug)
 //
-// Default: semua video di src/data/daftar.ts yang naskahnya sudah di-commit ke git
+// Default: semua video di src/explainer/daftar.ts yang naskahnya sudah di-commit ke git
 // (video yang masih dikerjakan, misalnya oleh agent lain, otomatis dilewati).
 // Hasil: out/baseline/<Id>-<frame>.png + out/baseline/daftar.json (acuan)
 //        out/uji/<Id>-<frame>.png, dan <Id>-<frame>-beda.png kalau ada pixel beda (merah = beda)
@@ -37,7 +37,7 @@ const tercatatGit = (file) => {
 };
 
 const idTerdaftar = async () => {
-  const daftar = await fs.readFile('src/data/daftar.ts', 'utf8');
+  const daftar = await fs.readFile('src/explainer/daftar.ts', 'utf8');
   return [...daftar.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
 };
 
@@ -73,7 +73,7 @@ try {
   if (simpan) {
     let ids = pilihan.length ? pilihan : await idTerdaftar();
     if (!pilihan.length) {
-      const lewati = ids.filter((id) => !tercatatGit(`src/data/${slugDari(id)}.ts`));
+      const lewati = ids.filter((id) => !tercatatGit(`src/explainer/data/${slugDari(id)}.ts`));
       ids = ids.filter((id) => !lewati.includes(id));
       if (lewati.length) console.log(`Dilewati (naskah belum di-commit): ${lewati.join(', ')}`);
     }

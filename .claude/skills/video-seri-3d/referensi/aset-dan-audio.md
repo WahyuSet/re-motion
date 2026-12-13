@@ -43,6 +43,18 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 | **Laut & Pelabuhan** | `pelampung.glb`, `pelampung-bendera.glb`, `kontainer.glb` | Tinggi `2.10 m`, `2.40 m`, `2.55 m` | Pelampung laut + peti kemas dermaga 1:1 |
 | | `perahu-nelayan.glb`, `kapal-tunda.glb` | Panjang `4.80 m`, `8.00 m` | Perahu pesisir & kapal tunda pelabuhan |
 
+### Standar Dimensi Prosedural 1:1 & Aturan *Body-Fit* `.glb`
+Saat membangun geometri prosedural di Python, ikuti standar dunia nyata 1:1 mengacu tinggi `maskot.glb` (`1.74 m`):
+
+| Objek Prosedural | Dimensi Nyata 1:1 | Catatan |
+|---|---|---|
+| **Lantai gedung (lobi / tipikal)** | Lobi `3.4-4.0 m`, lantai atas `3.0-3.5 m` | Pintu utama/rumah tinggi `2.1-2.4 m`, lebar `0.9-1.8 m` |
+| **Jalan & ruang bebas tol** | 1 lajur `3.2-3.5 m` (2 lajur `6.5-7.5 m`) | Ruang bebas kolong jembatan/tol (`clearance`) `>= 5.0-5.2 m` |
+| **Truk flatbed / trailer** | Kabin tinggi `~3.0 m`, dek panjang `9-12 m` | Ketinggian dek muatan `1.1-1.3 m` dari aspal |
+| **Pipa & alat kerja** | Domestik `0.1-0.2 m`, proyek berat `0.4-0.8 m` | Sesuaikan diameter/pegangan terhadap tangan maskot |
+
+- **Aturan *Body-Fit* `.glb`:** cocokkan bentuk bodi fisik `.glb` dengan peran cerita sebelum mengimpor. Contoh: `truk.glb` adalah **truk boks** tertutup (cocok untuk logistik paket/lalu lintas; dilarang memaksakannya membawa tiang atau pipa panjang yang menembus boks, bangun flatbed/trailer prosedural di Python). Demikian juga untuk hero gedung utama 4 sisi, bangun prosedural berdetail bila `gedung.glb` terlalu generik.
+
 ### Kit Panggung Kaya & Peletakan Proporsional (`scripts/blender/aset/panggung.py`)
 - **Template panggung siap pakai 360°-Ready (Anti-Floating-Stage):**
   - `panggung_alam(nama="alam", lebar=42, dalam=42, z_perm=0, zona_larang=((0,0,5),), frame_akhir=150, rawa=False, awan=True, keliling=True, seed=1)` — tanah berkontur rata di `zona_larang`, bukit berkabut keliling 360° (`keliling=True`), klaster pohon/semak/batu, rumput keliling, awan Ghibli 4 kuadran (plus genangan air & `teratai.glb` bila `rawa=True`).
@@ -73,7 +85,9 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
   - `kerumunan_warga(posisi_daftar, peran_daftar=None, hadap=0.0, prefix="warga", idle_akhir=None)` — menempatkan beberapa figur warga/keluarga sekaligus dengan rotasi peran, warna baju variatif, dan `maskot_idle()` tergeser fase agar organik.
 
 ### Kit Props Lapangan, Micro-Life & Branding (`scripts/blender/aset/properti.py`)
-- `papan_merek(nama, teks="OKE SINI", posisi=(x, y, z), skala=1.0, hadap=0.0, tiang=True, ...)` — papan nama channel organik di shot establishing.
+- `teks_3d(nama, isi, posisi, ukuran=0.4, hexs="#FFFFFF", emisi=0.5, rotasi=(math.radians(90), 0, 0), tebal=0.02)` : helper resmi **Diegetic Branding** untuk menempelkan teks 3D langsung ke fasad gedung, atap, pipa, atau badan alat (jangan menulis ulang `bpy.ops.object.text_add()` manual).
+- `papan_merek(nama, teks="OKE SINI", posisi=(x, y, z), skala=1.0, hadap=0.0, tiang=True, ...)` : papan nama berdiri opsional hanya bila cocok dengan latar (mis. papan proyek/toko); untuk tampilan natural atau Mode Arsitektural, utamakan *Diegetic Branding* via `teks_3d()`.
+- **Helper struktur & domestik siap pakai di `properti.py`:** cek `scripts/blender/aset/properti.py` sebelum menulis mesh dari nol karena sudah tersedia `balok_i`, `bambu_beruas`, `rangka_segitiga`, `rumah_kampung`, `rumput_padang`, `pipa_pvc`, `keran_ulir`, `katup_bola_mixer`, `piringan_keramik`, `gayung`, `ember`, `panci_kompor`, `papan_gantung`, `siar_muai`, dan `bantalan_karet`.
 - `kerucut_proyek(nama, posisi, skala=1.0)` — kerucut proyek oranye-putih (<40 poli), cocok untuk *foreground framing*.
 - `pembatas_jalan(nama, posisi, panjang=1.6, hadap=0.0, skala=1.0)` — *road barrier* merah-putih berkaki.
 - `lampu_kerja(nama, posisi, hadap=0.0, skala=1.0, menyala=True)` — tiang tripod lampu kerja proyek beremisi hangat.
@@ -88,6 +102,7 @@ Semua aset kendaraan/lingkungan/bangunan diimpor melalui `scripts/blender/aset/i
 
 Aktifkan **`"lookdev": "anime"`** (default baru — sekarang berarsitektur **3D Stylized Diorama / Soft-PBR**) atau `"stylized"` (legacy) di `scripts/blender/katalog.json`:
 - **Mode `"lookdev": "anime"` (otomatis via `inti.atur_render()`):** mempertahankan `Principled BSDF` nyata per kelas bahan (logam mengilap, keramik/satin berkilau halus + coat, matte ber-micro-roughness `Object`-space anti-swimming), color management **`AgX - Punchy`**, **World Split `Camera OR Glossy`** (permukaan logam/kaca/air memantulkan langit 3-stop tanpa raytracing mahal), 3-point lighting tanpa bayangan ganda (`use_shadow=False` pada fill/rim), **Atmospheric Depth Fog** outdoor `18–58 m` via `MixShader + Emission`, **GPU Compositor** (*Fog Glow* + *Color Balance* per suasana, otomatis nonaktif saat `uji`/`transparan`), harmonisasi palet & roughness GLB otomatis di `impor.py` (membuang cyan-mint/salmon Kenney Nature Kit & mengkalibrasi `colormap` kecuali `maskot.glb`), serta `silinder()`/`bola()` halus otomatis. Grease Pencil Line Art dimatikan default agar render lebih cepat dan bersih (opt-in via `LINEART_3D=1`).
+- **Mode `"lookdev": "matte"` (varian `anime`, gaya Kalau Boleh Tau):** dipilih per video lewat `"lookdev": "matte"` di tingkat atas `<slug>.3d.json` (hanya menimpa set ber-`anime`; nilai lain ditolak `cek:3d` J1). Semua jalur `anime` tetap aktif (`pakai_anime()` bernilai benar), lalu ditambah: palet `PALET_MATTE` (langit dicampur krem `#EAE4D8`, ambient +30%, matahari -18% dengan sudut 10° agar bayangan lembut, exposure -0,40, grading nyaris netral), `AgX - Base Contrast`; suasana high-key (`studio`, `mendung`, ambient ≥ 0,47) otomatis memakai ambient dibatasi 0,55, matahari -5%, exposure -0,80, dan `AgX - Medium High Contrast` agar close-up abu-abu tidak pucat (uji batu balas rel-kerikil: kecerahan & kontras setara `anime`), kabut jarak `24–80 m` lebih tipis, bintik halus gelap/terang + saturasi albedo 0,86 di material non-`tex_`, dan Hue/Sat compositor 0,90. Uji 2026-12-12 (paku-bumi): ±3 dtk per frame penuh, sama dengan `anime`.
 - **Kurva Gerak (`inti.ubah(..., gaya=...)`):** mendukung `gaya="snappy"` (default di mode `anime`, `QUART` ease-out), `"membal"` (`BACK` overshoot-settle), `"berat"` (`QUAD` in-out untuk mesin/kapal), dan `"linear"` (gerak kontinu).
 - **7 Preset `suasana` sah** (bisa dipasang per klip di `<slug>.3d.json` atau dianimasikan lewat `ubah_suasana()`):
   - `siang` (cerah hangat), `tegang` (kontras agak dingin untuk krisis struktur), `mendung` (kelabu berkabut untuk hujan/banjir), `studio` (terang lembut merata untuk cutaway/X-Ray/interior terang), `emas` (*golden hour* untuk solusi berhasil/finale), `sore`, dan `malam`.
@@ -113,6 +128,17 @@ Aktifkan **`"lookdev": "anime"`** (default baru — sekarang berarsitektur **3D 
   - `aktifkan_panggung_stylized(suasana)`, `terapkan_panggung_anime(suasana, interior)`, `tanpa_garis(o)`, `bahan_stylized(...)`, `bahan_rumput(...)` (padang rumput + tepian lembab), `bahan_kayu_papan(...)` (papan & serat kayu untuk dermaga/meja), `bahan_dinding_plaster(...)` (gradien + plester dinding interior), `bahan_beton(...)` (pori & belang beton/lantai bengkel), `bahan_logam_brushed(...)` (sapuan logam anisotropic 12:1), `bahan_kain(...)` (tenunan mikro + sheen untuk selimut/karpet/kain), `bahan_keramik_kilap(...)` (ubin 1:1 kilap satin + nat cekung matte), `bahan_air(...)` (riak 4D bergerak), `bahan_tembus(...)` (untuk X-Ray mekanisme dalam mesin), `permukaan_jalan(...)`, `blok_tebing(...)`, `bukit_organik(...)`.
 
 ---
+
+### Jebakan API Blender 5 & Signature Helper yang Rawan Salah
+
+Satu kesalahan di file set menggagalkan seluruh batch `3d:uji`. Cek daftar ini sebelum menulis set baru:
+
+- **`action.fcurves` tidak ada lagi di Blender 5** (action berlapis/*layered*). Jangan akses `o.animation_data.action.fcurves`; pakai `fcurves_objek(o)` dari `inti.py` (jalan di Blender 4 dan 5).
+- **`lontar_jatuh(o, tujuan_jatuh, tinggi_puncak, mulai, selesai, putar_derajat=None, sembunyi_akhir=False)`**: `tujuan_jatuh` wajib tuple `(x, y, z)`; `putar_derajat` boleh tuple `(x, y, z)` derajat atau satu angka (= jungkir di sumbu X saja).
+- **`ubah(o, jalur, nilai, mulai_f, selesai_f, gaya=None)`**: `jalur` nama properti (`"location"`, `"rotation_euler"` dalam radian, `"scale"`), `nilai` tuple lengkap 3 komponen.
+- **`kotak(nama, posisi, ukuran, hexs, ...)`**: `ukuran` adalah ukuran penuh (bukan setengah) dalam meter. **`bola(nama, posisi, radius, hexs, ...)`** dan **`silinder(nama, posisi, radius, tinggi, hexs, rotasi=(0, 0, 0), ...)`**: `rotasi` dalam **radian** (diteruskan langsung ke Blender), pakai `math.radians(...)`; beda dengan `putar_derajat` di `lontar_jatuh` yang dalam derajat.
+- **`tampil(o, frame)` / `sembunyi(o)`**: objek yang muncul di tengah klip disembunyikan dulu lalu ditampilkan di frame tertentu; jangan menghapus/membuat objek saat render.
+- **Skala 1:1 dan framing:** benda tipis (rel 13 cm, kabel, pipa kecil) jadi garis tipis dari jarak > 5 m. Untuk close-up benda kecil, dekatkan kamera ke 1,5–3 m atau pakai lensa 50–85 mm, lalu coba dulu dengan `npm run 3d:uji -- <slug> --scene N --sekilas` sebelum uji penuh.
 
 ## 3. Lapisan Audio: SFX Fisika, BGM, & VO Ekspresif
 

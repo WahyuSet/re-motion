@@ -8,11 +8,12 @@ export const SIMBOL = ['larang', 'centang', 'silang', 'panah', 'tanya', 'retak',
 export const SFX = ['whoosh', 'dum', 'tik', 'pop', 'swell', 'boing', 'boom', 'womp', 'slap', 'ding', 'fahh', 'ack', 'crack', 'splash', 'wind', 'clank', 'rumble', 'switch', 'wave'];
 export const GAYA_TEKS = ['kotak', 'stiker'];
 export const GAYA_SUBTITLE = ['kotak', 'aktif'];
+export const GAYA_HUD = ['lengkap', 'bersih'];
 export const MODE = ['standar', 'seri'];
 export const NICHE = ['bahaya', 'rahasia', 'bangun', 'eksperimen'];
 export const FORMAT_HOOK = ['pov', 'akibat', 'kenapa', 'peringatan', 'rahasia', 'hari-ke', 'bikin'];
 export const KIND = ['prop', 'teks', 'simbol', 'callout'];
-export const GAYA_CALLOUT = ['label', 'peringatan', 'info'];
+export const GAYA_CALLOUT = ['label', 'peringatan', 'info', 'aksen'];
 export const WARNA_FASE = ['biru', 'merah', 'hijau', 'gelap'];
 export const FORMAT = ['short', 'landscape'];
 export const TRANSISI = ['none', 'whip', 'zoom', 'dorong', 'kartu', 'slide', 'wipe', 'fade'];
@@ -53,6 +54,7 @@ export const cekSkemaNaskah = (script, lapor) => {
   cekEnum(script?.formatHook, FORMAT_HOOK, 'formatHook', 'naskah', lapor);
   cekEnum(script?.gayaTeks, GAYA_TEKS, 'gayaTeks', 'naskah', lapor);
   cekEnum(script?.gayaSubtitle, GAYA_SUBTITLE, 'gayaSubtitle', 'naskah', lapor);
+  cekEnum(script?.gayaHud, GAYA_HUD, 'gayaHud', 'naskah', lapor);
 };
 
 export const cekSkemaItem = (item, where, lapor) => {

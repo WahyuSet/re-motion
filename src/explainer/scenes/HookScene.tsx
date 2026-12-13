@@ -30,7 +30,9 @@ export const HookSceneView: React.FC<{
   words: TimedWord[];
   /** Batas frame untuk fade-out otomatis sebelum HeaderFase Scene 2 muncul saat transisi aktif. */
   tutupJudulDi?: number;
-}> = ({scene, words, tutupJudulDi}) => {
+  /** Sembunyikan judul besar 2 baris Frame-0 (dipakai oleh gayaHud: 'bersih'). */
+  sembunyikanJudul?: boolean;
+}> = ({scene, words, tutupJudulDi, sembunyikanJudul = false}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const {hook: tata} = useProfil();
@@ -55,7 +57,7 @@ export const HookSceneView: React.FC<{
 
   return (
     <AbsoluteFill>
-      {scene.fase || opacityJudul <= 0 ? null : (
+      {sembunyikanJudul || scene.fase || opacityJudul <= 0 ? null : (
       <div
         style={{
           position: 'absolute',

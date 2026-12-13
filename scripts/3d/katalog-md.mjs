@@ -1,11 +1,10 @@
-// Tulis referensi skill video-3d & video-seri-3d dari katalog.json. Pakai: npm run 3d:katalog
+// Tulis referensi skill video-seri-3d dari katalog.json. Pakai: npm run 3d:katalog
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {muatKatalog} from './lib/katalog.mjs';
 
-export const FILE_MD = '.claude/skills/video-3d/referensi/katalog.md';
 export const FILE_MD_SERI = '.claude/skills/video-seri-3d/referensi/katalog.md';
 const FILE_MD_SERI_GLOBAL = path.join(os.homedir(), '.gemini/config/skills/video-seri-3d/referensi/katalog.md');
 
@@ -68,15 +67,13 @@ const bagianSet = (nama, set) => {
   ];
 };
 
-export const buatMarkdown = (katalog, {mode = 'video-3d'} = {}) =>
+export const buatMarkdown = (katalog) =>
   [
     '<!-- DIBUAT OTOMATIS oleh npm run 3d:katalog. Jangan diedit. -->',
     '',
     '# Katalog klip 3D',
     '',
-    mode === 'video-seri-3d'
-      ? 'Pilih dari daftar ini, atau daftarkan set baru di `scripts/blender/katalog.json` lalu jalankan `npm run 3d:katalog`.'
-      : 'Pilih hanya dari daftar ini. Kalau tidak ada set yang cocok, berhenti dan laporkan "butuh set baru".',
+    'Pilih dari daftar ini, atau daftarkan set baru di `scripts/blender/katalog.json` lalu jalankan `npm run 3d:katalog`.',
     '',
     ...Object.entries(katalog.set).flatMap(([nama, set]) => bagianSet(nama, set)),
   ].join('\n');
@@ -85,17 +82,12 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 
 if (isMain) {
   const katalog = muatKatalog();
-  const keluaran = [
-    [FILE_MD, buatMarkdown(katalog, {mode: 'video-3d'})],
-    [FILE_MD_SERI, buatMarkdown(katalog, {mode: 'video-seri-3d'})],
-  ];
-  for (const [tujuan, md] of keluaran) {
-    fs.mkdirSync(path.dirname(tujuan), {recursive: true});
-    fs.writeFileSync(tujuan, md);
-    console.log(`✓ ${tujuan}`);
-  }
+  const md = buatMarkdown(katalog);
+  fs.mkdirSync(path.dirname(FILE_MD_SERI), {recursive: true});
+  fs.writeFileSync(FILE_MD_SERI, md);
+  console.log(`✓ ${FILE_MD_SERI}`);
   if (fs.existsSync(path.dirname(FILE_MD_SERI_GLOBAL))) {
-    fs.writeFileSync(FILE_MD_SERI_GLOBAL, keluaran[1][1]);
+    fs.writeFileSync(FILE_MD_SERI_GLOBAL, md);
     console.log(`✓ ${FILE_MD_SERI_GLOBAL}`);
   }
 }

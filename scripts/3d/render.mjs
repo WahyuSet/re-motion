@@ -1,6 +1,9 @@
 // Render klip 3D. Pakai: npm run 3d:uji -- <slug>     lembar kontak + pratinjau thumbnail resolusi kecil
 //                        npm run 3d:render -- <slug>  klip penuh, klip yang tidak berubah dilewati
 //                        npm run 3d:render -- <slug> --paksa
+// Opsi:  --scene 3,8   hanya scene itu (gambar/thumbnail dilewati)
+//        --sekilas     (dengan 3d:uji) 3 frame per scene: awal, tengah, akhir, untuk coba framing cepat
+// 3d:uji juga melewati scene yang rencana & file Blender-nya tidak berubah sejak uji terakhir (--paksa untuk ulang).
 import {execFile} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -96,7 +99,7 @@ export const buatAlat = (blender) => {
 
 const fileFrame = (folder) => fs.readdirSync(folder).filter((f) => f.endsWith('.png')).sort();
 
-export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, alat) => {
+export const jalankanRender = async (slug, {uji = false, paksa = false, scene = null, sekilas = false} = {}, alat) => {
   const {errors} = await alat.cek(slug, {pasang: false});
   if (errors.length) throw new Error(`Render ditolak, cek:3d masih punya error:\n${errors.join('\n')}`);
 
@@ -105,6 +108,15 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
   const dirOut = path.join(alat.root, 'out/3d', slug);
   fs.mkdirSync(dirOut, {recursive: true});
   const lock = bacaLock(slug, dirData) ?? {versi: 1, klip: {}, gambar: {}};
+  // Sidik uji disimpan terpisah dari lock render penuh, di out/ (bukan di src/).
+  const fileLockUji = path.join(dirOut, 'uji.lock.json');
+  const lockUji = uji && fs.existsSync(fileLockUji) ? JSON.parse(fs.readFileSync(fileLockUji, 'utf8')) : {};
+  const pilihScene = scene?.length ? new Set(scene) : null;
+  if (pilihScene) {
+    const ada = new Set(ktx.data.klip.map((k) => k.scene));
+    const hilang = [...pilihScene].filter((n) => !ada.has(n));
+    if (hilang.length) throw new Error(`Scene ${hilang.join(', ')} tidak ada di ${slug}.3d.json.`);
+  }
   const hasil = {dirender: 0, dilewati: 0};
   const peringatanUji = [];
   const ulang = `npm run ${uji ? '3d:uji' : '3d:render'} -- ${slug}`;
@@ -135,6 +147,7 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
 
   try {
     for (const entri of ktx.data.klip) {
+      if (pilihScene && !pilihScene.has(entri.scene)) continue;
       const nama = namaKlip(entri.scene);
       const rencana = rencanaKlip(ktx, entri);
       const hash = alat.hash(rencana);
@@ -153,14 +166,28 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
               const f = sumber?.fokus ?? ktx.katalog.set[entri.set].gerak[g.jenis]?.fokus;
               return f ? {...g, fokus: Array.isArray(f) ? f : [f]} : g;
             }),
+            ...(sekilas ? {sekilas: true} : {}),
           }
         : rencana;
-      const {folder} = await renderSatu(nama, rencanaTulis);
-      hasil.dirender++;
       if (uji) {
-        await alat.lembarUji(folder, path.join(dirOut, `${nama}-uji.jpg`), cam.zona_subjek);
+        const jpg = path.join(dirOut, `${nama}-uji.jpg`);
+        const hashUji = alat.hash(rencanaTulis);
+        const lama = lockUji[entri.scene];
+        if (!paksa && lama?.hash === hashUji && fs.existsSync(jpg)) {
+          hasil.dilewati++;
+          for (const p of lama.peringatan ?? []) peringatanUji.push(`${nama}: ${p}`);
+          continue;
+        }
+        const sebelum = peringatanUji.length;
+        const {folder} = await renderSatu(nama, rencanaTulis);
+        hasil.dirender++;
+        await alat.lembarUji(folder, jpg, cam.zona_subjek);
+        lockUji[entri.scene] = {hash: hashUji, peringatan: peringatanUji.slice(sebelum).map((p) => p.slice(nama.length + 2))};
+        fs.writeFileSync(fileLockUji, `${JSON.stringify(lockUji, null, 2)}\n`);
         continue;
       }
+      const {folder} = await renderSatu(nama, rencanaTulis);
+      hasil.dirender++;
       await selesaikanEncode();
       const mp4 = path.join(dirOut, `${nama}.mp4`);
       // Jalankan encode & simpan lock sambil klip berikutnya dirender oleh Blender.
@@ -174,7 +201,7 @@ export const jalankanRender = async (slug, {uji = false, paksa = false} = {}, al
 
     await selesaikanEncode();
 
-    for (const entri of ktx.data.gambar ?? []) {
+    for (const entri of pilihScene ? [] : (ktx.data.gambar ?? [])) {
       const rencana = rencanaGambar(ktx, entri);
       const hash = alat.hash(rencana);
       const folderTujuan = entri.penuh ? 'public/latar' : 'public/props';
@@ -212,10 +239,12 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 
 if (isMain) {
   const args = process.argv.slice(2);
-  const slug = args.find((a) => !a.startsWith('--'));
   const uji = args.includes('--uji');
-  if (!slug) {
-    console.error('Pakai: npm run 3d:uji -- <slug>  atau  npm run 3d:render -- <slug> [--paksa]');
+  const iScene = args.indexOf('--scene');
+  const scene = iScene >= 0 ? String(args[iScene + 1] ?? '').split(',').map(Number).filter(Number.isInteger) : null;
+  const slug = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--scene');
+  if (!slug || (iScene >= 0 && !scene.length)) {
+    console.error('Pakai: npm run 3d:uji -- <slug> [--scene 3,8] [--sekilas]  atau  npm run 3d:render -- <slug> [--scene 3,8] [--paksa]');
     process.exit(1);
   }
   const blender = cariBlender();
@@ -224,7 +253,7 @@ if (isMain) {
     process.exit(1);
   }
   try {
-    const hasil = await jalankanRender(slug, {uji, paksa: args.includes('--paksa')}, buatAlat(blender));
+    const hasil = await jalankanRender(slug, {uji, paksa: args.includes('--paksa'), scene, sekilas: args.includes('--sekilas')}, buatAlat(blender));
     console.log(`✓ ${hasil.dirender} dirender, ${hasil.dilewati} dilewati.`);
     for (const p of hasil.peringatan ?? []) {
       const fix = p.includes('fokus gerak')

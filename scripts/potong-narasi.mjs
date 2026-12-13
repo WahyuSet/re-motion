@@ -244,7 +244,7 @@ const relativeTimes = (times, segStart, segEnd) => {
 const main = async () => {
   const script = await loadScript(slug);
   const scenes = script.scenes.map((scene, i) => ({i, narasi: scene.narasi?.trim()})).filter((s) => s.narasi);
-  if (!scenes.length) throw new Error(`Tidak ada scene dengan narasi di src/data/${slug}.ts`);
+  if (!scenes.length) throw new Error(`Tidak ada scene dengan narasi di src/explainer/data/${slug}.ts`);
 
   const {total, silences} = await detectSilences();
 
@@ -333,7 +333,7 @@ const main = async () => {
     await fs.rm(kataPath, {force: true});
   }
 
-  console.log(`\nTersimpan di public/audio/${slug}/. Tambahkan di src/data/${slug}.ts:`);
+  console.log(`\nTersimpan di public/audio/${slug}/. Tambahkan di src/explainer/data/${slug}.ts:`);
   console.log(`  narasiAudio: 'audio/${slug}',\n  narasiExt: 'wav',`);
 };
 

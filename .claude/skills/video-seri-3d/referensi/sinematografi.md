@@ -12,6 +12,24 @@
 - **Hero Anchor Angle (`K6`):** tandai **1 sudut acuan 3/4 wide** (`radius >= 5 m`, mis. Front-Left/Right 3/4) dengan `"jangkar": true` di `katalog.json` lalu munculkan kembali di **minimal 2-3 titik non-berurutan** (awal, pertengahan setelah struktur utama jadi, dan payoff) pada episode `>= 8` shot. Sudut awal antar jangkar wajib konsisten (`|Δaz| <= 15°`, `|Δel| <= 10°`) agar progres kumulatif objek langsung terbaca, sementara shot di antaranya bebas memakai cutaway, underwater low-angle, close-up, atau bird's-eye.
 - **Transisi Ciri Khas & Disiplin `roll` (`K7`):** di dalam babak yang sama (`fase` identik), **wajib hard cut** (`transition` kosong / `'none'`) agar `HeaderFase (lanjut={true})` tetap tenang. Untuk pergantian antar-babak (`!faseSama`), pakai ciri khas berupa **3D camera whip** di Blender (`gaya_kamera: "whip"`) dan/atau **1-2 jenis transisi Remotion konsisten** pada 2-4 batas babak utama: utamakan `'fade'` (cross-dissolve cubic in-out tanpa `whoosh`, HUD `HeaderFase` & `ExplainerSubtitle` tetap diam stabil di layer atas), dan simpan `'whip'`/`'zoom'` hanya untuk lompatan lokasi/skala kontras. Kunci *Dutch angle* (`roll` non-nol pada shot non-`whip`) khusus untuk puncak masalah/krisis (`fase.warna: 'merah'` atau `suasana: 'tegang' | 'mendung'`), jangan muncul acak di shot solusi/selesai.
 
+### Kontinuitas Dunia, Cutaway Presisi & Efisiensi Runtime (`sesi.py`)
+- **Khusus Jalur B (`niche: 'bangun'`): *Connected Master World*, Progres Kumulatif & *Zone Culling*:**
+  - Bangun lingkungan tetap lewat 1 fungsi bersama `_bangun_dunia_tetap(zona=...)` pada **1 sistem koordinat dunia konstan** (1 skala tetap). Parameter `tahap` hanya menyalakan progres kumulatif (`tahap_idx >= k`) dan toggle lokal (`buka_dinding_depan`, `potong_lokal`) tanpa memindahkan koordinat objek utama atau mereset panggung.
+  - **Efisiensi *Zone Culling* (sesuai `sesi.py`):** karena `sesi.py` membangun ulang scene tiap klip, untuk set multi-zona `_bangun_dunia_tetap(zona=...)` boleh melewati prop zona jauh yang 100% di luar bingkai kamera pada shot close-up/interior, selama semua objek yang terlihat di bingkai tetap konsisten posisi & skalanya.
+  - Perpindahan antar zona (mis. luar -> dalam) disambung jalur fisik nyata sebelum menetap di panggung inti. Penggantian komponen dianimasikan langsung pada bodi/posisi yang sama (***In-Place Swap***). Dilarang cabang `if tahap == ...` yang mereset panggung atau mengubah skala dunia.
+- **Aturan Pemakaian Cutaway yang Pas & Presisi:**
+  - *Syarat pakai (Universal):* gunakan cutaway **hanya** saat narasi menjelaskan bagian yang benar-benar tertutup di balik kulit luar (bawah tanah, bawah air, isi dalam mesin/pipa/katup). Dilarang memakai cutaway pada adegan permukaan yang sudah jelas terlihat dari luar.
+  - *Scene 1 (`hook`) pada `bangun`:* buka dari tampilan dunia nyata/permukaan (*establishing*), bukan langsung cutaway diagram dingin sejak frame 0.
+  - *Cara membuka (Universal: **In-Place Cutaway**):* belah kulit depan objek/tanah langsung di dalam dunia dan koordinat yang sama (dinding ruangan, bangunan sekitar, atau horizon tetap konsisten), bukan memotong seluruh dunia menjadi balok mengambang di ruang hampa. Bila memungkinkan, mulai dari tampilan utuh lalu belah kulit objeknya di tempat (*luar -> belah di tempat*) agar transisi mata halus.
+  - *Porsi presisi per jenis topik:*
+    - **Jalur B `bangun` (Domino Struktur / Luar Ruang):** hemat **`25-35%`** total shot (2-4 shot) agar evolusi konstruksi permukaan tetap dominan.
+    - **Jalur B `bangun` (Domino Mesin / Siklus Internal):** proporsional **`35-55%`** total shot selama tetap ***In-Place Cutaway***.
+    - **Jalur A (`rahasia` / `bahaya` / `eksperimen`):** tetap utuh & fleksibel penuh sesuai kebutuhan bedah mekanisme (bebas reset skenario perbandingan A vs B, pindah lokasi logis antar beat, dan porsi cutaway/X-Ray lebih tinggi).
+- **Panggung Interior Persisten & Set Campuran Luar/Dalam (Universal, Aman `K2`/`K6` & `sesi.py`):**
+  - Ruangan interior persisten (kamar mandi, dapur, bengkel) wajib memakai bukaan dinding selektif (`dinding=2`/`dinding=3` tanpa plafon penghalang, atau toggle `buka_dinding_depan=True`) agar Hero Anchor `>= 5.0 m` (`K6`) dan high-angle `el >= 35°` (`K2`) bebas `halangan dekat lensa`.
+  - Karena konstanta `INTERIOR` di `sesi.py` dibaca di level file `.py`, set campuran outdoor + indoor wajib memakai `INTERIOR = False` di level modul, lalu menyetel `"suasana": "studio"` pada klip interior di `<slug>.3d.json`.
+- **Spatial Continuity Bridge (Universal, pasangan `K1-K4`):** setiap rotasi sudut antar shot wajib menjaga minimal **1 landmark tetap** di bingkai atau menyambung lewat gerak kamera (`geser`/`whip`/`jalur`) mengikuti objek/jalur penghubung.
+
 ### Peta 6 Kuadran Sudut
 
 | Kuadran / Sudut | Azimuth & Elevasi | Efek Dramatis & Contoh Pakai |
@@ -98,11 +116,12 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
   - Gunakan `maskot.glb` (`1.74 m`) sebagai penggaris mutlak: pintu rumah ~`2.1 m`, tinggi rumah 1 lantai `4.4–4.6 m`, meja/counter dapur `0.85–0.90 m`, kulkas ~`1.80 m`, mobil `1.50 m`, pohon `5.0–6.0 m`, kucing `0.35 m`. Wajib gunakan 24 aset lingkungan 1:1 atau `impor_glb(..., skala_nyata=True)`.
   - **Anti-Floating-Stage:** dilarang menaruh mesin/kulkas/eksperimen sendirian di atas papan lantai hampa. Wajib bungkus dengan `panggung_ruangan(gaya="dapur"|"bengkel"|"studio")`, `panggung_alam()`, atau `panggung_laut()`.
   - **Kontak & Pengelompokan Alami:** pakai `duduk_di(prop, meja)` agar nol benda melayang/tembus permukaan, `klaster_props()` untuk klaster *Rule of Odds* (1 pohon + 2–3 semak/batu), dan `sebar_props(..., zona_larang=...)` agar prop tidak menabrak maskot/bangunan.
-- **Palet Terang Interior & Detail Sekunder:**
+- **Palet Terang Interior, Detail Sekunder & *Diegetic Branding*:**
   - Interior cutaway wajib terang bersih (`#EAEFF5` / `#F3F1EA`), lapisan tanah cutaway bergradasi hangat bertingkat (bukan 1 blok abu polos).
-  - Tambahkan detail pemecah siluet (panel, baut/rivet, pipa penghubung, strip warna, `lampu_kerja()`, `papan_merek()` organik 1 buah di shot establishing).
-- **Acting Maskot Hidup (`aset/maskot.py`):**
-  - Jangan hanya mengulang `maskot_tunjuk` & `maskot_oleng`. Gunakan `maskot_lihat()` (antisipasi menoleh/mendongak 6–8 frame sebelum kejadian), `maskot_kaget()` saat ambruk/ambles, `maskot_angguk()` saat solusi klik, `maskot_sorak()` saat selebrasi, dan `maskot_idle()` agar tidak membeku seperti patung.
+  - Tambahkan detail pemecah siluet (panel, baut/rivet, pipa penghubung, strip warna, `lampu_kerja()`). Untuk identitas channel, utamakan **Diegetic Branding** yang menyatu organik di objek dunia via `teks_3d()` (fasad gedung, atap, pipa, baju, tuas); gunakan `papan_merek()` hanya bila cocok dengan latar (mis. papan proyek/toko).
+- **2 Mode Karakter & Acting Maskot Hidup (`aset/maskot.py`):**
+  - **Mode Tokoh Maskot** (default untuk cerita pengalaman harian, kontak tubuh, atau pembanding skala): jangan hanya mengulang `maskot_tunjuk` & `maskot_oleng`. Gunakan `maskot_lihat()` (antisipasi menoleh/mendongak 6–8 frame sebelum kejadian), `maskot_kaget()` saat ambruk/ambles, `maskot_angguk()` saat solusi klik, `maskot_sorak()` saat selebrasi, dan `maskot_idle()` agar tidak membeku seperti patung.
+  - **Mode Arsitektural / Mesin Bersih:** bila topik fokus murni pada struktur/mesin atau user meminta tanpa maskot, fokuskan komposisi pada objek 3D utama & *Diegetic Branding* tanpa memaksakan maskot maupun papan biru terpisah.
 
 ---
 
@@ -114,11 +133,17 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 2. **`HeaderFase` Berkelanjutan Per Babak (Anti "Ganti Slide Tiap 4 Detik"):**
    - `HeaderFase` memakai gradasi krem tipis **26%** di atas (dimulai di Scene 2 bila Scene 1 memakai Judul Besar Frame-0). Jika 1 babak terdiri dari 2–3 shot berurutan (mis. Masalah → Close-Up Detail), **pakai `fase` yang identik** agar `ExplainerVideo.tsx` otomatis mengaktifkan `lanjut={true}` (header bertahan tenang tanpa *spring* berulang).
    - Buat `fase.judul` super ringkas (**1–3 kata kunci**, contoh: `Pasang *pelengkung*`, `Lubang *ke samping*`, `Rebah *ke atas*`).
-3. **Diet Ketat `Callout` (Maks. 3–5 per Episode):**
-   - Gunakan `callout` **hanya** untuk: (a) label komponen internal (`ULIR`, `GASKET`), (b) nama istilah teknik baru yang perlu diingat, atau (c) angka/fakta *wow* (`125 TAHUN`).
+3. **Diet Ketat `Callout` (Maks. 3–5 per Episode) & Opsi HUD Bersih (`gayaHud: 'bersih'`):**
+   - Gunakan `callout` **hanya** untuk: (a) label komponen internal (`ULIR`, `GASKET`), (b) nama istilah teknik baru yang perlu diingat, atau (c) angka/fakta *wow* (`125 TAHUN`, `+30%`, `+1 LANTAI` — gunakan `gayaCallout: 'aksen'` oranye kontras bila di atas langit biru/air).
    - **Hindari** callout peringatan merah redundan di setiap shot masalah (`✗ atap ambruk`, `✗ asap terjebak`) — biarkan visual 3D, `getar_kamera()`, mood `tegang`/`mendung`, dan reaksi maskot yang bercerita.
+   - **Pilihan Setara HUD (`gayaHud: 'bersih'` vs `'lengkap'`):** kedua mode setara sesuai kebutuhan topik dan permintaan user. Pakai `gayaHud: 'bersih'` untuk alur cerita imersif full-3D + subtitle aktif + 0-2 callout kunci tanpa `HeaderFase` atas dan tanpa judul Frame-0 raksasa (zona atas bebas hingga `12,5%`), atau `'lengkap'` bila topik ber-babak terbantu oleh `HeaderFase` & judul Frame-0. Saat memakai `gayaHud: 'bersih'`, metadata `fase` tetap boleh dipertahankan di `<slug>.ts` (otomatis disembunyikan di layar) atau gunakan `3D whip` agar deteksi transisi babak `K7` tetap bekerja akurat.
 
 ---
+
+4. **Overlay Pengukur & Lompat Waktu (opsional, hemat):**
+   - `pengukur: {ke, dari?, di?, sampai?, sisi?, label?, warna?}` di scene menampilkan tabung vertikal di sisi layar (default kiri, `top` 29%, tinggi 30%) yang terisi dari `dari` ke `ke` (0..1) mulai kata `di`. Pakai saat narasi membandingkan kedalaman, tekanan, atau tinggi air ("makin dalam makin kuat dorongannya"). Maksimal 1 pengukur per scene; jangan dipakai sebagai dekorasi.
+   - `lompatWaktu: true` atau `{di?, sampai?}` menampilkan ikon ⏩ kanan atas (`top` 25,5%) untuk lompatan waktu ("beberapa bulan kemudian", "betonnya ngeras"). Pastikan subjek 3D tidak berada di pojok kanan atas saat ikon tampil.
+   - Keduanya ikut disembunyikan oleh `gayaHud: 'bersih'`; `cek:explainer` memeriksa nilai `ke`/`dari` (0..1) dan kata `di`/`sampai`.
 
 ## 5. Checklist Visual Gate & Self-Critique (`3d:uji`) Sebelum CHECKPOINT 2
 
@@ -135,3 +160,5 @@ Atur `"suasana"` per klip di `<slug>.3d.json` (atau transisikan di tengah shot l
 - [ ] **Bebas Halangan Lensa, *Show What You Say* & Staging 9:16:** 0 peringatan `halangan dekat lensa` dan 0 peringatan `fokus gerak` saat `3d:uji`; setiap subjek sebab & akibat narasi terlihat jelas di zona aman dengan kontras perubahan status nyata (anti no-op); tata ruang berlapis kedalaman 9:16 tanpa komponen payoff terpotong tepi; dan tidak ada frame awal kosong sebelum objek pop-up.
 - [ ] **Sinkronisasi Multi-Beat (`W6`) & Siklus Fisika Utuh:** lolos `W6` (tiap kejadian visual terpisah `>= 1,8` dtk punya `@gerak` + `di` sendiri sesuai VO/SFX), sambungan kabel/isolator/buih presisi berbasis anchor, serta serpihan (`lontar_jatuh`) & asap (`kepul_asap`) mendarat/hilang alami tanpa membeku di udara.
 - [ ] **Bebas Koplanar / *Z-Fighting*:** batas tanah–rumput (`blok_tebing()`), jalan–dek, dan material `BLENDED` (`bahan_air`/`bahan_tembus`) bersih di beberapa frame berurutan.
+- [ ] **Khusus `bangun`: Connected Master World, Progres Kumulatif & Cutaway Presisi:** memakai 1 koordinat tetap (`_bangun_dunia_tetap` + *Zone Culling*), komponen tahap sebelumnya tetap hadir (atau berganti via *In-Place Swap*), Scene 1 non-cutaway, dan porsi cutaway pas (Struktur `25-35%` / Mesin `35-55%`).
+- [ ] **Universal: *In-Place Cutaway*, Bukaan Interior, Prosedural 1:1, *Body-Fit* & Mode Karakter:** cutaway hanya dipakai saat isi tertutup & menyatu dengan dunianya, interior aman `K2`/`K6` (`buka_dinding_depan` / `INTERIOR = False` + `"studio"`), dimensi prosedural 1:1 & bodi `.glb` cocok dengan peran, serta Mode Karakter & *Diegetic Branding* sesuai arahan user.

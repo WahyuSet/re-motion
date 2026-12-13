@@ -33,7 +33,7 @@ const time = (frame) => {
 };
 const xml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const plain = (t) => t.replace(/\*/g, '');
-/** Lama shot tampil, contoh '3,2 dtk' (cocokkan dengan catatan RITME di cek-naskah) */
+/** Lama shot tampil, contoh '3,2 dtk' (cocokkan dengan catatan ritme di cek:explainer) */
 const detik = (x) => `${((x.to - x.from) / FPS).toFixed(1).replace('.', ',')} dtk`;
 
 // Bungkus teks ke beberapa baris berdasarkan perkiraan lebar huruf.

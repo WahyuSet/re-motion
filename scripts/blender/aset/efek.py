@@ -473,9 +473,13 @@ def sorot_bahan(mat, warna_sorot, mulai, selesai, emisi=1.6):
 
 
 def lontar_jatuh(o, tujuan_jatuh, tinggi_puncak, mulai, selesai, putar_derajat=None, sembunyi_akhir=False):
-    """Lontarkan objek melengkung parabolik lalu mendarat di `tujuan_jatuh` agar serpihan/cipratan tidak membeku di udara."""
+    """Lontarkan objek melengkung parabolik lalu mendarat di `tujuan_jatuh` agar serpihan/cipratan tidak membeku di udara.
+
+    `putar_derajat`: tuple `(x, y, z)` derajat, atau satu angka = jungkir di sumbu X saja."""
     if selesai <= mulai:
         return
+    if isinstance(putar_derajat, (int, float)):
+        putar_derajat = (float(putar_derajat), 0.0, 0.0)
     bpy.context.scene.frame_set(mulai)
     x0, y0, z0 = o.location
     tx, ty, tz = tujuan_jatuh

@@ -71,6 +71,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   const profil = profilNaskah(script);
   const short = profil.format === 'short';
   const seri = script?.mode === 'seri';
+  const hudBersih = script?.gayaHud === 'bersih';
   const praRender = Boolean(opts.praRender && seri);
   cekSkemaNaskah(script, lapor);
 
@@ -101,7 +102,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
   } else if (script?.thumbnail?.latar && !short && !legacy && !praRender) {
     await cekLatarLong(script.thumbnail.latar, 'thumbnail', lapor);
   }
-  cekHook(script, kata, lapor, {legacy, profil, seri});
+  cekHook(script, kata, lapor, {legacy, profil, seri, hudBersih});
   const rencana = legacy ? null : await muatRencana(slug, opts);
   if (!legacy && !seri) cekRencana(rencana, lapor);
 
@@ -197,6 +198,22 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
       return idx;
     };
 
+    if (scene.pengukur !== undefined) {
+      const {ke, dari = 0, sisi} = scene.pengukur ?? {};
+      for (const [nama, nilai] of [['pengukur.ke', ke], ['pengukur.dari', dari]]) {
+        if (typeof nilai !== 'number' || nilai < 0 || nilai > 1) {
+          err(where, `S1 ${nama} harus angka 0 sampai 1.`, 'Contoh: "pengukur": {"ke": 0.8, "di": "dalam", "label": "DALAM"}.');
+        }
+      }
+      if (sisi !== undefined && !['kiri', 'kanan'].includes(sisi)) err(where, `S1 pengukur.sisi "${sisi}" tidak dikenal engine.`, 'Pilih kiri atau kanan.');
+      cekKata('pengukur.di', scene.pengukur?.di);
+      cekKata('pengukur.sampai', scene.pengukur?.sampai);
+    }
+    if (scene.lompatWaktu !== undefined && scene.lompatWaktu !== true) {
+      cekKata('lompatWaktu.di', scene.lompatWaktu?.di);
+      cekKata('lompatWaktu.sampai', scene.lompatWaktu?.sampai);
+    }
+
     if (scene.latarOpacity !== undefined || scene.latarBlur !== undefined) {
       err(
         where,
@@ -287,7 +304,7 @@ export const validasiExplainer = async (script, slug = 'explainer', opts = {}) =
     }
 
     if (!legacy) cekMotionScene(scene, where, lapor, profil, {seri});
-    if (!legacy) cekZona(scene, where, lapor, ukuran, script?.gayaTeks, profil);
+    if (!legacy) cekZona(scene, where, lapor, ukuran, script?.gayaTeks, profil, {hudBersih});
     if (!legacy) cekPotongan(scene, where, lapor, alpha, profil);
     if (!legacy) cekBeat(scene, where, lapor);
     if (legacy && (scene.type === 'hook' || scene.type === 'stage') && allItems.length > 0) {

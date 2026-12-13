@@ -89,7 +89,7 @@ export type StageAction = {
 
 export type StageNempel = 'bawah' | 'kiri-bawah' | 'kanan-bawah';
 
-export type CalloutStyle = 'label' | 'peringatan' | 'info';
+export type CalloutStyle = 'label' | 'peringatan' | 'info' | 'aksen';
 
 export type PhaseHeaderColor = 'biru' | 'merah' | 'hijau' | 'gelap';
 
@@ -99,6 +99,29 @@ export type PhaseHeader = {
   /** Judul tebal 2-4 kata; frasa di dalam *...* dibungkus kotak seleksi gaya Figma. */
   judul: string;
   warna?: PhaseHeaderColor;
+};
+
+/** Pengukur vertikal di sisi layar (kedalaman, tekanan, ketinggian air) untuk seri 3D. */
+export type Pengukur = {
+  /** Isi akhir 0..1 (0 = kosong, 1 = penuh). */
+  ke: number;
+  /** Isi awal 0..1, default 0. */
+  dari?: number;
+  /** Kata di narasi saat pengukur muncul dan mulai mengisi (default awal scene). */
+  di?: string;
+  /** Kata di narasi saat pengukur hilang (default akhir scene). */
+  sampai?: string;
+  sisi?: 'kiri' | 'kanan';
+  /** Label kapital pendek di bawah tabung, contoh 'DALAM'. */
+  label?: string;
+  /** Warna isi, default biru air. */
+  warna?: string;
+};
+
+/** Ikon ⏩ penanda lompatan waktu ("beberapa bulan kemudian"). */
+export type LompatWaktu = {
+  di?: string;
+  sampai?: string;
 };
 
 export type StageItem = {
@@ -165,6 +188,10 @@ type BaseExplainerScene = {
   fase?: PhaseHeader;
   /** Opsional: pemicu SFX fisika/aksi 3D sinkron kata tanpa harus memasang prop 2D. */
   sfx?: SceneSfxEvent[];
+  /** Opsional (seri 3D): pengukur vertikal di sisi layar. */
+  pengukur?: Pengukur;
+  /** Opsional (seri 3D): ikon ⏩ lompatan waktu. `true` = sepanjang scene. */
+  lompatWaktu?: LompatWaktu | true;
 };
 
 export type SeriNiche = 'bahaya' | 'rahasia' | 'bangun' | 'eksperimen';
@@ -271,7 +298,7 @@ export type ExplainerThumbData = {
 
 export type ExplainerScript = {
   format?: 'short' | 'landscape';
-  /** Mode produksi: 'standar' (default @okesini-id) atau 'seri' (Short 3D padat 55-75 dtk, batas validator 45-85 dtk). */
+  /** Mode produksi: 'standar' (default @okesini-id) atau 'seri' (Short 3D padat 55-75 dtk / Extended Domino 80-110 dtk, batas validator 45-110 dtk). */
   mode?: 'standar' | 'seri';
   /** Opsional (mode seri): rumpun niche episode untuk panduan produksi & validasi. */
   niche?: SeriNiche;
@@ -283,6 +310,8 @@ export type ExplainerScript = {
   gayaTeks?: 'kotak' | 'stiker';
   /** Gaya subtitle: 'kotak' (default) atau 'aktif' (teks putih outline gelap, sorot otomatis kata yang sedang diucapkan). */
   gayaSubtitle?: 'kotak' | 'aktif';
+  /** Gaya HUD atas: 'lengkap' (default, HeaderFase + judul Frame-0) atau 'bersih' (full 3D tanpa HeaderFase & judul Frame-0). */
+  gayaHud?: 'lengkap' | 'bersih';
   scenes: ExplainerScene[];
   music?: string;
   musicVolume?: number;

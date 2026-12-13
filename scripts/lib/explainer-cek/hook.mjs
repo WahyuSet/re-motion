@@ -36,7 +36,7 @@ const cekBaris = (obj, where, lapor, {cekBaris2}) => {
   }
 };
 
-export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = false}) => {
+export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = false, hudBersih = false}) => {
   const scenes = script?.scenes ?? [];
   if (script?.thumbnail) cekBaris(script.thumbnail, 'thumbnail', lapor, {cekBaris2: !legacy && !seri});
 
@@ -46,8 +46,8 @@ export const cekHook = (script, kata, lapor, {legacy, profil = null, seri = fals
   for (const [i, scene] of scenes.entries()) {
     if (scene.type !== 'hook') continue;
     const where = `scene ${i + 1} (hook)`;
-    if (!scene.fase) cekBaris(scene, where, lapor, {cekBaris2: !legacy && !seri});
-    if (hookDinamis && scene.fase) {
+    if (!hudBersih && !scene.fase) cekBaris(scene, where, lapor, {cekBaris2: !legacy && !seri});
+    if (!hudBersih && hookDinamis && scene.fase) {
       lapor.warn(
         where,
         `H7 formatHook "${script.formatHook}" masih memasang fase di scene 1 sehingga judul besar Frame 0 disembunyikan.`,

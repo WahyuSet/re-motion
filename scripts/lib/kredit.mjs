@@ -1,4 +1,4 @@
-// Kredit foto, video, & musik yang benar-benar dipakai naskah (dipakai kredit.mjs & paket-youtube.mjs).
+// Kredit foto, video, & musik yang benar-benar dipakai naskah (dipakai paket-youtube.mjs).
 // Aset boleh berasal dari folder video lain (short turunan memakai aset video panjangnya).
 
 import fs from 'node:fs/promises';

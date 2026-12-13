@@ -1,4 +1,4 @@
-// Semua tipe data untuk "naskah" video. Edit naskah di src/data/, bukan di komponen.
+// Semua tipe data untuk "naskah" video. Edit naskah di src/explainer/data/, bukan di komponen.
 
 export type PropAnimation = 'pop' | 'drop' | 'slide-left' | 'slide-right' | 'fade';
 
@@ -50,7 +50,7 @@ export type Shot = {
   anotasi?: Anotasi[];
   /**
    * Garis rute putus-putus yang tergambar di atas foto (layout 'print', cocok untuk peta), panah di ujung.
-   * Koordinat titik dalam persen gambar, cari dengan scripts/grid-foto.mjs.
+   * Koordinat titik dalam persen gambar.
    */
   rute?: Rute;
 };

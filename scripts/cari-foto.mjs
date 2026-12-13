@@ -14,7 +14,7 @@ import path from 'node:path';
 import {parseArgs} from 'node:util';
 import sharp from 'sharp';
 
-const USER_AGENT = 'video-sejarah-remotion/1.0 (educational video research script)';
+const USER_AGENT = 'video-seri-3d-remotion/1.0 (educational video research script)';
 
 const {values, positionals} = parseArgs({
   allowPositionals: true,

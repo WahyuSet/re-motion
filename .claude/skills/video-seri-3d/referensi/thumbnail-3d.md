@@ -69,6 +69,6 @@ Setelah menghasilkan `out/explainer/<slug>/thumbnail.jpg` & `thumbnail-kecil.jpg
 4. **Rumus Judul Thumbnail (Pilih Sesuai `formatHook`):**
    - **Format `kenapa` / `rahasia` (utama):** `baris1` subjek konkret (`KENAPA BAJA DI TRUK`, `Pipa gas di laut,`), `baris2` pertanyaan pemicu di pill kuning (`DIKIRIM DIGULUNG?`, `gimana pasangnya?`).
    - **Format `pov` / `akibat` (utama):** `baris1` skenario krisis (`POV: KABEL LIFT PUTUS`, `API MINYAK DISIRAM AIR`), `baris2` taruhan/akibat di pill kuning (`LANGSUNG JATUH BEBAS?`, `SATU DAPUR MELEDAK?`).
-   - **Format `bikin` / `peringatan` / `hari-ke`:** `baris1` ≤ 18–24 karakter + `baris2` 2–4 kata kontras/pertanyaan di pill kuning.
+   - **Format `bikin` / `peringatan` / `hari-ke` (termasuk Pola Hibrida):** buat judul **dinamis mengikuti topik** — pakai pola pertanyaan rasa penasaran (`Kenapa...?`, `Kok bisa...?`, `Gimana...?`) atau fakta kontras bila paling klikabel (bukan dipaksa format *"Bikin X dari Nol"*); jaga `baris1` ≤ 18–24 karakter + `baris2` 2–4 kata kontras/pertanyaan di pill kuning.
 5. **Panah Tepat Sasaran (jika dipakai):** Ujung panah menunjuk tepat ke titik misteri/mekanisme utama, tidak menutup wajah maskot atau teks.
 6. **Terbaca di `thumbnail-kecil.jpg` (180×320):** Judul dan objek tetap jelas di ukuran kecil seperti di grid channel HP.

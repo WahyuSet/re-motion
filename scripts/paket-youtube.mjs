@@ -32,7 +32,7 @@ const BAB_MIN_DETIK = 10;
 const script = await loadScript(slug);
 if (!script.youtube?.judul) {
   console.error(`✗ Naskah belum punya youtube.judul.`);
-  console.error(`  Perbaiki: tambahkan di src/data/${slug}.ts (di atas scenes): youtube: {judul: '...', deskripsi: '...', tags: ['...']}`);
+  console.error(`  Perbaiki: tambahkan di src/explainer/data/${slug}.ts (di atas scenes): youtube: {judul: '...', deskripsi: '...', tags: ['...']}`);
   process.exit(1);
 }
 
@@ -76,7 +76,7 @@ try {
       durasiBab.some((d) => d < BAB_MIN_DETIK) && `ada bab yang kurang dari ${BAB_MIN_DETIK} detik`,
     ].filter(Boolean);
     if (masalah.length) {
-      peringatan.push(`Chapter tidak dimasukkan ke deskripsi (${masalah.join('; ')}). Cek dengan: node scripts/cek-naskah.mjs ${slug}`);
+      peringatan.push(`Chapter tidak dimasukkan ke deskripsi (${masalah.join('; ')}). Cek dengan: npm run cek:explainer -- ${slug}`);
     } else {
       chapter = bab.map((b) => `${jam(b.detik)} ${b.judul}`);
     }
@@ -157,7 +157,7 @@ try {
       .toFile(path.join(outDir, 'thumbnail-kecil.jpg'));
     hasil.push(`thumbnail.jpg (${short ? '1080×1920 cover' : '1280×720'}, ${Math.round(size / 1024)} KB)`, 'thumbnail-kecil.jpg (cek: judul masih terbaca?)');
   } else {
-    peringatan.push(`Naskah belum punya thumbnail: thumbnail.jpg tidak dibuat. Tambahkan thumbnail: {judul: '...', ...foto('NN-nama.jpg')} di src/data/${slug}.ts.`);
+    peringatan.push(`Naskah belum punya thumbnail: thumbnail.jpg tidak dibuat. Tambahkan thumbnail: {judul: '...', ...foto('NN-nama.jpg')} di src/explainer/data/${slug}.ts.`);
   }
 } finally {
   await tutup();

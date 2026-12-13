@@ -22,17 +22,19 @@ const {values, positionals} = parseArgs({
     preview: {type: 'boolean', default: false},
     final: {type: 'boolean', default: false},
     crf: {type: 'string'},
+    concurrency: {type: 'string'},
   },
 });
 
 const slug = positionals[0];
 if (!slug) {
-  console.error('Pakai: node scripts/render.mjs <slug> [--preview | --final] [--crf <angka>]');
+  console.error('Pakai: node scripts/render.mjs <slug> [--preview | --final] [--crf <angka>] [--concurrency <n>]');
   process.exit(1);
 }
 
 const isPreview = Boolean(values.preview && !values.final);
 const crf = Number(values.crf ?? (isPreview ? 28 : 21));
+const concurrency = values.concurrency ? Number(values.concurrency) : undefined;
 
 const fmtDurasi = (detik) => {
   const s = Math.round(detik);
@@ -184,6 +186,7 @@ const main = async () => {
         everyNthFrame: 3,
         outputLocation: outPreview,
         overwrite: true,
+        ...(Number.isFinite(concurrency) ? {concurrency} : {}),
         onProgress,
       });
       const {size} = await fs.stat(outPreview);
@@ -212,6 +215,7 @@ const main = async () => {
       outputLocation: rawMp4,
       overwrite: true,
       timeoutInMilliseconds: 120000,
+      ...(Number.isFinite(concurrency) ? {concurrency} : {}),
       onProgress,
     });
 

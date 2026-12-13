@@ -20,6 +20,7 @@ from inti import (
     matahari,
     pakai_anime,
     pakai_lingkungan,
+    pakai_matte,
     rencana,
     transisi_kabut,
     warna,
@@ -133,6 +134,40 @@ PALET_ANIME = {
     },
 }
 
+def _campur_hex(a, b, t):
+    ca = [int(a.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    cb = [int(b.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def _jadi_matte(p):
+    """Turunan palet `anime` untuk look matte: langit pucat hangat, bayangan lembut, grading nyaris netral."""
+    m = dict(p)
+    # Suasana yang sudah high-key (studio, mendung) jangan dibuat makin datar: ambient dibatasi ~0,55,
+    # matahari hampir utuh, exposure tidak dinaikkan, dan kontras grading lebih banyak dipertahankan.
+    terang = p["amb_kuat"] >= 0.47
+    m["langit"] = tuple(_campur_hex(h, "#EAE4D8", t) for h, t in zip(p["langit"], (0.45, 0.35, 0.25)))
+    m["amb_kuat"] = round(min(p["amb_kuat"] * 1.30, max(p["amb_kuat"], 0.55)), 3)
+    m["sun_energi"] = round(p["sun_energi"] * (0.95 if terang else 0.82), 3)
+    m["exposure"] = round(p["exposure"] - (0.80 if terang else 0.40), 3)
+    m["look"] = "AgX - Medium High Contrast" if terang else "AgX - Base Contrast"
+    m["grade_gain"] = tuple(round(1.0 + (v - 1.0) * (0.70 if terang else 0.40), 3) for v in p["grade_gain"])
+    m["saturasi"] = 0.90
+    m["kabut"] = (24.0, 80.0, 0.42)
+    m["sun_sudut"] = 10.0
+    return m
+
+
+PALET_MATTE = {nama: _jadi_matte(p) for nama, p in PALET_ANIME.items()}
+
+
+def palet_diorama(suasana="siang"):
+    """Palet aktif untuk jalur Diorama Soft-PBR (`anime` atau `matte`)."""
+    sumber = PALET_MATTE if pakai_matte() else PALET_ANIME
+    return sumber.get(suasana, sumber["siang"])
+
+
+
 _cache = {}
 
 
@@ -238,7 +273,7 @@ def aktifkan_panggung_stylized(suasana="siang"):
     fill.name = "lookdev-fill"
     fill.data.energy = (14.0 if suasana == "malam" else 38.0) if anime else spec["fill_energi"]
     fill.data.size = 18.0
-    fill.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["amb_warna"] if anime else spec["fill_warna"]
+    fill.data.color = palet_diorama(suasana)["amb_warna"] if anime else spec["fill_warna"]
     if anime and hasattr(fill.data, "use_shadow"):
         fill.data.use_shadow = False
 
@@ -248,7 +283,7 @@ def aktifkan_panggung_stylized(suasana="siang"):
     rim.name = "lookdev-rim"
     rim.data.energy = (55.0 if suasana == "malam" else 120.0) if anime else spec["rim_energi"]
     rim.data.size = 12.0
-    rim.data.color = PALET_ANIME.get(suasana, PALET_ANIME["siang"])["sun_warna"] if anime else spec["rim_warna"]
+    rim.data.color = palet_diorama(suasana)["sun_warna"] if anime else spec["rim_warna"]
     if anime and hasattr(rim.data, "use_shadow"):
         rim.data.use_shadow = False
     daftar_lampu_lookdev(fill, rim)
@@ -1454,7 +1489,7 @@ def _cocok_kata(teks, kata_set):
 
 def bangun_dunia_anime(w, suasana="siang", interior=False, hdri_path=None):
     """Bangun 3 jalur dunia via `LightPath`: langit 3-stop (Camera), ambient lembut (Diffuse), & studio softbox/HDRI (Glossy)."""
-    palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
+    palet = palet_diorama(suasana)
     nt = w.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
@@ -1592,6 +1627,35 @@ def _adalah_bahan_dilewati_anime(mat):
     return False
 
 
+def _bintik_matte(nt, tc, albedo_sock):
+    """Look matte: bintik halus gelap/terang (pasir, beton, tanah) + albedo sedikit diredam."""
+    hasil = albedo_sock
+    for skala, ambang, warna_bintik, kuat in ((7.5, 0.66, (0.74, 0.72, 0.69, 1.0), 0.85), (12.0, 0.68, (1.12, 1.10, 1.07, 1.0), 0.60)):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = skala
+        n.inputs["Detail"].default_value = 0.0
+        nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+        rp = nt.nodes.new("ShaderNodeValToRGB")
+        rp.color_ramp.interpolation = "CONSTANT"
+        rp.color_ramp.elements[0].position = 0.0
+        rp.color_ramp.elements[0].color = (1.0, 1.0, 1.0, 1.0)
+        rp.color_ramp.elements[1].position = ambang
+        rp.color_ramp.elements[1].color = warna_bintik
+        nt.links.new(n.outputs["Fac"], rp.inputs["Fac"])
+        mx = nt.nodes.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.blend_type = "MULTIPLY"
+        mx.inputs[0].default_value = kuat
+        pin = [i for i in mx.inputs if i.type == "RGBA"]
+        nt.links.new(hasil, pin[0])
+        nt.links.new(rp.outputs["Color"], pin[1])
+        hasil = next(o for o in mx.outputs if o.type == "RGBA")
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = 0.92
+    nt.links.new(hasil, hs.inputs["Color"])
+    return hs.outputs["Color"]
+
+
 def _konversi_bahan_soft_anime(mat, palet, ao_sampel=4, kabut_jarak=None, transisi=()):
     """Tingkatkan material solid Principled BSDF ke Soft-PBR Diorama (materiality nyata + AO + micro-roughness + depth fog)."""
     if _adalah_bahan_dilewati_anime(mat) or mat.get("diorama_pbr"):
@@ -1658,6 +1722,9 @@ def _konversi_bahan_soft_anime(mat, palet, ao_sampel=4, kabut_jarak=None, transi
         nt.links.new(albedo_sock, pin[0])
         nt.links.new(rp.outputs["Color"], pin[1])
         albedo_sock = pout
+
+        if "saturasi" in palet:
+            albedo_sock = _bintik_matte(nt, tc, albedo_sock)
 
         if not rough_in.is_linked:
             r_dasar = min(0.42, roughness) if metallic >= 0.35 else roughness
@@ -1778,13 +1845,26 @@ def _pasang_compositor_diorama(scene, palet):
     out = ng.nodes.new("NodeGroupOutput")
     ng.links.new(rl.outputs["Image"], glare.inputs["Image"])
     ng.links.new(glare.outputs["Image"], cb.inputs["Image"])
-    ng.links.new(cb.outputs["Image"], out.inputs["Image"])
+    akhir = cb.outputs["Image"]
+    if "saturasi" in palet:
+        if "Strength" in glare.inputs:
+            glare.inputs["Strength"].default_value = 0.10
+        hs = ng.nodes.new("CompositorNodeHueSat")
+        for nama, nilai in (("Saturation", palet["saturasi"]), ("Value", 1.0), ("Hue", 0.5)):
+            if nama in hs.inputs:
+                hs.inputs[nama].default_value = nilai
+        if "Image" in hs.inputs:
+            ng.links.new(akhir, hs.inputs["Image"])
+            akhir = hs.outputs["Image"]
+    ng.links.new(akhir, out.inputs["Image"])
 
 
 def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
-    """Post-pass otomatis untuk mode `lookdev: anime` (3D Stylized Diorama Soft-PBR + AgX Punchy + GPU Compositor)."""
+    """Post-pass otomatis untuk mode `lookdev: anime`/`matte` (Diorama Soft-PBR + AgX + GPU Compositor).
+
+    `matte` memakai palet kalem, AgX Base Contrast, bayangan lebih lembut, bintik halus di material, dan saturasi diredam."""
     scene = bpy.context.scene
-    palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
+    palet = palet_diorama(suasana)
 
     if _optimasi_render_stylized not in bpy.app.handlers.render_init:
         bpy.app.handlers.render_init.append(_optimasi_render_stylized)
@@ -1793,7 +1873,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
         scene.view_settings.view_transform = "AgX"
         scene.view_settings.exposure = palet["exposure"]
         try:
-            scene.view_settings.look = "AgX - Punchy"
+            scene.view_settings.look = palet.get("look", "AgX - Punchy")
         except TypeError:
             try:
                 scene.view_settings.look = "AgX - Medium High Contrast"
@@ -1811,7 +1891,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
                 o.rotation_euler = tuple(math.radians(a) for a in palet["sun_rot"])
                 o.data.energy = palet["sun_energi"]
                 o.data.color = palet["sun_warna"]
-                o.data.angle = math.radians(5.5)
+                o.data.angle = math.radians(palet.get("sun_sudut", 5.5))
         elif "fill" in o.name.lower():
             if hasattr(o.data, "use_shadow"):
                 o.data.use_shadow = False
@@ -1832,7 +1912,7 @@ def terapkan_panggung_anime(suasana="siang", interior=False, uji=False):
 
     # Tingkatkan seluruh material solid ke Soft-PBR Diorama & kecualikan utilitas dari Line Art (jika opt-in).
     ao_sampel = 2 if uji else 4
-    kabut_jarak = (18.0, 58.0, 0.65) if (not interior and pakai_lingkungan()) else None
+    kabut_jarak = palet.get("kabut", (18.0, 58.0, 0.65)) if (not interior and pakai_lingkungan()) else None
     daftar_transisi = transisi_kabut() if kabut_jarak is not None else ()
     diproses = set()
     for o in bpy.data.objects:

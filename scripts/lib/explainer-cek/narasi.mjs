@@ -100,9 +100,9 @@ export const PEMBUKA_PENGHUBUNG = new Set([
   'nah',
 ]);
 
-/** Mode seri domino: "tapi" dan "jadi" sah sebagai rantai ritmis; pembuka gaya presentasi langsung ditandai. */
-const PEMBUKA_PRESENTASI_SERI = new Set(['solusinya', 'masalahnya', 'caranya']);
-const PEMBUKA_PENGHUBUNG_SERI = new Set(['makanya', 'maka', 'padahal', 'apalagi', 'nah']);
+/** Mode seri domino: "tapi" dan "jadi" sah sebagai rantai ritmis; pembuka gaya presentasi langsung ditandai ("masalahnya" masuk penghubung terbatas maks. 1x). */
+const PEMBUKA_PRESENTASI_SERI = new Set(['solusinya', 'caranya']);
+const PEMBUKA_PENGHUBUNG_SERI = new Set(['masalahnya', 'makanya', 'maka', 'padahal', 'apalagi', 'nah']);
 
 const pembukaScene = (narasi) => {
   const m = polos(narasi ?? '').trim().match(/^[\p{L}]+/u);
@@ -142,7 +142,7 @@ export const cekNarasiVideo = (script, lapor, profil = null) => {
     }
 
     // N6: anti-penghubung formulaik di awal scene (beruntun >= 3 atau pembuka sama >= 2).
-    // Khusus mode seri: rantai domino "tapi"/"jadi" diizinkan, sementara pembuka presentasi ("solusinya", "masalahnya", "caranya") ditolak.
+    // Khusus mode seri: rantai domino "tapi"/"jadi" diizinkan, "masalahnya" maks. 1x, pembuka presentasi ("solusinya", "caranya") ditolak sejak awal.
     const seri = script?.mode === 'seri';
     const daftarPenghubung = seri ? PEMBUKA_PENGHUBUNG_SERI : PEMBUKA_PENGHUBUNG;
     const hitungan = new Map();
@@ -197,8 +197,8 @@ const JEDA_SCENE = 0.5;
 const JEDA_SCENE_SERI = 0.3;
 /** Batas kalau profil tidak diberikan (= short). */
 const DURASI_SHORT = {min: 0, max: 60};
-/** Batas Short padat untuk seri 3D (4 putaran domino inti / 4-5 beat simulasi; target ideal 55-75 dtk). */
-const DURASI_SERI = {min: 45, max: 85};
+/** Batas Short seri 3D: 45-150 dtk (default padat 55-75 dtk; Extended Domino 5-6 putaran 80-110 dtk; Domino Panjang 7-9 putaran 110-150 dtk). */
+const DURASI_SERI = {min: 45, max: 150};
 
 /** Perkiraan durasi tiap scene (detik), memakai kata.json kalau ada. */
 export const detikScene = (script, kataJson) => {
@@ -222,7 +222,7 @@ export const cekDurasi = (script, kataJson, lapor, profil = null) => {
       'video',
       `D3 ${jenis} ${Math.ceil(detik)} detik (batas ${max}).`,
       seri
-        ? 'Pangkas ke 4 putaran domino inti / 4-5 beat simulasi (target 55-75 dtk / 135-185 kata, super padat 45-58 dtk) dan pindahkan detail sekunder ke deskripsi YouTube.'
+        ? 'Pangkas ke 4 putaran domino inti (55-75 dtk), Extended Domino 5-6 putaran (80-110 dtk), atau Domino Panjang 7-9 putaran (110-150 dtk), dan pindahkan detail sekunder ke deskripsi YouTube.'
         : 'Pangkas narasi: buang kalimat yang tidak membawa fakta baru, atau gabungkan dua scene fakta.',
     );
   } else if (detik < min) {

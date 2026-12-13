@@ -90,7 +90,7 @@ test('N6: penghubung bervariasi dan diselingi kalimat langsung lolos', async () 
   assert.equal(kode(warnings, 'N6').length, 0, warnings.join(' | '));
 });
 
-test('N6 mode seri: rantai domino "Tapi/Jadi" lolos, pembuka presentasi ("Solusinya/Masalahnya/Caranya") ditandai', async () => {
+test('N6 mode seri: rantai domino "Tapi/Jadi" & 1x "Masalahnya" lolos; 2x "Masalahnya" dan "Solusinya/Caranya" ditandai', async () => {
   const stageSeri = (narasi) => ({
     type: 'stage',
     duration: 150,
@@ -106,7 +106,7 @@ test('N6 mode seri: rantai domino "Tapi/Jadi" lolos, pembuka presentasi ("Solusi
         {type: 'hook', duration: 120, latarVideo: 'klip/plafon-tinggi/scene-02.mp4', baris1: 'TES', narasi: 'Kalau kamu gali lubang di bukit kecil, kamu punya terowongan.'},
         stageSeri('Tapi atap kotak gak kuat nahan beban gunung. Langsung ambruk.'),
         stageSeri('Jadi kamu ubah atapnya jadi melengkung biar beban menyebar merata.'),
-        stageSeri('Tapi tanah di bawah kota basah dan lembek. Jalan ikut ambles.'),
+        stageSeri('Masalahnya, tanah di bawah kota basah dan lembek. Jalan ikut ambles.'),
         stageSeri('Jadi depan mesinnya kamu tutup rapat pakai ulir pengatur keluar.'),
       ],
     },
@@ -123,6 +123,7 @@ test('N6 mode seri: rantai domino "Tapi/Jadi" lolos, pembuka presentasi ("Solusi
         {type: 'hook', duration: 120, latarVideo: 'klip/plafon-tinggi/scene-02.mp4', baris1: 'TES', narasi: 'Kalau kamu gali lubang di bukit kecil, kamu punya terowongan.'},
         stageSeri('Masalahnya, tanah di atas keburu longsor duluan saat digali.'),
         stageSeri('Solusinya, kamu pakai mesin bor raksasa yang menggerus batu.'),
+        stageSeri('Masalahnya, air tanah ikut rembes masuk ke dalam lubang.'),
         stageSeri('Caranya, cincin beton dipasang bertahap di ekor mesin bor.'),
       ],
     },
@@ -131,7 +132,7 @@ test('N6 mode seri: rantai domino "Tapi/Jadi" lolos, pembuka presentasi ("Solusi
   );
   const n6 = kode(kaku.warnings, 'N6');
   assert.equal(n6.length, 3, kaku.warnings.join(' | '));
-  assert.ok(n6.some((w) => w.includes('"masalahnya"')));
+  assert.ok(n6.some((w) => w.includes('pembuka "masalahnya"')));
   assert.ok(n6.some((w) => w.includes('"solusinya"')));
   assert.ok(n6.some((w) => w.includes('"caranya"')));
 });

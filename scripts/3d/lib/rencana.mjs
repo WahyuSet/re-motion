@@ -8,6 +8,8 @@ import {isiLengkap, muatKatalog} from './katalog.mjs';
 import {cariKata, durasiScene, kataScene, muatKataJson, muatModulWaktu} from './waktu.mjs';
 
 export const KANVAS = {fps: 30, lebar: 1080, tinggi: 1920};
+/** Nilai `lookdev` yang boleh ditulis di <slug>.3d.json untuk menimpa look set ber-lookdev anime. */
+export const LOOKDEV_VIDEO = ['anime', 'matte'];
 /** Frame tambahan di akhir klip, supaya klip tidak habis sebelum scene berganti. */
 export const CADANGAN_FRAME = 15;
 
@@ -81,6 +83,8 @@ const dasarRencana = (ktx, entri) => {
     ...(cam.dof !== undefined ? {dof: cam.dof} : {}),
   };
   const suasana = entri.suasana ?? cam.suasana ?? set.suasana;
+  // `matte` adalah varian jalur `anime`, jadi hanya bisa menimpa set ber-lookdev anime.
+  const lookdev = set.lookdev === 'anime' && LOOKDEV_VIDEO.includes(ktx.data?.lookdev) ? ktx.data.lookdev : set.lookdev;
   return {
     set: entri.set,
     file: set.file,
@@ -89,7 +93,7 @@ const dasarRencana = (ktx, entri) => {
     tinggi: KANVAS.tinggi,
     langit: cam.langit ?? set.langit,
     ...(suasana ? {suasana} : {}),
-    ...(set.lookdev ? {lookdev: set.lookdev} : {}),
+    ...(lookdev ? {lookdev} : {}),
     ...(set.dependensi?.length ? {dependensi: set.dependensi} : {}),
     kamera,
     isi: isiLengkap(set, entri.isi),

@@ -13,20 +13,20 @@ const TEPI_BAWAH_SUBTITLE = 73.5;
 const semuaItem = (scene) => [...(scene.utama ? [scene.utama] : []), ...(scene.items ?? [])];
 const f = (n) => n.toFixed(1).replace('.', ',');
 
-const zonaAtas = (scene, zona) => {
-  if (scene.fase) return 26;
-  if (scene.type === 'hook') return zona.hook;
+const zonaAtas = (scene, zona, hudBersih = false) => {
+  if (!hudBersih && scene.fase) return 26;
+  if (!hudBersih && scene.type === 'hook') return zona.hook;
   if (scene.type === 'beat') return zona.beat;
   if (scene.type === 'stage' && scene.judul) return zona.stageBerjudul;
   return null;
 };
 
 // `profil` = ProfilFormat (src/explainer/format.ts); tanpa profil = angka short di atas.
-export const cekZona = (scene, where, lapor, ukuran = new Map(), gayaTeks = 'kotak', profil = null) => {
+export const cekZona = (scene, where, lapor, ukuran = new Map(), gayaTeks = 'kotak', profil = null, {hudBersih = false} = {}) => {
   const aman = profil?.aman ?? BATAS_AMAN;
   const tepiSubtitle = profil?.subtitleAtas ?? TEPI_BAWAH_SUBTITLE;
   const namaAman = profil?.format === 'landscape' ? 'area aman' : 'area aman Shorts';
-  const atas = zonaAtas(scene, profil?.zonaJudul ?? TEPI_ATAS_ZONA);
+  const atas = zonaAtas(scene, profil?.zonaJudul ?? TEPI_ATAS_ZONA, hudBersih);
   const landscape = profil?.format === 'landscape';
   for (const [i, item] of semuaItem(scene).entries()) {
     const label = `${where} item ${i + 1}`;

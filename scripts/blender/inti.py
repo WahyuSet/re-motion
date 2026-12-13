@@ -88,11 +88,16 @@ def rencana():
 
 
 def pakai_stylized():
-    return _rencana.get("lookdev") in ("stylized", "anime")
+    return _rencana.get("lookdev") in ("stylized", "anime", "matte")
 
 
 def pakai_anime():
-    return _rencana.get("lookdev") == "anime"
+    """Jalur Diorama Soft-PBR. `matte` adalah varian `anime` (palet kalem, tekstur berbintik, kontras lembut)."""
+    return _rencana.get("lookdev") in ("anime", "matte")
+
+
+def pakai_matte():
+    return _rencana.get("lookdev") == "matte"
 
 
 def matahari():
@@ -436,9 +441,9 @@ def sembunyi_di(o, frame):
 
 def lampu(interior, suasana="siang"):
     if pakai_anime():
-        from aset.lookdev import PALET_ANIME
+        from aset.lookdev import palet_diorama
 
-        palet = PALET_ANIME.get(suasana, PALET_ANIME["siang"])
+        palet = palet_diorama(suasana)
         rot = tuple(math.radians(r) for r in palet["sun_rot"])
         energi, w_sun, sudut = palet["sun_energi"], palet["sun_warna"], 4.5
     else:
@@ -524,9 +529,9 @@ def ubah_suasana(suasana_akhir, mulai_f, selesai_f, langit_akhir=None):
     """Animasikan transisi matahari, 3-point lookdev (jika aktif), dan langit ke `suasana_akhir`."""
     anime = pakai_anime()
     if anime:
-        from aset.lookdev import PALET_ANIME
+        from aset.lookdev import palet_diorama
 
-        palet = PALET_ANIME.get(suasana_akhir, PALET_ANIME["siang"])
+        palet = palet_diorama(suasana_akhir)
         energi_sun, warna_sun = palet["sun_energi"], palet["sun_warna"]
     else:
         spec = SUASANA[suasana_akhir]
@@ -887,7 +892,8 @@ def atur_render(folder, uji):
     s.render.fps = r["fps"]
     s.frame_start = 0
     s.frame_end = r["frame_akhir"] - 1
-    s.frame_step = 15 if uji else 1
+    # Uji `sekilas`: cukup 3 frame (awal, tengah, akhir) untuk mencoba framing kamera.
+    s.frame_step = (max(1, (r["frame_akhir"] - 1) // 2) if r.get("sekilas") else 15) if uji else 1
     s.frame_set(0)
     s.render.image_settings.file_format = "PNG"
     s.render.film_transparent = bool(r["transparan"])

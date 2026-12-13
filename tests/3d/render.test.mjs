@@ -243,7 +243,7 @@ test('jalankanRender uji meneruskan fokus gerak dan zona_subjek ke JSON uji tanp
   assert.ok(fs.existsSync(path.join(root, 'src/explainer/data/uji.3d.lock.json')));
 });
 
-test('cek_fokus_gerak mendeteksi objek keluar frame, keluar zona aman, terlalu kecil, tersembunyi, grup Empty, dan hilang', {timeout: 180000}, (t) => {
+test('cek_fokus_gerak mendeteksi objek keluar frame, keluar zona aman, terlalu kecil, tersembunyi, grup Empty, dan hilang; objek panjang yang melintasi zona lolos', {timeout: 180000}, (t) => {
   const blender = cariBlender();
   if (!blender) return t.skip('Blender tidak ditemukan');
   const kode = `
@@ -274,6 +274,8 @@ inti.bola("titik-kecil", (0, 8, 2.0), 0.04, "#FACC15")
 # 6. Objek tersembunyi
 semb = inti.kotak("masih-sembunyi", (0, 0, 2.0), (1.0, 1.0, 1.0), "#94A3B8")
 inti.sembunyi(semb)
+# 7. Objek panjang (rel 26 m) yang ujungnya jauh di luar frame, tapi bagian tampaknya melintasi zona aman -> lolos
+inti.kotak("rel-panjang", (12.0, 0, 1.6), (26.0, 0.2, 0.15), "#64748B")
 
 gerak = [
     {"jenis": "g-ok", "mulai": 5, "selesai": 25, "fokus": ["hero-tengah", "grup-hero"]},
@@ -282,6 +284,7 @@ gerak = [
     {"jenis": "g-kecil", "mulai": 5, "selesai": 25, "fokus": ["titik-kecil"]},
     {"jenis": "g-semb", "mulai": 5, "selesai": 25, "fokus": ["masih-sembunyi"]},
     {"jenis": "g-hilang", "mulai": 5, "selesai": 25, "fokus": ["tidak-ada-obj"]},
+    {"jenis": "g-panjang", "mulai": 5, "selesai": 25, "fokus": ["rel-panjang"]},
 ]
 hasil = sesi.cek_fokus_gerak(gerak, 40, [10, 24, 86, 74])
 assert not any("g-ok" in p for p in hasil), f"g-ok seharusnya lolos: {hasil}"
@@ -290,6 +293,7 @@ assert any("g-zona" in p and "keluar zona aman" in p for p in hasil), f"g-zona t
 assert any("g-kecil" in p and "terlalu kecil" in p for p in hasil), f"g-kecil tidak tertangkap: {hasil}"
 assert any("g-semb" in p and "tersembunyi" in p for p in hasil), f"g-semb tidak tertangkap: {hasil}"
 assert any("g-hilang" in p and "tidak ditemukan" in p for p in hasil), f"g-hilang tidak tertangkap: {hasil}"
+assert not any("g-panjang" in p for p in hasil), f"objek panjang yang melintasi zona seharusnya lolos: {hasil}"
 print(json.dumps({"ok": True, "hasil": hasil}))
 `;
   const skrip = path.join(os.tmpdir(), `uji-fokus-${process.pid}.py`);
@@ -310,7 +314,7 @@ test('cek_halangan_kamera, lontar_jatuh, kepul_asap, dan skala_nyata rumput-daun
   const blender = cariBlender();
   if (!blender) return t.skip('Blender tidak ditemukan');
   const kode = `
-import json, os, sys
+import json, math, os, sys
 import bpy
 sys.path[:0] = [os.path.abspath("scripts/blender"), os.path.abspath("scripts/blender/aset")]
 import inti, sesi
@@ -337,6 +341,12 @@ assert serpih.location.z > 2.2, f"Puncak lontaran terlalu rendah: {serpih.locati
 bpy.context.scene.frame_set(25)
 assert abs(serpih.location.z - 0.2) < 0.05, f"Serpih gagal mendarat: {serpih.location.z}"
 assert serpih.scale.x < 0.01, f"Serpih tidak menyusut hilang setelah mendarat: {serpih.scale}"
+
+# putar_derajat boleh satu angka (= jungkir sumbu X), tidak crash seperti dulu.
+batu = inti.kotak("batu-lontar", (0, 0, 1.0), (0.2, 0.2, 0.2), "#94A3B8")
+lontar_jatuh(batu, (1.0, 0.0, 0.2), 0.8, 30, 50, putar_derajat=180)
+bpy.context.scene.frame_set(50)
+assert abs(math.degrees(batu.rotation_euler.x) - 180) < 1.0 and abs(batu.rotation_euler.y) < 1e-4, f"Putaran angka tunggal salah: {tuple(batu.rotation_euler)}"
 
 asap = inti.bola("asap", (0, 0, 1.0), 0.3, "#94A3B8")
 inti.sembunyi(asap)
@@ -368,4 +378,47 @@ print(json.dumps({"ok": True}))
   } finally {
     fs.rmSync(skrip, {force: true});
   }
+});
+
+test('uji melewati scene yang tidak berubah, menyimpan peringatannya, dan --paksa merender ulang', async () => {
+  const {root, alat, catatan} = await siapkan({lembarUji: (folder, jpg) => fs.writeFileSync(jpg, 'jpg')});
+  const renderAsli = alat.render;
+  alat.render = (file, folder, uji) => {
+    const r = renderAsli(file, folder, uji);
+    return file.endsWith('scene-03.json') ? {...r, peringatan: ['fokus gerak "g1" terlalu kecil']} : r;
+  };
+  const pertama = await jalankanRender('uji', {uji: true}, alat);
+  assert.equal(pertama.dirender, 3);
+  catatan.render.length = 0;
+  const kedua = await jalankanRender('uji', {uji: true}, alat);
+  assert.deepEqual(catatan.render, ['gbr.json']);
+  assert.equal(kedua.dilewati, 2);
+  assert.deepEqual(kedua.peringatan, ['scene-03: fokus gerak "g1" terlalu kecil']);
+  assert.ok(fs.existsSync(path.join(root, 'out/3d/uji/uji.lock.json')));
+  catatan.render.length = 0;
+  await jalankanRender('uji', {uji: true, paksa: true}, alat);
+  assert.deepEqual(catatan.render, ['scene-01.json', 'scene-03.json', 'gbr.json']);
+});
+
+test('--scene hanya merender scene terpilih dan melewati gambar; scene tak dikenal ditolak', async () => {
+  const {alat, catatan, lock} = await siapkan();
+  const hasil = await jalankanRender('uji', {scene: [3]}, alat);
+  assert.deepEqual(catatan.render, ['scene-03.json']);
+  assert.deepEqual(hasil, {dirender: 1, dilewati: 0});
+  assert.deepEqual(Object.keys(lock().klip), ['3']);
+  await assert.rejects(jalankanRender('uji', {scene: [7]}, alat), /Scene 7 tidak ada/);
+});
+
+test('--sekilas menandai rencana uji tanpa mengubah rencana render penuh', async () => {
+  const {alat} = await siapkan();
+  const ditulis = {};
+  const renderAsli = alat.render;
+  alat.render = (file, folder, uji) => {
+    ditulis[`${uji}-${path.basename(file)}`] = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return renderAsli(file, folder, uji);
+  };
+  await jalankanRender('uji', {uji: true, sekilas: true, scene: [1]}, alat);
+  await jalankanRender('uji', {scene: [1]}, alat);
+  assert.equal(ditulis['true-scene-01.json'].sekilas, true);
+  assert.equal(ditulis['false-scene-01.json'].sekilas, undefined);
 });
